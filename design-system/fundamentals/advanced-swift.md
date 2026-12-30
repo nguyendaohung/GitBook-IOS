@@ -1,145 +1,144 @@
 # Swift nâng cao: Memory Safety, Availability, Nested Types và Macro
 
-Những phần trước đủ để viết các model, giao diện và API phổ biến. Trong một dự án thực tế còn gặp các compiler rules (quy tắc trình biên dịch) giúp code an toàn hơn, đặc biệt khi hỗ trợ nhiều phiên bản iOS hoặc nhiều module.
+Bài này dành cho người đã nắm các kiểu dữ liệu và hàm cơ bản. Không cần ghi nhớ hết ngay lần đầu; học từng khái niệm khi gặp ví dụ tương ứng.
 
-## 1. Memory Safety và exclusive access
-
-Memory safety (an toàn truy cập bộ nhớ) khác với ARC (quản lý vòng đời class). Swift yêu cầu tránh truy cập chồng lấn vào một vùng dữ liệu trong cùng khoảng thời gian nếu ít nhất một truy cập ghi và không được phép đồng thời.
+## 1. Typealias và Nested Type
 
 ```swift
-func balance(_ first: inout Int, _ second: inout Int) {
-    let total = first + second
-    first = total / 2
-    second = total - first
-}
+typealias Score = Int
 
-var a = 3
-var b = 7
-balance(&a, &b)
-print(a, b) // 5 5
-// balance(&a, &a) // Lỗi: truy cập inout chồng lấn cùng giá trị
+let math: Score = 10
+print(math + 2) // 12
 ```
 
-Hai tham số inout cần quyền truy cập độc quyền trong lúc hàm chạy. Đừng truyền cùng biến vào hai tham số mutable. Quy tắc này không thay thế thread safety; hai task đồng thời sửa state vẫn cần isolation (actor, MainActor, lock/queue phù hợp). Xem [Structured Concurrency](../multi-thread/structured-concurrency.md).
-
-Unsafe pointers (con trỏ không được compiler bảo đảm an toàn) thường chỉ cần khi tương tác C/low-level SDK. Với Data.withUnsafeBytes, con trỏ chỉ hợp lệ trong closure theo contract, không lưu nó để truy cập sau. Ưu tiên API Swift typed và đọc kỹ tài liệu SDK.
-
-## 2. Nested Type và typealias
+typealias là bí danh kiểu, dùng tên mới để diễn đạt ý nghĩa dễ hiểu, nhưng không tạo kiểu dữ liệu mới. Score vẫn là Int.
 
 ```swift
-struct Gallery {
-    enum State {
-        case idle, loading, loaded
+struct Rectangle {
+    enum Unit {
+        case centimeter
+        case meter
     }
 
-    typealias FaceID = String
-    let id: FaceID
-    var state: State = .idle
+    let width: Double
+    let height: Double
+    let unit: Unit
 }
-let gallery = Gallery(id: "f1")
-print(gallery.id)
+
+let rectangle = Rectangle(width: 2, height: 3, unit: .meter)
+print(rectangle.width) // 2.0
 ```
 
-Nested type (kiểu lồng) giữ những khái niệm liên quan trong phạm vi hợp lý, Gallery.State phân biệt với State của màn hình khác. typealias (bí danh kiểu) giúp tên dễ hiểu nhưng không tạo kiểu mới; Gallery.FaceID vẫn là String. Nếu cần compiler không cho nhầm UserID và FaceID, dùng struct riêng chứa rawValue.
+Nested type (kiểu lồng) là type nằm trong type khác. Unit gắn với Rectangle và có thể gọi Rectangle.Unit. Dùng để nhóm khái niệm có liên quan.
+
+## 2. Memory Safety và inout
+
+```swift
+func swapValues(_ a: inout Int, _ b: inout Int) {
+    let temp = a
+    a = b
+    b = temp
+}
+
+var first = 1
+var second = 2
+swapValues(&first, &second)
+print(first, second) // 2 1
+```
+
+Swift yêu cầu exclusive access (quyền truy cập độc quyền) với giá trị đang bị thay đổi bằng inout. Không gọi swapValues(&first, &first) vì hai tham số yêu cầu quyền truy cập ghi chồng lấn cùng một biến. Compiler có thể phát hiện lỗi trước khi chạy, một số trường hợp được kiểm tra lúc runtime.
+
+Memory safety (an toàn truy cập bộ nhớ) khác thread safety (an toàn đa luồng) và ARC (quản lý vòng đời tham chiếu). Nếu nhiều task dùng chung state, vẫn cần isolation hoặc đồng bộ đúng cách. Xem [Structured Concurrency](../multi-thread/structured-concurrency.md).
+
+Unsafe pointers (con trỏ không được bảo đảm an toàn) chỉ dùng khi cần tương tác C/SDK thấp cấp. Không giữ con trỏ từ Data.withUnsafeBytes ngoài closure, vì vùng nhớ chỉ được đảm bảo theo thời hạn trong contract.
 
 ## 3. OptionSet và bit flags
 
-Enum thường biểu diễn đúng một case. OptionSet (tập hợp tùy chọn dựa trên bit) phù hợp khi nhiều tùy chọn có thể cùng bật, ví dụ cấu hình hiển thị.
+Enum thường biểu diễn một case trong nhiều case. OptionSet dùng khi nhiều tùy chọn có thể cùng tồn tại.
 
 ```swift
-struct GalleryOptions: OptionSet {
+struct Permission: OptionSet {
     let rawValue: UInt8
 
-    static let showTitle = GalleryOptions(rawValue: 1 << 0)
-    static let showPrice = GalleryOptions(rawValue: 1 << 1)
-    static let allowShare = GalleryOptions(rawValue: 1 << 2)
+    static let read = Permission(rawValue: 1 << 0)
+    static let write = Permission(rawValue: 1 << 1)
+    static let execute = Permission(rawValue: 1 << 2)
 }
 
-var options: GalleryOptions = [.showTitle, .allowShare]
-print(options.contains(.showTitle)) // true
-options.insert(.showPrice)
-options.remove(.allowShare)
+var permission: Permission = [.read, .write]
+print(permission.contains(.read)) // true
+print(permission.contains(.execute)) // false
+permission.insert(.execute)
 ```
 
-Mỗi option độc lập có một bit riêng. Đây là kỹ thuật bitwise (thao tác trên bit); với dữ liệu nghiệp vụ không cần flag bit, Set hoặc struct Bool có thể rõ ràng hơn. Khi lưu rawValue lâu dài, không đổi vị trí bit tùy ý.
+Mỗi tùy chọn dùng một bit riêng. 1 << 0 = 1, 1 << 1 = 2, 1 << 2 = 4. OptionSet giúp kết hợp nhiều flag. Nếu không cần bit flags, một Set chứa enum hoặc struct Bool cũng có thể phù hợp. Ví dụ permission ở đây chỉ minh họa toán tử bit, không triển khai hệ thống phân quyền thực tế.
 
-Swift còn cho phép định nghĩa custom operators, nhưng chỉ cân nhắc khi ý nghĩa toán học hoặc nghiệp vụ cực kỳ rõ ràng; tên hàm thường dễ đọc, tránh biến code dự án thành ngôn ngữ riêng.
+Swift hỗ trợ custom operators (toán tử tự định nghĩa) nhưng tên hàm rõ ràng thường dễ học và bảo trì hơn; chỉ chọn toán tử khi hành vi thực sự có nghĩa tự nhiên.
 
 ## 4. Availability và conditional compilation
 
-Khi app có deployment target (phiên bản OS tối thiểu được hỗ trợ) thấp hơn API mới, dùng #available để kiểm tra runtime; annotation @available giới hạn nơi được gọi.
-
 ```swift
-import UIKit
-
-func refreshSymbol() -> UIImage? {
-    if #available(iOS 15.0, *) {
-        // UIImage.SymbolConfiguration(hierarchicalColor:) có từ iOS 15
-        let config = UIImage.SymbolConfiguration(hierarchicalColor: .systemBlue)
-        return UIImage(systemName: "arrow.clockwise", withConfiguration: config)
-    } else {
-        return UIImage(systemName: "arrow.clockwise") // SF Symbols iOS 13+
-    }
+if #available(iOS 17, *) {
+    print("iOS 17 trở lên")
+} else {
+    print("iOS cũ hơn")
 }
 ```
 
-Ví dụ deployment target iOS 13+, SDK phải biết API iOS 15 khi compile. #available không giúp compiler cũ nhận được symbol chưa có trong SDK. Với nhiều target, #if là conditional compilation (chọn mã tại thời điểm biên dịch), khác if runtime.
+Trong môi trường iOS, #available kiểm tra phiên bản hệ điều hành lúc chạy, giúp chọn nhánh sử dụng API tương thích. @available có thể đánh dấu một declaration chỉ khả dụng từ phiên bản nhất định. SDK của trình biên dịch cần biết API đó.
 
 ```swift
 #if DEBUG
-let environmentLabel = "Debug"
+print("Debug build")
 #else
-let environmentLabel = "Release"
+print("Release hoặc không có DEBUG")
 #endif
-print(environmentLabel)
 ```
 
-DEBUG phụ thuộc compilation condition của target; không dựa vào nó để bảo vệ secret hoặc quyết định quyền người dùng. Xem [Scheme, Target, Enviroment](scheme-target-enviroment.md).
+#if là conditional compilation (điều kiện biên dịch): compiler chỉ đưa nhánh phù hợp vào bản build. DEBUG chỉ có khi target khai báo condition đó. Không nhầm #if với if hoặc #available. Xem [Scheme, Target, Enviroment](scheme-target-enviroment.md).
 
-## 5. Macro và Observation (Swift 5.9+)
+## 5. Macro (Swift 5.9+)
 
-Macro là cơ chế compiler mở rộng code trong lúc biên dịch. Ví dụ @Observable là attached macro (macro gắn vào khai báo) phổ biến trong SwiftUI hiện đại; #fileID/#line là các biểu thức đặc biệt lấy thông tin vị trí nguồn.
+Macro là cơ chế mở rộng mã trong lúc biên dịch. Ví dụ @Observable thuộc framework Observation:
 
 ```swift
 import Observation
 
 @available(iOS 17.0, *)
 @Observable
-final class GalleryModel {
-    var title = "Watch Faces"
+final class Counter {
+    var value = 0
 }
 ```
 
-Ví dụ cần Swift 5.9/Xcode 15 trở lên cùng SDK hỗ trợ Observation; trên iOS trước 17, dùng cách quản lý state phù hợp như ObservableObject. Macro @Observable tạo phần mã hỗ trợ theo dõi truy cập/thay đổi property, không tự đảm bảo thread safety. Với state của UI, thường áp dụng MainActor khi thiết kế thực tế.
+@Observable tạo code hỗ trợ theo dõi thay đổi của property, không cần tự viết toàn bộ cơ chế thông báo. Ví dụ yêu cầu Swift 5.9+ và SDK hỗ trợ Observation (iOS 17+). Macro không thay thế ARC hoặc tự đảm bảo thread safety.
 
-Property wrapper (@State, @Published...) bọc quyền truy cập property theo quy tắc wrappedValue/projectedValue. Macro mở rộng code tại compile time; hai cơ chế có thể phối hợp nhưng không đồng nhất. Đọc [Property Wrapper](property-wrapper.md), [SwiftUI State và Layout](../ui-+-autolayout/swiftui-state-layout.md). Không cần tự viết macro cho project nếu chỉ cần một helper bình thường; macro tùy chỉnh cần Swift compiler plugin và test phần code sinh ra.
+Property wrapper (lớp bọc thuộc tính) quản lý truy cập qua wrappedValue/projectedValue; macro mở rộng code tại compile time. Hai khái niệm không giống nhau. Xem [Property Wrapper](property-wrapper.md). Chỉ tự tạo macro khi thực sự cần, vì phải thêm compiler plugin và kiểm thử code được sinh ra.
 
-## 6. Một số chủ đề đọc tiếp khi project yêu cầu
+## 6. Đọc thêm
 
-* Generics nâng cao, opaque type, type erasure: [Generics](generics-codable.md).
-* Strict concurrency checking, Actor/Sendable: [Structured Concurrency](../multi-thread/structured-concurrency.md). Các quy tắc isolation phụ thuộc language mode và toolchain; không tắt kiểm tra để né lỗi data race.
-* Copyable/noncopyable (~Copyable), borrowing/consuming: tính năng kiểm soát ownership nâng cao trong Swift hiện đại, chủ yếu gặp khi tạo resource API hoặc tối ưu low-level. Với UIKit/SwiftUI thông thường cần nắm value/reference và ARC trước; tra [Swift Language Guide](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/) theo phiên bản toolchain khi áp dụng.
-* Interoperability Objective-C, @objc/dynamic: gặp trong selector, KVO và dự án UIKit cũ; không khai báo @objc trên mọi Swift method. Chỉ các declaration tương thích Objective-C mới dùng được; cần kiểm tra yêu cầu API của framework.
+Sau khi nắm value/reference type, generic và protocol, có thể đọc thêm:
+
+* [Generics](generics-codable.md): generic constraints, associatedtype, any, some, type erasure.
+* [Memory leaks](memory-leaks.md): strong, weak, unowned, ARC.
+* [Structured Concurrency](../multi-thread/structured-concurrency.md): Actor, Sendable và data race.
+* Copyable/noncopyable, borrowing/consuming, Objective-C interoperability (@objc, dynamic) là những chủ đề nâng cao cần tra Language Guide theo toolchain khi gặp yêu cầu thực tế.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Tại sao balance(&a, &a) lỗi dù a là một Int đơn giản?**
+**typealias có tạo kiểu mới không?**
 
-Cả hai inout có quyền ghi trong cùng lời gọi. Hai quyền truy cập ghi chồng lên cùng giá trị vi phạm exclusivity. Swift phát hiện một số trường hợp khi compile và một số khi runtime; dùng hai giá trị độc lập hoặc thiết kế lại hàm.
+Không. typealias Score = Int vẫn là Int. Nếu cần bắt lỗi truyền nhầm hai loại dữ liệu có cùng kiểu raw value, tạo struct riêng.
 
-**Câu 2: #available khác #if thế nào?**
+**OptionSet khác enum?**
 
-#available quyết định đường thực thi dựa trên OS đang chạy và dẫn đường cho kiểm tra availability của compiler; #if chọn mã được biên dịch dựa trên condition, nền tảng hoặc phiên bản compiler. Hai cơ chế không thay thế nhau.
+Enum biểu diễn một case cụ thể; OptionSet kết hợp nhiều tùy chọn độc lập. Ví dụ bật read và write cùng lúc.
 
-**Câu 3: typealias FaceID = String có giúp compiler cấm nhầm UserID với FaceID không?**
+**#available khác #if?**
 
-Không. Alias chỉ đổi cách gọi cùng kiểu. Tạo hai struct riêng có rawValue kiểu String nếu muốn compiler bắt lỗi truyền nhầm.
+#available kiểm tra hệ điều hành lúc chạy. #if chọn mã được biên dịch, tùy cấu hình/platform/compiler. Không thể dùng một cơ chế thay thế mọi trường hợp của cơ chế còn lại.
 
-**Câu 4: @Observable có thay thế ARC hay concurrency không?**
-
-Không. Observation chỉ theo dõi truy cập/thay đổi property để framework sử dụng. Class vẫn có ARC; state chia sẻ vẫn cần isolation rõ ràng. Không coi việc thêm macro là đã giải quyết retain cycle hoặc data race.
-
-**Bài thực hành:** Tạo OptionSet cho các nút hiển thị, tạo nested enum State, thêm branch #available cho một API giao diện. Kiểm tra target thấp nhất và build với toolchain của project.
+**Bài tập:** Viết OptionSet gồm ba tùy chọn, tạo typealias và nested enum; thử bật hai option, rồi kiểm tra contains.
 
 [Tài liệu Swift – Memory Safety](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/memorysafety/), [Nested Types](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/nestedtypes/), [Macros](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/macros/)
 

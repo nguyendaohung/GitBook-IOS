@@ -62,7 +62,7 @@ Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text,
 
 **Câu 1: Tại sao cell hiện ảnh sai?**
 
-Ví dụ cell được configure cho mặt đồng hồ A, request chậm. Khi cuộn, cell dùng cho B; response của A ghi vào cell đang hiển thị B. Sửa bằng cancellation và so sánh stable item ID với ID đang render trước khi gán ảnh. IndexPath có thể đổi khi insert/reorder; dùng domain ID. Đặt placeholder khi configure, không chỉ reset ảnh lúc reuse.
+Ví dụ cell được configure cho phần tử A trong danh sách, request chậm. Khi cuộn, cell dùng cho B; response của A ghi vào cell đang hiển thị B. Sửa bằng cancellation và so sánh stable item ID với ID đang render trước khi gán ảnh. IndexPath có thể đổi khi insert/reorder; dùng domain ID. Đặt placeholder khi configure, không chỉ reset ảnh lúc reuse.
 
 **Câu 2: reloadData vs diffable snapshot?**
 

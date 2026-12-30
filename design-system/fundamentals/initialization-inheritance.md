@@ -1,167 +1,193 @@
 # Initialization, Inheritance và Deinitialization
 
-Initializer (hàm khởi tạo) có nhiệm vụ đưa đối tượng về trạng thái hợp lệ trước khi sử dụng. Ví dụ một Face cần có id và title; không nên tạo Face thiếu id nếu mọi API khác đều giả định id tồn tại.
+Initializer (hàm khởi tạo) dùng để tạo instance có dữ liệu ban đầu hợp lệ. Khi khởi tạo xong, mọi stored property bắt buộc phải có giá trị.
 
-## 1. Default, memberwise và custom initializer
+## 1. Default initializer và memberwise initializer
 
 ```swift
 struct Preferences {
-    var isDarkMode = false
+    var darkMode = false
 }
 
-struct Face {
-    let id: String
-    var title: String
+let preferences = Preferences()
+print(preferences.darkMode) // false
+
+struct Student {
+    let name: String
+    var age: Int
 }
 
-let preferences = Preferences() // default initializer
-let face = Face(id: "f1", title: "Ocean") // memberwise
+let student = Student(name: "An", age: 20)
+print(student.name) // An
 ```
 
-Default initializer được tổng hợp khi mọi stored property có giá trị mặc định và kiểu không có custom initializer ngăn việc tổng hợp. Struct có memberwise initializer (khởi tạo bằng các thuộc tính được phép truyền) khi không tự cung cấp initializer trong thân kiểu. Class không có memberwise initializer tự động như Struct.
+Preferences() là default initializer (khởi tạo mặc định): mọi thuộc tính đã có giá trị ban đầu. Student(name:age:) là memberwise initializer (khởi tạo theo thuộc tính) được Swift tạo cho struct khi đủ điều kiện. Class không được tổng hợp memberwise initializer như struct.
 
-Nếu dùng custom initializer, ta có thể đảm bảo invariant (điều kiện luôn đúng của dữ liệu):
+## 2. Custom initializer và init?
 
 ```swift
-struct FaceID {
-    let rawValue: String
+struct Student {
+    let name: String
+    let age: Int
 
-    init?(_ rawValue: String) {
-        guard !rawValue.isEmpty else { return nil }
-        self.rawValue = rawValue
+    init?(name: String, age: Int) {
+        guard !name.isEmpty, age >= 0 else {
+            return nil
+        }
+        self.name = name
+        self.age = age
     }
 }
 
-let validID = FaceID("f1") // FaceID?
-let invalidID = FaceID("") // nil
+let valid = Student(name: "An", age: 20)
+let invalid = Student(name: "", age: -1)
+print(valid?.name ?? "Không hợp lệ") // An
+print(invalid == nil) // true
 ```
 
-init? là failable initializer (khởi tạo có thể thất bại), trả Optional. Nếu cần biết nguyên nhân, dùng init throws, ví dụ lỗi missingID hoặc invalidFormat. Xem [Error Handling](error-handling.md).
+Ví dụ này độc lập với Student ở phần 1. init? là failable initializer (khởi tạo có thể thất bại). Nếu dữ liệu không hợp lệ, initializer trả nil; biến nhận có kiểu Optional<Student>. Nếu cần biết chính xác nguyên nhân thất bại, dùng initializer có `throws` và Error (cú pháp `init(name: String) throws`). Xem [Error Handling](error-handling.md).
 
-## 2. Designated và convenience initializer của Class
-
-Class có thể có designated initializer (khởi tạo chính), chịu trách nhiệm khởi tạo stored properties do class đó khai báo, và convenience initializer (khởi tạo tiện ích) gọi initializer khác của cùng class. Mọi đường convenience init cuối cùng phải đi đến designated init.
+## 3. Designated initializer và convenience initializer
 
 ```swift
-class FaceControllerModel {
-    let id: String
-    var title: String
+class Person {
+    let name: String
+    let age: Int
 
-    init(id: String, title: String) {
-        self.id = id
-        self.title = title
+    init(name: String, age: Int) {
+        self.name = name
+        self.age = age
     }
 
-    convenience init(id: String) {
-        self.init(id: id, title: "Untitled")
-    }
-}
-
-final class PremiumFaceModel: FaceControllerModel {
-    let premiumCode: String
-
-    init(id: String, title: String, premiumCode: String) {
-        self.premiumCode = premiumCode
-        super.init(id: id, title: title)
-    }
-
-    convenience init(id: String, premiumCode: String) {
-        self.init(id: id, title: "Premium", premiumCode: premiumCode)
+    convenience init(name: String) {
+        self.init(name: name, age: 18)
     }
 }
 
-let premium = PremiumFaceModel(id: "f2", premiumCode: "demo")
-print(premium.title) // Premium
+let person = Person(name: "An")
+print(person.age) // 18
 ```
+
+Designated initializer (khởi tạo chính) chịu trách nhiệm gán các stored property của class. Convenience initializer (khởi tạo tiện ích) cung cấp cách khởi tạo ngắn hơn nhưng phải gọi initializer khác trong cùng class bằng self.init. Cuối cùng, một designated initializer phải được gọi.
 
 ```text
-convenience init (PremiumFaceModel)
+Person(name: "An")
        |
-       v self.init(...)
-designated init (PremiumFaceModel)
-       | khởi tạo premiumCode
-       v super.init(...)
-designated init (FaceControllerModel)
-       | khởi tạo id, title
        v
-object hợp lệ, hoàn tất khởi tạo
+convenience init(name:)
+       | self.init(name:age:)
+       v
+designated init(name:age:)
+       |
+       v
+Person có name và age
 ```
 
-Swift có two-phase initialization (khởi tạo hai giai đoạn). Ở giai đoạn 1, mọi stored property do từng class khai báo phải có giá trị trước khi gọi designated initializer của superclass theo quy tắc. Chỉ sau khi toàn bộ hierarchy được khởi tạo, giai đoạn 2 cho phép tùy chỉnh state và dùng self bình thường. Không gọi instance method, đọc instance property hoặc để self thoát ra trước khi an toàn.
-
-Subclass không luôn tự thừa kế initializer. Nếu subclass cung cấp giá trị mặc định cho mọi property mới và không định nghĩa designated init, nó có thể tự thừa kế designated init của superclass; nếu đáp ứng tất cả designated init của superclass, có thể tự thừa kế convenience init. Chi tiết phụ thuộc quy tắc initialization của Swift.
-
-## 3. required, override và final
+## 4. Inheritance, super.init và override
 
 ```swift
-class ScreenModel {
-    let id: String
+class Animal {
+    let name: String
 
-    required init(id: String) {
-        self.id = id
+    init(name: String) {
+        self.name = name
     }
 
-    func displayTitle() -> String { id }
-}
-
-final class DetailModel: ScreenModel {
-    required init(id: String) {
-        super.init(id: id)
-    }
-
-    override func displayTitle() -> String {
-        "Detail: \(id)"
+    func speak() {
+        print("Animal sound")
     }
 }
-print(DetailModel(id: "f1").displayTitle())
+
+final class Dog: Animal {
+    let breed: String
+
+    init(name: String, breed: String) {
+        self.breed = breed
+        super.init(name: name)
+    }
+
+    override func speak() {
+        print("Woof")
+    }
+}
+
+let dog = Dog(name: "Milo", breed: "Poodle")
+print(dog.name) // Milo
+dog.speak() // Woof
 ```
 
-required bắt buộc subclass cung cấp initializer tương ứng (hoặc tự thừa kế hợp lệ). Khi triển khai required initializer từ superclass dùng required, không cần override. override đánh dấu ghi đè member có thể override; final ngăn subclass hoặc ngăn override member. Overload (nạp chồng) là các hàm cùng tên có chữ ký khác; override là subclass thay implementation của member được kế thừa. Cần chọn composition (ghép thành phần) khi chỉ muốn thay hành vi độc lập, không cần inheritance (kế thừa class).
+Dog kế thừa Animal. Subclass khởi tạo property do mình khai báo (breed) trước, rồi gọi super.init để superclass khởi tạo name. Swift có two-phase initialization (khởi tạo hai giai đoạn): khởi tạo storage của toàn bộ hệ thống lớp trước, sau đó mới cho phép sử dụng self bình thường và tùy chỉnh object. Không gọi instance method hoặc để self thoát ra trước khi object hợp lệ.
 
-Trong UIKit, đôi khi ViewController có init(dependency:) riêng và required init?(coder: NSCoder) vì storyboard/nib sử dụng coder. Nếu controller chỉ được tạo bằng code, initializer coder có thể trả nil khi thật sự không hỗ trợ khởi tạo theo storyboard. Nếu app dùng storyboard thì phải triển khai đường khởi tạo hợp lệ, không gọi fatalError tùy tiện.
+override thay cách triển khai method được kế thừa. final ngăn subclass hoặc override member. Subclass có thể tự thừa kế initializer trong một số điều kiện; không mặc định rằng mọi init của superclass đều dùng được. Với các subclass không thêm designated initializer và mọi property mới có default, designated initializer của superclass có thể được thừa kế. Nếu đáp ứng tất cả designated initializer của superclass, convenience initializer cũng có thể được thừa kế theo quy tắc Swift.
 
-## 4. Deinitialization
+## 5. required initializer
 
 ```swift
-final class PreviewSession {
-    let id: String
-    init(id: String) {
-        self.id = id
-        print("Start \(id)")
+class Animal {
+    let name: String
+
+    required init(name: String) {
+        self.name = name
+    }
+}
+
+class Cat: Animal {
+    required init(name: String) {
+        super.init(name: name)
+    }
+}
+
+let cat = Cat(name: "Kitty")
+print(cat.name) // Kitty
+```
+
+required có nghĩa các subclass phải đáp ứng initializer tương ứng, bằng cách triển khai hoặc thừa kế hợp lệ. Khi subclass triển khai required initializer từ superclass, dùng required, không cần ghi override. Với protocol có initializer requirement, class không final cũng thường cần required.
+
+## 6. Deinit
+
+```swift
+class Person {
+    let name: String
+
+    init(name: String) {
+        self.name = name
+        print("Init \(name)")
     }
 
     deinit {
-        print("Release \(id)")
+        print("Deinit \(name)")
     }
 }
 
-var session: PreviewSession? = PreviewSession(id: "f1")
-session = nil // nếu không còn owner mạnh khác: Release f1
+var person: Person? = Person(name: "An")
+person = nil
+// Init An
+// Deinit An (khi không còn strong reference khác)
 ```
 
-deinit chạy khi class instance được ARC giải phóng vì không còn strong reference. Không gọi deinit thủ công. Trong Swift hiện đại, noncopyable value types có quy tắc deinit riêng; đoạn trên nói về class và struct/enum Copyable thông thường.
+deinit (hàm hủy) chạy khi instance class được ARC giải phóng. Không gọi trực tiếp deinit. Nếu class vẫn còn được giữ bằng strong reference, deinit chưa chạy. Tìm hiểu thêm tại [Memory leaks](memory-leaks.md).
 
-Không chờ deinit để lưu dữ liệu nghiệp vụ quan trọng hoặc đảm bảo logout server: app có thể bị terminate mà callback không chạy. Hủy task/observer đúng vòng đời; nếu có retain cycle khiến deinit không chạy, tìm nguyên nhân trong [Memory leaks](memory-leaks.md).
+Struct và enum Copyable thông thường không có deinit; các kiểu noncopyable trong Swift hiện đại có quy tắc riêng. Không chờ deinit để đảm bảo lưu dữ liệu quan trọng vì hệ thống có thể kết thúc process.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Vì sao Class cần tự viết init nhưng Struct có thể không cần?**
+**Struct có memberwise initializer còn class thì không, tại sao?**
 
-Struct thường có memberwise initializer được compiler tổng hợp khi phù hợp. Class chỉ tự tổng hợp default initializer trong điều kiện nhất định, không tự sinh initializer theo tất cả thuộc tính giống struct. Class có hệ thống kế thừa và hai giai đoạn khởi tạo nên initializer phải xử lý đúng superclass.
+Swift cung cấp initializer theo thuộc tính cho struct khi đủ điều kiện. Class có quy tắc kế thừa và khởi tạo riêng; nếu không có default initializer phù hợp thì cần tự định nghĩa init.
 
-**Câu 2: convenience init khác designated init?**
+**init? khác init throws?**
 
-Designated init khởi tạo các thuộc tính do class khai báo và gọi designated init của superclass nếu có. Convenience init giúp cung cấp cách tạo thuận tiện, nhưng phải gọi initializer trong cùng class và cuối cùng đến designated init. Không gọi trực tiếp super.init trong convenience init.
+init? báo khởi tạo thất bại bằng nil. init throws cung cấp Error giúp caller biết nguyên nhân, chẳng hạn tuổi âm hoặc tên rỗng.
 
-**Câu 3: required có nghĩa hàm được gọi mỗi lần vào màn hình không?**
+**Designated và convenience init khác nhau thế nào?**
 
-Không. required quy định initializer cần tồn tại cho subclass, không liên quan đến số lần lifecycle callback chạy. init tạo instance; viewDidLoad xử lý view sau khi được tải. Khi pop rồi mở màn mới, có thể tạo instance mới và gọi init lại.
+Designated init là đường khởi tạo chính, gán property và gọi designated init của superclass nếu có. Convenience init chỉ hỗ trợ cách gọi khác và phải dẫn đến designated init của cùng class.
 
-**Câu 4: Vì sao deinit không chạy dù đã pop ViewController?**
+**required và override khác nhau?**
 
-Có thể controller vẫn được navigation stack, coordinator hoặc closure giữ. Kiểm tra strong ownership và retain cycle trong Memory Graph; pop không phải lệnh giải phóng bộ nhớ. Không cố gọi deinit trực tiếp.
+required yêu cầu các subclass tiếp tục có initializer tương ứng. override báo member đang ghi đè member được kế thừa. Khi triển khai required initializer đã được đánh dấu ở superclass, dùng required mà không cần override.
 
-**Bài thực hành:** Tạo class ScreenModel và subclass như trên; thêm convenience init, thử override method, log init và deinit. Sau đó thử tạo struct với custom init trong thân kiểu và trong extension để thấy sự khác biệt.
+**Bài tập:** Tạo struct Product có price không âm bằng init?. Tạo class Animal và subclass Bird, log init/deinit để quan sát thứ tự.
 
 [Tài liệu Swift – Initialization](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/initialization/), [Inheritance](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/inheritance/), [Deinitialization](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/deinitialization/)
 

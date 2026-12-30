@@ -51,7 +51,7 @@ Forward data qua initializer; backward event qua delegate/closure. SwiftUI dùng
 
 **Câu 1: Truyền dữ liệu khi pop về màn trước?**
 
-Truyền callback hoặc delegate khi tạo B. B xác thực dữ liệu, thực hiện save; nếu thành công, gọi callback với FaceDraft/ID rồi navigationController?.popViewController(animated: true). A xử lý callback để cập nhật state hoặc reload từ repository. Với delegate khai báo weak; closure bắt A weak nếu B/callback có thể giữ A ngoài lifetime. Với SwiftUI có thể dùng Binding hoặc shared store tùy ownership.
+Truyền callback hoặc delegate khi tạo B. B xác thực dữ liệu, thực hiện save; nếu thành công, gọi callback với dữ liệu vừa nhập hoặc ID đã chọn rồi navigationController?.popViewController(animated: true). A xử lý callback để cập nhật state hoặc reload từ repository. Với delegate khai báo weak; closure bắt A weak nếu B/callback có thể giữ A ngoài lifetime. Với SwiftUI có thể dùng Binding hoặc shared store tùy ownership.
 
 **Câu 2: Delegate vs closure?**
 

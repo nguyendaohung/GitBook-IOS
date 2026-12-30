@@ -1,130 +1,159 @@
 # Swift căn bản: kiểu dữ liệu, hàm và control flow
 
-Swift là ngôn ngữ lập trình được sử dụng để phát triển ứng dụng trên các nền tảng của Apple. Trước khi xây dựng một màn hình, chúng ta cần biết cách khai báo dữ liệu, viết hàm và kiểm tra những trường hợp dữ liệu không hợp lệ. Trong bài này, hãy thử từng ví dụ nhỏ để hiểu cách Swift kiểm tra kiểu dữ liệu.
+Để học Swift, trước tiên cần biết cách lưu một giá trị, thực hiện phép tính, kiểm tra điều kiện và viết một hàm. Các bài sau sẽ giải thích chi tiết hơn; phần này chỉ giúp làm quen với cú pháp.
 
-## Khai báo giá trị và kiểu
-
-Swift là ngôn ngữ có kiểm tra kiểu dữ liệu (type-safe). Trước khi app chạy, Compiler (trình biên dịch) kiểm tra xem một hàm nhận và trả về đúng kiểu hay không.
-
-- `let`: khai báo một giá trị không được gán lại.
-- `var`: khai báo một biến có thể gán lại.
-
-Swift có khả năng suy luận kiểu từ giá trị khởi tạo. Ví dụ, khi viết `let appName = "Watch Faces"`, trình biên dịch biết appName có kiểu String.
+## 1. let, var và kiểu dữ liệu
 
 ```swift
-let appName = "Watch Faces" // String
-var favoriteCount = 0      // Int
-let price: Double = 2.99
-favoriteCount += 1
+let name = "An"
+var age = 20
+age = 21
+print(name, age) // An 21
 ```
 
-Lưu ý: `let` không có nghĩa mọi đối tượng mà biến đang tham chiếu đều trở thành bất biến. Nếu biến giữ một tham chiếu đến Class, các thuộc tính khai báo `var` của đối tượng vẫn có thể thay đổi. Chúng ta sẽ xem kỹ vấn đề này trong bài Struct và Class.
-
-## Collection: Array, Set và Dictionary
-
-| Kiểu | Đặc điểm | Ví dụ |
-| --- | --- | --- |
-| Array | Có thứ tự, cho phép phần tử trùng | Danh sách mặt đồng hồ |
-| Set | Các phần tử duy nhất, không dựa vào thứ tự | Tập ID đã yêu thích |
-| Dictionary | Key duy nhất ánh xạ tới value | Cache theo FaceID |
+let dùng khi không muốn biến được gán lại, var dùng khi cần thay đổi. Swift suy luận kiểu (type inference) từ giá trị khởi tạo: name là String, age là Int. Có thể ghi kiểu một cách rõ ràng:
 
 ```swift
-let faceIDs = ["f1", "f2", "f1"]
-var seen = Set<String>()
-let uniqueIDs = faceIDs.filter { seen.insert($0).inserted }
-// ["f1", "f2"], giữ thứ tự xuất hiện lần đầu
-let namesByID = ["f1": "Ocean", "f2": "Night"]
+let count: Int = 5
+let height: Double = 1.7
+let isAdult: Bool = true
+let message: String = "Hello"
 ```
 
-Set yêu cầu Element: Hashable; Dictionary yêu cầu Key: Hashable. Xem [Collections](collections-algorithms.md) để hiểu độ phức tạp và các phép map/filter/reduce. Dùng stable ID (định danh ổn định) cho nghiệp vụ, không lưu hashValue làm identifier dài hạn.
+| Kiểu | Ý nghĩa |
+| --- | --- |
+| Int | Số nguyên |
+| Double | Số thực |
+| Bool | true hoặc false |
+| String | Chuỗi ký tự |
+| Character | Một ký tự Unicode |
 
-## Optional và control flow
+Swift là ngôn ngữ type-safe (kiểm tra kiểu an toàn). Không thể gán String vào biến Int nếu chưa chuyển đổi hợp lệ. let không đồng nghĩa object class được tham chiếu trở thành bất biến; xem [Struct vs Class](struct-vs-class.md).
 
-Optional (kiểu có thể chứa giá trị hoặc nil) biểu diễn có hoặc không có giá trị. Nếu ID không có trong Dictionary, kết quả là String? thay vì String. Không force unwrap (ép mở Optional, có thể crash nếu nil) nếu dữ liệu có thể thiếu.
+## 2. Collection: Array, Set và Dictionary
 
 ```swift
-func title(for id: String, names: [String: String]) -> String {
-    guard let name = names[id] else {
-        return "Unknown" // thoát sớm khi không có dữ liệu
+let names = ["An", "Bình", "Cường"]
+let uniqueNumbers: Set<Int> = [1, 2, 2, 3]
+let scores = ["An": 8, "Bình": 9]
+
+print(names[0]) // An
+print(uniqueNumbers.count) // 3
+print(scores["An"] as Any) // Optional(8)
+```
+
+Array lưu nhiều phần tử có thứ tự. Set không giữ thứ tự cố định và không có phần tử trùng nhau. Dictionary lưu cặp key/value. Dictionary tra key không tồn tại trả nil. Học thêm tại [Collections](collections-algorithms.md).
+
+## 3. Optional và control flow
+
+```swift
+let score: Int? = 8
+if let score {
+    if score >= 5 {
+        print("Đạt")
+    } else {
+        print("Chưa đạt")
     }
-    return name // name có scope ở phần còn lại của hàm
-}
-
-if let title = namesByID["f1"] {
-    print(title) // Ocean
+} else {
+    print("Chưa có điểm")
 }
 ```
 
-guard kiểm tra điều kiện bắt buộc và thoát khỏi scope hiện tại nếu sai (return/throw/break/continue phù hợp). if thích hợp khi muốn thực hiện các nhánh khác nhau nhưng không nhất thiết thoát hàm. if let chỉ mở Optional trong nhánh thành công; guard let cho phép dùng giá trị ở phần còn lại của scope.
+Optional (kiểu có hoặc không có giá trị) ghi bằng dấu ?. if let lấy giá trị nếu không nil. Dùng guard khi thiếu dữ liệu thì không thể tiếp tục hàm. Cú pháp if let score rút gọn từ Swift 5.7.
 
 ```swift
-enum LoadState {
-    case idle, loading, content([String]), failed(String)
-}
-
-func message(_ state: LoadState) -> String {
-    switch state {
-    case .idle: return "Ready"
-    case .loading: return "Loading"
-    case .content(let ids): return "Loaded: " + String(ids.count)
-    case .failed(let reason): return reason
+func showScore(_ score: Int?) {
+    guard let score else {
+        print("Chưa có điểm")
+        return
     }
+    print(score)
 }
+showScore(nil) // Chưa có điểm
 ```
 
-Enum có associated value (giá trị đi kèm) rất phù hợp để biểu diễn trạng thái UI. Compiler yêu cầu switch xử lý các case cần thiết. Xem bài [Enum](enums.md) để phân biệt raw value, associated value và cách dùng trong ViewModel.
-
-## Function và error handling
+if chọn nhánh điều kiện; guard kiểm tra điều kiện bắt buộc và thoát sớm nếu sai. for-in dùng để duyệt danh sách:
 
 ```swift
-enum SaveError: Error { case missingID }
+for number in 1...3 {
+    print(number)
+}
+// 1
+// 2
+// 3
+```
 
-func normalizedID(_ raw: String?) throws -> String {
-    guard let raw, !raw.isEmpty else { throw SaveError.missingID }
-    return raw
+Đọc tiếp [Optional](optionals-type-casting.md) và [Operators, String, Control Flow](operators-string-control-flow.md).
+
+## 4. Enum, struct và class
+
+```swift
+enum Direction {
+    case north, south, east, west
+}
+
+struct Point {
+    var x: Int
+    var y: Int
+}
+
+let direction = Direction.north
+let point = Point(x: 1, y: 2)
+```
+
+Enum biểu diễn một trong các lựa chọn xác định; struct biểu diễn dữ liệu với nhiều thuộc tính. Class cũng có property và method nhưng dùng reference semantics (ngữ nghĩa tham chiếu). Chi tiết tại [Enum](enums.md), [Struct vs Class](struct-vs-class.md).
+
+## 5. Function
+
+```swift
+func add(_ a: Int, _ b: Int) -> Int {
+    return a + b
+}
+print(add(2, 3)) // 5
+```
+
+func khai báo hàm, hai Int là tham số, -> Int là kiểu kết quả. Khi hàm có thể thất bại, Swift cho phép khai báo throws và báo lỗi bằng throw.
+
+```swift
+enum MathError: Error {
+    case zeroDivisor
+}
+
+func divide(_ a: Double, by b: Double) throws -> Double {
+    guard b != 0 else { throw MathError.zeroDivisor }
+    return a / b
 }
 
 do {
-    let id = try normalizedID("f1")
-    print(id)
+    print(try divide(8, by: 0))
 } catch {
-    print("Không thể lưu")
+    print("Không thể chia cho 0")
 }
 ```
 
-throws cho biết bên gọi cần xử lý khả năng lỗi. Optional hợp lý khi không có giá trị là tình huống bình thường; Error phù hợp khi bên gọi cần biết thao tác thất bại vì lý do gì. try? chuyển lỗi thành nil, chỉ dùng nếu không cần phân biệt nguyên nhân. Bài [Error Handling](error-handling.md) giải thích do-catch, throw, throws, try/try?/try! và xử lý lỗi API.
-
-**Tự kiểm tra:** Nếu không có FaceID, app nên dừng điều hướng hay lấy default ID? Chọn cách biểu diễn và nêu lý do.
-
-[Swift Programming Language](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/)
-
-## Đọc Swift theo dữ liệu và luồng thực thi
-
-Trước khi viết một hàm, hãy xác định input (dữ liệu đầu vào), output (giá trị trả về) và trường hợp không hợp lệ. Ví dụ màn hình tìm Watch Faces nhận query từ TextField: chuỗi rỗng thì hiển thị danh sách gốc; chuỗi hợp lệ thì tìm kiếm; request lỗi thì hiển thị retry. Compiler kiểm tra kiểu dữ liệu, nhưng việc chuỗi rỗng có hợp lệ hay không thuộc business rule (quy tắc nghiệp vụ). Không dùng force unwrap để bỏ qua quy tắc đó.
-
-`let` dành cho binding không được gán lại, `var` cho binding có thể thay đổi. Hãy mặc định chọn let rồi đổi thành var khi có lý do. Optional biểu diễn khả năng không có giá trị, không phải một chuỗi rỗng hay số 0. Khi dữ liệu bắt buộc bị thiếu, trả error; khi dữ liệu tùy chọn bị thiếu, xử lý fallback (phương án dự phòng) có ý nghĩa.
+Error Handling giúp bên gọi biết thao tác có lỗi để xử lý. Đọc bài [Function](functions-parameters.md) và [Error Handling](error-handling.md) để hiểu từng từ khóa.
 
 ## Kiểm tra kiến thức
 
-### 1. Struct có dùng let được không, hay chỉ dùng var?
+**let khác var như thế nào?**
 
-Hoàn toàn dùng được let ở hai cấp: khai báo thuộc tính bên trong struct và biến chứa struct. Thuộc tính let được thiết lập lúc khởi tạo rồi không thể gán lại. Nếu `let face = Face(...)` thì cả thuộc tính var của face cũng không được sửa, bởi thay đổi thuộc tính là thay đổi giá trị của struct. Nếu `var face = Face(...)`, bạn sửa được thuộc tính var nhưng không sửa thuộc tính let. Dùng let cho ID ổn định của mặt đồng hồ, var cho tiêu đề hay trạng thái favorite.
+let giữ binding không được gán lại; var cho phép thay đổi. Dùng let nếu không cần gán lại dữ liệu. Với class, let không ngăn thay đổi property var của object đang được tham chiếu.
 
-### 2. guard và if khác nhau thế nào?
+**guard khác if?**
 
-Cả hai kiểm tra điều kiện. if phù hợp khi có hai nhánh xử lý hoặc phạm vi kiểm tra ngắn. guard dùng cho điều kiện bắt buộc để tiếp tục: nhánh else phải thoát scope bằng return, throw, break hoặc tương đương; giá trị được unwrap còn dùng được ở phần sau. Ví dụ khi mở chi tiết, guard let face = selectedFace else { return } giúp phần render sau đó chỉ xử lý face hợp lệ. Không phải guard luôn nhanh hơn if; lựa chọn dựa trên ý nghĩa của control flow (luồng điều khiển).
+guard bắt buộc thoát scope khi điều kiện sai, giúp các câu lệnh phía sau chỉ chạy khi đã có dữ liệu hợp lệ. if dùng khi cần chọn nhánh xử lý.
 
-### 3. Khi nào dùng Array, Set và Dictionary?
+**nil có giống 0 hay chuỗi rỗng không?**
 
-Array giữ thứ tự và cho phép trùng, hợp với danh sách mặt đồng hồ. Set chứa các phần tử Hashable duy nhất, hợp với tập favorite ID để kiểm tra membership. Dictionary ánh xạ key duy nhất tới value, hợp với cache (bộ nhớ đệm) theo ID. Không chọn Set để thay Array nếu thứ tự hiển thị là yêu cầu; cũng không dùng hashValue làm ID bền vững.
+Không. nil là không có giá trị; 0 và chuỗi rỗng đều là giá trị. Chỉ dùng ?? để thay thế khi quy tắc cho phép.
 
-### 4. Optional nil có giống giá trị mặc định không?
+**Array, Set, Dictionary dùng khi nào?**
 
-Không. nil là không có giá trị; 0 là số 0, chuỗi rỗng là một String có giá trị. Nếu server trả count thiếu và app dùng count ?? 0 thì UI đã quyết định coi thiếu là 0. Chỉ làm vậy nếu quy ước cho phép; nếu count bắt buộc, báo decode/validation error để không hiển thị dữ liệu sai.
+Array cho danh sách có thứ tự; Set cho phần tử duy nhất; Dictionary cho tra cứu theo key.
 
-## Bài thực hành
+**Bài tập:** Khai báo tên, tuổi, điểm số. Tạo một mảng điểm, in từng điểm, tính tổng bằng hàm, và xử lý điểm nil bằng guard let.
 
-Chạy các đoạn ví dụ trong Playground; thay đổi dữ liệu nil và kiểm tra nhánh xử lý.
+[Tài liệu Swift – The Basics](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/)
 
 **Bài trước:** [💻 Fundamentals](README.md)
 

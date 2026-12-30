@@ -187,7 +187,7 @@ COW không thay thế ARC. Nếu struct hoặc Array chứa class, reference bê
 
 ## Hình dung lần mutation đầu tiên sau khi copy
 
-COW (Copy-on-Write, sao chép khi ghi) trì hoãn việc tách backing storage (vùng lưu trữ thực) khi nhiều giá trị đang dùng chung dữ liệu. Giả sử Gallery tải một danh sách 10.000 mặt đồng hồ. Gán list sang biến draft không bắt buộc sao chép ngay toàn bộ buffer. Khi draft thay phần tử trong một buffer đang shared, Array phải bảo toàn giá trị của list gốc nên tách storage trước khi sửa. Nếu storage đã unique (chỉ một chủ sở hữu thích hợp) có thể sửa trực tiếp, nhưng tăng capacity vẫn có thể cấp phát mới.
+COW (Copy-on-Write, sao chép khi ghi) trì hoãn việc tách backing storage (vùng lưu trữ thực) khi nhiều giá trị đang dùng chung dữ liệu. Ví dụ mảng a chứa 10.000 số nguyên. Gán var b = a không bắt buộc sao chép ngay toàn bộ vùng nhớ. Khi b thay phần tử trong vùng nhớ đang dùng chung, Array phải bảo toàn giá trị của a nên tách vùng nhớ trước khi sửa. Nếu storage đã unique (chỉ một chủ sở hữu thích hợp) có thể sửa trực tiếp, nhưng tăng capacity vẫn có thể cấp phát mới.
 
 ## Kiểm tra kiến thức
 

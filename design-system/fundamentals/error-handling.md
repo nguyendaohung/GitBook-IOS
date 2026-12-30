@@ -1,240 +1,286 @@
 # Error Handling: throws, do-catch, try, try? và try!
 
-Khi gọi API danh sách Watch Faces, app có thể không có mạng, server trả status lỗi, hoặc JSON sai cấu trúc. Nếu hàm chỉ trả nil, caller (bên gọi hàm) không biết vì lý do nào để hiển thị thông báo, retry hay yêu cầu đăng nhập. Vì thế Swift cung cấp cơ chế Error Handling (xử lý lỗi có thể phục hồi).
+Error Handling (xử lý lỗi) là cơ chế giúp chương trình báo cho nơi gọi biết một thao tác không thể hoàn thành. Ví dụ phép chia không thể thực hiện nếu số chia bằng 0. Thay vì trả kết quả sai hoặc để chương trình crash, ta có thể trả về một lỗi có ý nghĩa.
 
 ## 1. Error, throw và throws
 
-Giao thức Error đánh dấu kiểu có thể dùng làm lỗi. Thường dùng Enum vì mỗi loại lỗi có ý nghĩa nghiệp vụ khác nhau.
-
 ```swift
-enum SaveFaceError: Error {
-    case missingID
-    case invalidTitle
+enum DivisionError: Error {
+    case divisionByZero
 }
 
-func validateFace(id: String?, title: String) throws -> String {
-    guard let id, !id.isEmpty else {
-        throw SaveFaceError.missingID
+func divide(_ a: Double, by b: Double) throws -> Double {
+    guard b != 0 else {
+        throw DivisionError.divisionByZero
     }
-    guard !title.isEmpty else {
-        throw SaveFaceError.invalidTitle
-    }
-    return id
+    return a / b
 }
 ```
 
-* throws: khai báo rằng hàm có thể ném lỗi ra ngoài. Caller phải có cách xử lý lỗi.
-* throw: phát sinh một lỗi tại điểm không thể tiếp tục. Các câu lệnh phía sau trong đường thực thi đó không chạy.
-* Error: kiểu/giao thức của giá trị lỗi, không phải mọi lỗi lập trình đều là Error có thể bắt được. Force unwrap nil, index ngoài phạm vi, precondition/fatalError thường trap, do-catch không phục hồi các lỗi đó.
+Đọc hàm divide theo thứ tự:
 
-Hàm trên không có lỗi sẽ return id. Nếu id nil, throw missingID ngay lập tức. Nếu id hợp lệ nhưng title rỗng, throw invalidTitle.
+1. DivisionError là enum tuân protocol Error, dùng để định nghĩa loại lỗi.
+2. throws nằm trong khai báo hàm, thông báo rằng hàm có thể ném lỗi.
+3. throw là lệnh thực sự ném lỗi tại vị trí số chia bằng 0. Khi chạy đến đây, hàm dừng, không thực hiện return a / b.
+4. Nếu b khác 0, hàm trả Double như bình thường.
+
+throws chỉ nói rằng lỗi có thể xảy ra. Không có nghĩa mỗi lần gọi hàm đều lỗi.
 
 ## 2. do-catch và try
 
+Dùng tiếp hàm divide đã định nghĩa ở phần trên:
+
 ```swift
 do {
-    let id = try validateFace(id: nil, title: "Ocean")
-    print("Sẽ lưu:", id)
-} catch SaveFaceError.missingID {
-    print("Thiếu mã mặt đồng hồ")
-} catch SaveFaceError.invalidTitle {
-    print("Tên không hợp lệ")
+    let result = try divide(8, by: 2)
+    print(result)
+} catch {
+    print("Có lỗi:", error)
+}
+// 4.0
+```
+
+do chứa các lệnh có thể lỗi. try đặt trước lời gọi hàm throws. Nếu thành công, nhận giá trị và tiếp tục những lệnh còn lại trong do.
+
+Thử thay số chia bằng 0:
+
+```swift
+do {
+    let result = try divide(8, by: 0)
+    print(result) // Không chạy
+} catch DivisionError.divisionByZero {
+    print("Không thể chia cho 0")
 } catch {
     print("Lỗi khác:", error)
 }
+
+print("Tiếp tục chương trình")
+// Không thể chia cho 0
+// Tiếp tục chương trình
 ```
 
-do chứa luồng thao tác có thể throw. try đặt trước biểu thức gọi hàm throws để compiler và người đọc biết lỗi có thể lan truyền. catch so khớp lỗi theo thứ tự từ trên xuống; catch cuối không có pattern nhận các lỗi còn lại. Biến error trong catch tổng quát chứa lỗi được throw. Không thực hiện catch nếu lời gọi thành công.
+catch nhận lỗi được ném ra. Ta có thể viết nhiều catch để xử lý từng loại Error, đặt trường hợp cụ thể trước và catch tổng quát cuối.
 
 ```text
-try validateFace(...)
-         |
-   +-----+-----+
-   |           |
- success     throw
-   |           |
-tiếp tục     catch phù hợp
-   |           |
-   +-----+-----+
-         |
-  tiếp tục sau do-catch
+       try divide(...)
+              |
+         Có lỗi không?
+          /        \
+        Không       Có
+          |          |
+      Nhận kết quả  Nhảy đến catch
+          |          |
+          +----------+
+               |
+       Tiếp tục sau do-catch
 ```
 
-Nếu hàm hiện tại cũng throws, có thể dùng try mà không catch tại đây để chuyển lỗi lên tầng caller. Không phải đặt do-catch ở mọi lớp.
+Nếu hàm bên ngoài cũng throws, nó có thể dùng try để truyền lỗi cho caller (nơi gọi), không bắt buộc phải do-catch ngay chỗ đó:
 
 ```swift
-func prepareFavorite(id: String?, title: String) throws -> String {
-    let validID = try validateFace(id: id, title: title)
-    return "favorite:\(validID)"
+func halfOf(_ a: Double, dividedBy b: Double) throws -> Double {
+    try divide(a, by: b) / 2
 }
 ```
 
-Ở đây UseCase hoặc Repository có thể truyền lỗi lên ViewModel, nơi chọn thông báo và trạng thái màn hình. Nếu cần chuyển lỗi kỹ thuật thành lỗi nghiệp vụ, catch và throw lỗi phù hợp, giữ thông tin nguyên nhân để debug khi an toàn.
+Nên bắt lỗi ở nơi có đủ thông tin để quyết định cách xử lý. Nếu hàm chỉ thực hiện phép tính, việc chuyển lỗi lên cho bên gọi có thể phù hợp hơn tự in thông báo.
 
-## 3. Sự khác nhau giữa try, try? và try!
+## 3. try, try? và try! giống và khác nhau
 
-Cả ba đều gọi cùng một hàm throwing. Khác nhau là lúc lỗi xảy ra.
+Cả ba dùng để gọi một biểu thức có thể throw. Các ví dụ dưới đây dùng lại hàm divide ở phần 1; khác nhau là cách xử lý khi có lỗi.
+
+### try – giữ nguyên lỗi
 
 ```swift
-// try: giữ thông tin lỗi
 do {
-    let id = try validateFace(id: "f1", title: "Ocean")
-    print(id) // f1
+    let value = try divide(10, by: 0)
+    print(value)
 } catch {
-    print(error)
-}
-
-// try?: bỏ thông tin lỗi, nhận Optional
-let cachedID = try? validateFace(id: nil, title: "Ocean")
-print(cachedID as Any) // nil
-
-// try!: chỉ minh họa giả định bất biến, không dùng với input động
-let fixtureID = try! validateFace(id: "fixture", title: "Demo")
-print(fixtureID) // fixture
-```
-
-| Cách dùng | Khi thành công | Khi throw | Trong dự án |
-| --- | --- | --- | --- |
-| try | Nhận giá trị đúng kiểu | Chuyển lỗi đến catch hoặc caller throws | Phần lớn API/database/validation |
-| try? | Nhận Optional | nil, mất nguyên nhân | Cache phụ, dữ liệu không bắt buộc, lỗi nào cũng có cùng fallback |
-| try! | Nhận giá trị không Optional nếu hàm trả kiểu đó | Trap, app dừng | Chỉ khi invariant thực sự đảm bảo, chủ yếu fixture kiểm thử; thường vẫn nên dùng try |
-
-Lưu ý: từ Swift 5, try? không tự làm lồng thêm Optional nếu biểu thức đã trả Optional. Điều này tiện nhưng cũng làm mất khả năng phân biệt hàm trả nil hợp lệ với việc hàm throw. Nếu sự khác biệt có ý nghĩa, dùng try.
-
-Không dùng try? cho thao tác mua hàng, đăng nhập, lưu dữ liệu quan trọng hoặc API cần phân biệt lỗi. Không dùng try! vì nghĩ API luôn chạy tốt: mất mạng, dữ liệu bất ngờ vẫn có thể xảy ra. try! không thể được cứu bằng do-catch bên ngoài khi nó trap.
-
-## 4. Error handling trong API thực tế
-
-```swift
-import Foundation
-
-struct FaceDTO: Decodable {
-    let id: String
-    let title: String
-}
-
-enum CatalogError: Error {
-    case nonHTTPResponse
-    case unauthorized
-    case httpStatus(Int)
-}
-
-func fetchFaces(from url: URL) async throws -> [FaceDTO] {
-    let (data, response) = try await URLSession.shared.data(from: url)
-
-    guard let http = response as? HTTPURLResponse else {
-        throw CatalogError.nonHTTPResponse
-    }
-
-    if http.statusCode == 401 {
-        throw CatalogError.unauthorized
-    }
-    guard (200..<300).contains(http.statusCode) else {
-        throw CatalogError.httpStatus(http.statusCode)
-    }
-
-    // Nếu API contract cho phép 204 hoặc body rỗng, xử lý theo contract.
-    return try JSONDecoder().decode([FaceDTO].self, from: data)
-}
-
-@MainActor
-func load(url: URL) async -> String {
-    do {
-        let faces = try await fetchFaces(from: url)
-        try Task.checkCancellation()
-        return "Đã tải \(faces.count) mặt đồng hồ"
-    } catch CatalogError.unauthorized {
-        return "Cần xác thực lại"
-    } catch let error as URLError where error.code == .notConnectedToInternet {
-        return "Không có kết nối Internet"
-    } catch is DecodingError {
-        return "Dữ liệu máy chủ không hợp lệ"
-    } catch {
-        if Task.isCancelled ||
-            (error as? URLError)?.code == .cancelled ||
-            error is CancellationError {
-            return "Đã hủy"
-        }
-        return "Không tải được dữ liệu. Vui lòng thử lại."
-    }
+    print(error) // divisionByZero
 }
 ```
 
-Ví dụ yêu cầu iOS 15+ do URLSession async API. URLSession có thể trả response HTTP 401, 404 hoặc 500 mà không tự throw chỉ vì status code; phải tự kiểm tra status trước decode. URLError biểu thị nhóm lỗi transport (đường truyền), DecodingError biểu thị JSON không phù hợp model. Cancellation (hủy tác vụ) là trạng thái cần xử lý riêng, màn hình không nên hiện alert lỗi chỉ vì user rời đi.
+Dùng khi muốn biết nguyên nhân của thất bại hoặc chuyển lỗi lên hàm throws bên ngoài. Đây thường là lựa chọn mặc định.
 
-Trong app thực tế, 401 cần qua quy trình refresh token theo chính sách phiên rồi mới quyết định yêu cầu login; 404/403 không tự retry; lỗi tạm thời mới cân nhắc retry có giới hạn và idempotency (thực hiện lại không tạo hậu quả ngoài ý muốn). Đọc thêm [Networking](../networking/api-client.md), [Authentication và Security](../ios-system-frameworks/authentication-security.md).
-
-## 5. defer, Result, rethrows và typed throws
-
-defer đảm bảo một đoạn cleanup được thực thi khi scope đã vào kết thúc, kể cả return hoặc throw thông thường. Ví dụ dùng FileHandle đọc file:
+### try? – chuyển lỗi thành nil
 
 ```swift
-import Foundation
+let a = try? divide(10, by: 2)
+let b = try? divide(10, by: 0)
 
-func readFile(at url: URL) throws -> Data {
-    let handle = try FileHandle(forReadingFrom: url)
-    defer {
-        try? handle.close() // cleanup; lỗi đóng không đổi kết quả trong ví dụ đọc
-    }
-    return try handle.readToEnd() ?? Data()
-}
+print(a as Any) // Optional(5.0)
+print(b as Any) // nil
 ```
 
-Nếu mở file thất bại trước khi đến defer thì không có handle cần đóng. Nhiều defer cùng scope chạy theo thứ tự ngược lúc đăng ký. Không dựa vào defer khi process bị kill hoặc fatal trap. Với ghi file quan trọng, không bỏ qua lỗi flush/close nếu chúng ảnh hưởng durability.
+try? biến kết quả thành Optional. Nếu throw, Swift trả nil và không giữ thông tin nguyên nhân. Có thể dùng với if let hoặc ?? để xử lý nil. Chỉ dùng khi mọi lỗi đều được xử lý cùng một cách.
 
-Result<Success, Failure> là enum biểu diễn .success hoặc .failure, hữu ích khi lưu kết quả hoặc callback. Ví dụ chuyển thao tác đồng bộ có throws thành Result:
+### try! – khẳng định rằng không có lỗi
 
 ```swift
-let result: Result<String, Error> = Result {
-    try validateFace(id: nil, title: "Ocean")
+let value = try! divide(10, by: 2)
+print(value) // 5.0
+
+// let invalid = try! divide(10, by: 0)
+// Nếu chạy dòng trên, chương trình sẽ trap.
+```
+
+try! không trả Optional nếu hàm trả kiểu non-optional. Nếu thực sự có lỗi, chương trình trap (dừng do lỗi runtime), không chuyển lỗi sang catch. Chỉ cân nhắc khi điều kiện không thể lỗi đã được đảm bảo, chẳng hạn dữ liệu mẫu cố định trong bài học. Không dùng với dữ liệu động chưa kiểm tra.
+
+| | Thành công | Thất bại |
+| --- | --- | --- |
+| try | Giá trị đúng kiểu trả về | Ném lỗi cho catch hoặc caller |
+| try? | Optional chứa giá trị | nil |
+| try! | Giá trị đúng kiểu trả về | Crash/trap |
+
+Nếu hàm trả Optional sẵn, từ Swift 5 try? không tự tạo thêm lớp Optional tương ứng. Điều này khiến nil hợp lệ và lỗi đều có thể trở thành nil; nếu cần phân biệt, dùng try.
+
+## 4. Result là gì? Khác throws như thế nào?
+
+Result là enum trong Swift chứa một trong hai trường hợp: .success(value) hoặc .failure(error). Nó đóng gói thành công và thất bại thành một giá trị.
+
+```swift
+enum DivisionError: Error {
+    case divisionByZero
 }
+
+func divideResult(_ a: Double, by b: Double)
+    -> Result<Double, DivisionError> {
+    guard b != 0 else {
+        return .failure(.divisionByZero)
+    }
+    return .success(a / b)
+}
+
+let result = divideResult(10, by: 2)
 
 switch result {
-case .success(let id): print(id)
-case .failure(let error): print(error)
+case .success(let value):
+    print(value) // 5.0
+case .failure(let error):
+    print(error)
 }
 ```
 
-Hàm rethrows chỉ có thể throw do tham số hàm throwing mà nó gọi, theo quy tắc Swift. Ví dụ nhiều collection operators tự throw nếu transform throw. Còn typed throws (Swift 6) cho phép khai báo một kiểu lỗi cụ thể:
+Hàm divideResult không khai báo throws, do đó không cần try khi gọi. Cả thành công lẫn thất bại đều là return của hàm. Bên nhận dùng switch để tách giá trị hoặc lỗi.
+
+So sánh với hàm ở phần 1:
+
+| throws | Result |
+| --- | --- |
+| Thành công return Double, lỗi throw Error | Luôn return một Result<Double, DivisionError> |
+| Lỗi đi theo luồng thực thi khác | Lỗi là một giá trị trong enum |
+| try, do-catch hoặc chuyển lỗi lên | switch, lưu/truyền Result hoặc get() |
+| Thường phù hợp khi gọi hàm trực tiếp, kể cả async throws | Phù hợp khi cần giữ kết quả, truyền qua callback hoặc xử lý sau |
+
+Ví dụ truyền Result qua callback (hàm nhận kết quả):
 
 ```swift
-enum IDValidationError: Error {
-    case empty
+func calculate(completion: (Result<Int, DivisionError>) -> Void) {
+    completion(.success(5))
 }
 
-func checkedID(_ id: String) throws(IDValidationError) -> String {
-    guard !id.isEmpty else { throw .empty }
-    return id
+calculate { result in
+    switch result {
+    case .success(let number): print(number)
+    case .failure(let error): print(error)
+    }
 }
 ```
 
-Nếu project dùng toolchain Swift cũ hơn, dùng throws thông thường. typed throws không phải lý do để ép tất cả service vào một enum lỗi duy nhất; lựa chọn theo contract.
+Đoạn code minh họa sử dụng tiếp DivisionError ở trên. Callback không tự có nghĩa là chạy bất đồng bộ; nếu implementation giữ callback để gọi sau thì tham số cần @escaping.
+
+Hai cách có thể chuyển qua nhau. Dùng get() để lấy giá trị success theo cú pháp throwing:
+
+```swift
+do {
+    let number = try divideResult(10, by: 0).get()
+    print(number)
+} catch {
+    print(error) // divisionByZero
+}
+```
+
+Hoặc đặt lời gọi throwing trong `Result { try ... }` để nhận một Result. Với hàm `divide` ở phần 1:
+
+```swift
+let captured: Result<Double, Error> = Result {
+    try divide(10, by: 0)
+}
+switch captured {
+case .success(let value): print(value)
+case .failure(let error): print(error) // divisionByZero
+}
+```
+
+Đây là chuyển từ throws sang Result. Không cần dùng cả throws lẫn Result trong cùng hàm nếu một cách đã mô tả đầy đủ kết quả.
+
+## 5. Optional khác Error
+
+```swift
+let number = Int("abc")
+print(number as Any) // nil
+```
+
+Int("abc") trả nil vì không chuyển chuỗi đó thành Int. Optional nói rằng dữ liệu có thể không tồn tại. Nếu cần biết lý do cụ thể, chẳng hạn rỗng hay sai định dạng, ta có thể viết hàm throws. Không phải mọi trường hợp nil đều là lỗi; một danh sách không có phần tử là tình huống bình thường.
+
+## 6. defer và kiến thức đọc thêm
+
+defer (thực hiện khi rời phạm vi) dùng cho công việc cần chạy trước khi hàm kết thúc, kể cả return hay throw thông thường. Ví dụ sau dùng lại DivisionError.
+
+```swift
+func example() throws {
+    print("Bắt đầu")
+    defer {
+        print("Dọn dẹp")
+    }
+    throw DivisionError.divisionByZero
+}
+
+do {
+    try example()
+} catch {
+    print("Xử lý lỗi")
+}
+// Bắt đầu
+// Dọn dẹp
+// Xử lý lỗi
+```
+
+Nhiều defer cùng scope chạy theo thứ tự ngược lúc đăng ký. Nếu throw trước khi đến defer thì block defer đó chưa được đăng ký. Không dựa vào defer khi process bị kill hoặc fatal trap.
+
+Đọc thêm sau khi đã nắm throws:
+
+* rethrows: hàm chỉ có thể throw theo quy tắc lỗi từ tham số hàm throwing của nó, chẳng hạn nhiều higher-order functions của Collection.
+* typed throws (Swift 6): khai báo cụ thể kiểu Error có thể xuất hiện, ví dụ throws(DivisionError). Swift cũ hơn dùng throws thông thường.
+* async throws: hàm bất đồng bộ có thể throw; dùng try await rồi catch hoặc truyền lỗi lên. Đọc [Async/Await](../multi-thread/async-await.md). Một API mạng như URLSession có thể nhận HTTP status lỗi mà không tự throw; caller cần kiểm tra status theo contract. Cancellation cần xử lý phù hợp với vòng đời task; khác lỗi nghiệp vụ bình thường.
+
+Lưu ý: catch xử lý Error được throw, không bắt được các lỗi runtime như ép mở Optional nil, truy cập array ngoài phạm vi hoặc fatalError.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: throw khác throws thế nào?**
+**throw khác throws như thế nào?**
 
-throws nằm ở khai báo hàm và cho biết caller phải xử lý khả năng lỗi. throw nằm trong thân hàm, thực sự kết thúc đường chạy bình thường và ném giá trị Error. try đánh dấu nơi một biểu thức có thể throw; catch nhận lỗi, hoặc hàm throws bên ngoài tiếp tục chuyển nó lên.
+throws nằm ở chữ ký hàm, thông báo khả năng ném lỗi. throw nằm trong thân hàm và thực sự ném ra Error, kết thúc luồng chạy bình thường ở vị trí đó.
 
-**Câu 2: Khi nào dùng do-catch, khi nào chỉ dùng try?**
+**try có tự động xử lý lỗi không?**
 
-do-catch khi tầng hiện tại có đủ thông tin để quyết định cách phục hồi/chuyển lỗi, ví dụ ViewModel chuyển network error thành UI state. Nếu Repository chỉ chuyển data, không biết màn hình cần thông báo gì, try trong hàm throws có thể truyền lỗi cho caller. Không catch rồi im lặng nếu caller cần kết quả đáng tin.
+Không. try chỉ đánh dấu lời gọi có thể throw. do-catch bắt lỗi nếu cần; hàm throws có thể dùng try để chuyển lỗi lên nơi gọi.
 
-**Câu 3: Khi nào try? hợp lý?**
+**try? có khác Optional bình thường không?**
 
-Khi mọi nguyên nhân lỗi đều có cùng cách xử lý và không cần báo lỗi chi tiết. Ví dụ đọc ảnh preview cache phụ thất bại thì dùng placeholder và tải lại. Nếu cần xác nhận giao dịch đã ghi hay token đã lưu, try? che mất lỗi quan trọng.
+Optional thể hiện có hoặc không có dữ liệu. try? là cách biến lỗi của một biểu thức throwing thành nil, làm mất thông tin nguyên nhân. Chỉ dùng khi không cần phân biệt các nguyên nhân.
 
-**Câu 4: try! có nhanh hơn try không và có bắt crash bằng catch được không?**
+**Khi nào dùng try! và khi nào tránh?**
 
-Không chọn theo giả định performance. try! thể hiện cam kết rằng hàm sẽ không throw; nếu sai, chương trình trap chứ không chuyển Error đến catch. Cần dùng try/catch cho thao tác có thể lỗi trong thực tế.
+Chỉ khi đã đảm bảo biểu thức không throw. Với input người dùng, dữ liệu file, network hoặc các thao tác có thể thất bại, ưu tiên try và xử lý Error. try! khi lỗi sẽ trap.
 
-**Câu 5: API trả HTTP 500 có phải URLSession tự throw?**
+**Result và throws nên chọn cái nào?**
 
-Không nhất thiết. Transport có thể thành công, server vẫn trả status 500. Kiểm tra HTTPURLResponse.statusCode rồi mới decode hoặc chuyển lỗi. Nếu không kiểm tra, app có thể cố decode error body thành model success gây lỗi khó hiểu.
+Dùng throws khi muốn lời gọi trực tiếp trả giá trị hoặc chuyển lỗi cho do-catch (kể cả async/await). Dùng Result khi muốn giữ kết quả thành một giá trị, truyền nó qua callback hoặc lưu để xử lý sau. Result thất bại không tự throw trừ khi gọi get() hoặc chủ động throw. Hai cơ chế đều biểu diễn lỗi nhưng khác cách luồng thực thi nhận lỗi.
 
-**Bài thực hành:** Viết enum lỗi đăng nhập, hàm throws validate input, thêm case server unauthorized và network. Chạy ba trường hợp success, thiếu input, error; thử try? và ghi nhận thông tin lỗi nào bị mất. Không chạy thử try! với input lỗi ngoài môi trường demo riêng.
+**Bài tập:** Viết enum ValidationError có case emptyName và invalidAge, viết hàm validate có throws. Gọi với dữ liệu hợp lệ và không hợp lệ bằng try/do-catch, try?, rồi viết phiên bản Result. Không cố chạy try! với dữ liệu lỗi ngoài môi trường thử nghiệm riêng.
 
-[Tài liệu Swift – Error Handling](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/)
+[Tài liệu Swift – Error Handling](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/), [Swift Result](https://developer.apple.com/documentation/swift/result)
 
 **Bài trước:** [Optional và Type Casting](optionals-type-casting.md)
 

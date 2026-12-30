@@ -119,20 +119,20 @@ Như vậy, cả User và địa chỉ đều có thể được biểu diễn b
 
 ### Ví dụ: kết hợp let và var trong cùng một Struct
 
-Khi tạo một kiểu mặt đồng hồ, mã định danh không nên thay đổi sau khi khởi tạo, nhưng tên có thể được sửa. Ta có thể khai báo cả hai loại thuộc tính:
+Ví dụ học sinh có mã định danh không thay đổi sau khi khởi tạo, nhưng tên có thể được sửa. Ta có thể khai báo cả hai loại thuộc tính:
 
 ```swift
-struct WatchFaceDraft {
-    let id: String
-    var title: String
+struct Student {
+    let id: Int
+    var name: String
 }
 
-var draft = WatchFaceDraft(id: "f1", title: "Ocean")
-draft.title = "Night" // Hợp lệ: draft là var, title là var.
-// draft.id = "f2" // Lỗi biên dịch: id là let.
+var student = Student(id: 1, name: "An")
+student.name = "Bình" // Hợp lệ: student là var, name là var.
+// student.id = 2 // Lỗi biên dịch: id là let.
 
-let saved = WatchFaceDraft(id: "f2", title: "Classic")
-// saved.title = "New" // Lỗi biên dịch: saved là let.
+let saved = Student(id: 2, name: "Chi")
+// saved.name = "Dũng" // Lỗi biên dịch: saved là let.
 ```
 
 Nhận xét: từ khóa let trong khai báo thuộc tính bảo vệ thuộc tính đó; từ khóa let khi khai báo biến chứa Struct bảo vệ toàn bộ giá trị của biến. Nếu Struct chứa thuộc tính là một Class, đối tượng bên trong vẫn có thể thay đổi theo quy tắc tham chiếu đã học ở trên. Đây là lý do cần xét cả kiểu của thuộc tính, không chỉ nhìn từ khóa let.
@@ -192,7 +192,7 @@ Khi đã chọn đúng loại, hãy học tiếp [chi phí của Struct và Clas
 
 **Câu 1: let class có immutable không?**
 
-Không nhất thiết. Với `let vm = ViewModel()`, vm không được gán thành một ViewModel khác, nhưng các thuộc tính khai báo var vẫn có thể đổi. Với `let draft = FaceDraft(...)` là struct, bạn không thể trực tiếp thay đổi stored var vì sẽ làm thay đổi chính giá trị draft. Nếu draft chứa một reference type, vẫn có thể mutate object bên trong mà không đổi reference.
+Không nhất thiết. Với `let employee = Employee(...)` nếu Employee là class, biến employee không được gán sang instance khác, nhưng property var của object vẫn có thể thay đổi. Với `let saved = Student(id: 2, name: "Chi")` ở ví dụ struct phía trên, không thể đổi saved.name. Nếu struct chứa một reference type, object được tham chiếu bên trong vẫn có thể thay đổi.
 
 **Câu 2: Struct có thể gây memory leak không?**
 
@@ -200,6 +200,6 @@ Có thể tham gia gián tiếp. Ví dụ class Screen giữ một struct Handle
 
 **Câu 3: Array chứa class, copy Array rồi sửa object có ảnh hưởng bản gốc?**
 
-Có, nếu hai array cùng chứa reference tới object đó. Array là value type và COW bảo vệ việc thay thế, thêm hoặc xóa phần tử; nó không tự clone object được tham chiếu. Ví dụ a và b cùng chứa một FaceModel class, b[0].title = ... sửa đúng instance mà a[0] đang giữ. Nếu cần draft độc lập hãy dùng value model hoặc thực hiện copy dữ liệu theo nghiệp vụ.
+Có, nếu hai array cùng chứa reference tới object đó. Array là value type và COW bảo vệ việc thay thế, thêm hoặc xóa phần tử; nó không tự clone object được tham chiếu. Ví dụ a và b cùng chứa một Employee class, b[0].name = "An" sửa đúng instance mà a[0] đang giữ. Nếu cần dữ liệu độc lập, dùng struct hoặc thực hiện sao chép theo yêu cầu.
 
 Đọc tiếp [Enum](enums.md) để hiểu kiểu giá trị biểu diễn tập trường hợp, [Properties, Methods và Subscript](properties-methods-subscripts.md) để hiểu cách quản lý thuộc tính và [Initialization](initialization-inheritance.md) để hiểu init/deinit.

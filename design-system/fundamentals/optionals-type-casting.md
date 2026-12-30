@@ -1,135 +1,155 @@
 # Optional và Type Casting
 
-Trong app Watch Faces, user có thể chưa đăng nhập, chưa chọn ảnh đại diện hoặc cache chưa có dữ liệu. Đây là những trường hợp bình thường, nên Swift yêu cầu biểu diễn rõ khả năng thiếu giá trị thay vì để đến lúc sử dụng mới phát hiện lỗi.
+Optional (kiểu có thể có hoặc không có giá trị) dùng khi dữ liệu chưa chắc tồn tại. Ví dụ biến age có thể chứa một số nguyên hoặc chưa có giá trị nào.
 
-## 1. Optional hoạt động như thế nào?
-
-Optional<T> là enum có hai case: .some(T) (có một giá trị kiểu T) và .none (không có giá trị). String? là cách viết ngắn của Optional<String>.
+## 1. Khai báo Optional
 
 ```swift
-var selectedID: String? = nil
-selectedID = "f1"
-
-switch selectedID {
-case .some(let id):
-    print(id)
-case .none:
-    print("Chưa chọn")
-}
+var age: Int? = nil
+age = 20
+print(age as Any) // Optional(20)
 ```
 
-Unwrapping (mở Optional) là lấy giá trị bên trong khi chắc chắn có dữ liệu. Không đồng nhất nil với String rỗng, 0 hay false.
+Int? tương đương Optional<Int>. Nó khác Int thông thường vì có thể là nil. Nil không phải 0, false hay chuỗi rỗng.
 
-## 2. if let, guard let, nil coalescing và optional chaining
+Optional là một enum có hai case: .some(value) chứa giá trị và .none không có giá trị. Muốn tính toán với age như Int, cần mở Optional (unwrap).
+
+## 2. if let và guard let
 
 ```swift
-struct Profile {
-    let displayName: String?
+let name: String? = "An"
+
+if let value = name {
+    print("Tên:", value)
+} else {
+    print("Chưa có tên")
 }
+// Tên: An
+```
 
-let profile: Profile? = Profile(displayName: nil)
-let title = profile?.displayName ?? "Guest"
-print(title) // Guest
+if let chỉ thực hiện nhánh if khi name có giá trị, biến value có kiểu String. Nếu name nil, chạy else. value chỉ tồn tại trong khối if.
 
-func openDetails(id: String?) {
-    guard let id, !id.isEmpty else {
-        print("Chưa có ID hợp lệ")
+```swift
+func greet(_ name: String?) {
+    guard let name else {
+        print("Chưa có tên")
         return
     }
-    print("Mở chi tiết:", id)
+    print("Hello \(name)")
 }
 
-openDetails(id: nil)
+greet(nil) // Chưa có tên
+greet("An") // Hello An
 ```
 
-* if let: dùng giá trị trong nhánh if thành công, nếu không có thì có thể xử lý else.
-* guard let: thoát scope nếu dữ liệu bắt buộc thiếu, giá trị dùng được ở phần còn lại của scope.
-* ?.: optional chaining (chuỗi truy cập an toàn); nếu gặp nil, phần truy cập tiếp theo không chạy và kết quả là Optional.
-* ??: nil-coalescing (giá trị thay thế khi nil); vế sau chỉ được đánh giá khi vế trước nil. Chỉ dùng giá trị mặc định nếu có ý nghĩa nghiệp vụ.
+guard let kiểm tra một điều kiện cần để tiếp tục. Nếu nil thì phải thoát phạm vi bằng return, throw, break... Nếu có giá trị thì biến name đã unwrap có thể dùng trong phần còn lại của hàm. Cú pháp guard let name rút gọn dùng từ Swift 5.7; phiên bản đầy đủ là guard let name = name.
 
-Force unwrap (ép mở Optional) dùng dấu !. Nếu giá trị là nil, app trap. Không dùng cho dữ liệu server, input người dùng, lookup cache hoặc tài nguyên có thể thiếu. Implicitly unwrapped optional (Optional tự ép mở, ví dụ IBOutlet) có thể nil trước khi view load. Nếu dùng như giá trị non-optional lúc nil cũng crash; không phải loại đảm bảo có giá trị.
+## 3. Nil-coalescing và Optional Chaining
 
-## 3. map và flatMap trên Optional
+```swift
+let name: String? = nil
+let displayName = name ?? "Unknown"
+print(displayName) // Unknown
+```
+
+?? trả giá trị bên trái nếu có, nếu nil mới tính và lấy vế bên phải.
+
+```swift
+struct Person {
+    var name: String
+}
+let person: Person? = nil
+print(person?.name as Any) // nil
+```
+
+?. (Optional chaining, chuỗi truy cập an toàn) chỉ truy cập property nếu object có giá trị. Kết quả vẫn là Optional. Nếu gặp nil thì không chạy phần truy cập tiếp theo.
+
+## 4. Force unwrap và IUO
+
+```swift
+let name: String? = "An"
+print(name!) // An
+
+// let empty: String? = nil
+// print(empty!) // Crash nếu chạy
+```
+
+! gọi là force unwrap (ép mở Optional), nghĩa là lập trình viên khẳng định có giá trị. Nếu thực tế là nil thì chương trình trap. Nếu chưa chắc chắn, dùng if let, guard let hoặc ??.
+
+Implicitly unwrapped optional (Optional tự ép mở) như String! thường gặp ở IBOutlet của UIKit. Nó vẫn có thể nil, và khi sử dụng như String lúc nil sẽ crash. Không dùng ! để né việc xử lý dữ liệu thiếu.
+
+## 5. Optional map và flatMap
 
 ```swift
 let text: String? = "42"
-let length: Int? = text.map { $0.count }
-let number: Int? = text.flatMap { Int($0) }
-let absent: Int? = Optional<String>.none.flatMap { Int($0) }
-
-print(length as Any) // Optional(2)
-print(number as Any) // Optional(42)
-print(absent as Any) // nil
+let count = text.map { $0.count } // Int?, Optional(2)
+let number = text.flatMap { Int($0) } // Int?, Optional(42)
+print(count as Any)
+print(number as Any)
 ```
 
-map biến đổi giá trị khi có .some. Nếu closure trả Optional, map có thể tạo Optional lồng nhau. flatMap dùng khi phép biến đổi đã có thể thất bại (Int(String) trả Int?); kết quả được làm phẳng thay vì Int??. Tương tự về ý tưởng nhưng không đồng nhất với map/flatMap của Collection hay RxSwift.
+map biến đổi giá trị khi Optional có .some. flatMap phù hợp khi phép biến đổi đã trả Optional, để tránh Optional lồng nhau. Nếu text nil thì cả hai không gọi closure và trả nil.
 
-## 4. Type casting
+## 6. Type Casting: is, as, as?, as!
 
-Type casting (kiểm tra hoặc ép kiểu) dùng khi một giá trị có kiểu tổng quát nhưng ta cần xác định kiểu cụ thể. Trong UIKit, ví dụ thường gặp là kiểm tra UIViewController hiện tại thuộc subclass nào.
+Type Casting (Kiểm tra hoặc ép kiểu) dùng để kiểm tra một giá trị có tương thích với kiểu mong muốn hay không.
 
 ```swift
-class Screen {}
-final class DetailScreen: Screen {
-    let faceID = "f1"
+class Animal {}
+class Dog: Animal {
+    func bark() { print("Woof") }
 }
 
-let screen: Screen = DetailScreen() // upcasting tự động
-if let detail = screen as? DetailScreen {
-    print(detail.faceID) // f1
+let animal: Animal = Dog()
+
+print(animal is Dog) // true
+if let dog = animal as? Dog {
+    dog.bark() // Woof
 }
-print(screen is DetailScreen) // true
 ```
 
-| Cú pháp | Ý nghĩa |
+animal được khai báo kiểu Animal nhưng instance thực là Dog. as? kiểm tra và trả Optional<Dog>; nếu không phải Dog, kết quả nil.
+
+| Cú pháp | Công dụng |
 | --- | --- |
-| is | Kiểm tra có phải kiểu tương thích hay không, trả Bool |
-| as | Chuyển kiểu compiler biết hợp lệ, ví dụ upcast (kiểu con sang kiểu cha) |
-| as? | Downcast/conditional cast, thất bại trả nil |
-| as! | Force cast, thất bại trap |
-
-as? không thay đổi class thực của instance, chỉ kiểm tra và cho phép sử dụng giao diện cụ thể hơn. Không dùng as! với dữ liệu không chắc chắn. Với Swift/Objective-C bridging (chuyển biểu diễn giữa hai hệ kiểu), một số cast chuyển representation hợp lệ; không dựa vào as để parse một String thành Int, hãy dùng Int(text).
-
-## 5. Ví dụ khi xử lý dữ liệu không đúng kiểu
-
-Với response thực tế, không dùng force cast hoặc fatalError; nên decode bằng Codable hoặc biểu diễn lỗi có nguyên nhân. Ví dụ xử lý an toàn bằng một hàm:
+| is | Kiểm tra kiểu, trả Bool |
+| as | Chuyển kiểu hợp lệ, ví dụ Dog sang Animal |
+| as? | Ép kiểu có kiểm tra, thất bại trả nil |
+| as! | Ép kiểu bắt buộc, thất bại trap |
 
 ```swift
-struct FaceSummary {
-    let id: String
-    let isPremium: Bool
-}
+let values: [Any] = [1, "Hello", 3]
 
-func parse(_ payload: [String: Any]) -> FaceSummary? {
-    guard let id = payload["id"] as? String,
-          let premium = payload["isPremium"] as? Bool else {
-        return nil
+for value in values {
+    if let number = value as? Int {
+        print(number)
     }
-    return FaceSummary(id: id, isPremium: premium)
 }
+// 1
+// 3
 ```
 
-Trong dự án, ưu tiên model typed Codable; dùng Any khi boundary cần dữ liệu động. Đọc thêm [Any Object](any-object.md) và [Generics, Optional và Codable](generics-codable.md).
+Any có thể chứa giá trị nhiều kiểu. as? giúp lấy những phần tử Int mà không crash khi gặp String. Không nhầm casting với chuyển đổi dữ liệu: muốn biến "123" thành Int, dùng Int("123"), không dùng as? Int.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: guard let khác if let và force unwrap?**
+**Vì sao không thể cộng Int? trực tiếp với Int?**
 
-guard let phù hợp khi giá trị là điều kiện để tiếp tục hàm. if let phù hợp khi cả có dữ liệu và thiếu dữ liệu đều là nhánh cần thực hiện. Cả hai kiểm tra Optional an toàn; force unwrap giả định có dữ liệu, nil sẽ trap.
+Optional có thể nil, compiler cần biết cách xử lý trường hợp thiếu. Mở Optional bằng if let/guard let hoặc dùng fallback có ý nghĩa. Ví dụ (age ?? 0) + 1 chỉ hợp lệ về nghiệp vụ nếu nil thực sự được coi là 0.
 
-**Câu 2: Optional chaining khác force unwrap như thế nào?**
+**guard let khác if let?**
 
-Chaining ?. ngừng truy cập khi gặp nil, trả Optional. ! cố lấy giá trị bất kể nội dung. Ví dụ delegate?.didSelect(...) bỏ qua khi delegate không còn sống; delegate!.didSelect(...) sẽ crash nếu nil.
+guard let hữu ích khi điều kiện bắt buộc để tiếp tục hàm, nil thì thoát sớm. if let phù hợp khi xử lý một nhánh có dữ liệu, có thể có else. Biến guard let dùng được sau guard trong cùng scope.
 
-**Câu 3: as? thất bại trả gì, và khác as! ra sao?**
+**as? khác as! như thế nào?**
 
-as? trả nil nếu giá trị không thể cast sang kiểu yêu cầu; kết quả có kiểu Optional. as! ép cast và gây lỗi runtime nếu giả định sai. Ưu tiên as? hoặc mô hình hóa bằng protocol/generic để giảm nhu cầu cast.
+as? kiểm tra và trả Optional nếu kiểu phù hợp. as! khẳng định cast thành công; nếu thực tế không phù hợp sẽ trap.
 
-**Câu 4: Dùng try? hay Optional khi hàm không có kết quả?**
+**Khi nào sử dụng Optional, khi nào dùng throws?**
 
-Optional phù hợp khi thiếu kết quả là trạng thái bình thường, như cache miss. try? bỏ nguyên nhân lỗi của hàm throwing và chuyển thành nil; chỉ dùng khi mọi lỗi có thể được xử lý giống nhau. Nếu caller phải phân biệt network, permission, invalid data thì dùng throws và catch.
+Optional khi tình huống thiếu dữ liệu là điều bình thường. throws khi thao tác thất bại và bên gọi cần hiểu lý do để xử lý. Xem [Error Handling](error-handling.md).
 
-**Bài thực hành:** Tạo struct Profile chứa avatarURL optional, viết hàm tạo tiêu đề với guard/if let, sau đó thử cast danh sách [Any] chứa String, Int, Bool. Không dùng ! để làm ví dụ chạy bằng dữ liệu chưa xác minh.
+**Bài tập:** Khai báo String? là điểm số dạng chuỗi; dùng flatMap để chuyển sang Int?. Thử nil, "10" và "abc". Viết hàm nhận Any rồi kiểm tra là String hay Int.
 
 [Tài liệu Swift – Optional Chaining](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/optionalchaining/), [Type Casting](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/typecasting/)
 
