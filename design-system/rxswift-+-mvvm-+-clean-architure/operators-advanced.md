@@ -1,4 +1,10 @@
-# RxSwift Advanced Operators – Edge Cases, Custom Operators và Testing
+# RxSwift nâng cao: Batching, Resource Lifetime và Testing
+
+Một pipeline thực tế còn phải xử lý completion rỗng, nguồn lỗi, nhiều producer, cleanup và giới hạn công việc. Học advanced operator sau khi thành thạo operator cơ bản; dùng RxTest để chứng minh edge case thay vì đoán.
+
+## Cách các thành phần phối hợp
+
+Khi có nhiều event nhanh, xác định cần batching, sampling hay bỏ bớt trigger; quyết định khi nào completion/error kết thúc pipeline. Với resource, việc dispose phải thực sự ngắt observer/task tương ứng. RxTest cho phép assert các sequence theo virtual time.
 
 ## 1. Bản đồ chọn toán tử
 
@@ -380,37 +386,71 @@ final class AdvancedOperatorsTests: XCTestCase {
 
 Test virtual time không sleep; assert events và subscriptions. Thêm tests amb first error, groupBy per-key, buffer count/time, skip(until:) before/after trigger, retry max attempts, Single empty/multiple, share reconnect. Test same-timestamp scheduling nếu business phụ thuộc boundary ordering. Không dùng real URLSession trong operator unit test.
 
-### Q&A phỏng vấn
-
-**Q: amb có chọn request success đầu tiên?** Không, source có first event thắng, kể cả error/completed.
-
-**Q: takeLast(2) trên PublishRelay không complete?** Không emit vì chờ completion; dùng scan/replay nếu cần latest history live.
-
-**Q: filter và take(while:) khác gì?** filter tiếp tục xét event sau false, take terminate tại boundary.
-
-**Q: groupBy có bao nhiêu stream con?** Một theo key xuất hiện trong source lifetime; bounded key space/cleanup cần thiết.
-
-**Q: buffer vs window?** buffer array batch, window inner observable; cả hai không tự tạo demand-based backpressure.
-
-**Q: sample vs throttle?** sample trigger bởi sampler lấy latest mới, throttle giới hạn tần suất theo thời gian nguồn; semantics khác.
-
-**Q: switchLatest khi outer complete nhưng inner chưa complete?** Chờ latest inner hoàn tất; error terminate theo contract.
-
-**Q: repeatElement vs retry?** repeatElement phát cùng value lặp, retry resubscribe source khi error; không phải periodic timer.
-
-**Q: defaultIfEmpty xử lý lỗi không?** Không, chỉ successful completion không value. catch cho error.
-
-**Q: onDispose có đồng nghĩa thành công?** Không, terminal success/error hoặc cancel đều có disposal.
-
-**Q: Custom operator có nên subscribe bên trong?** Ưu tiên compose; nếu tự subscribe cần cleanup/terminal/scheduler/serialization đúng.
-
-**Q: Single.value có block thread?** Async await có thể suspend, không dùng semaphore; cancellation/underlying cleanup phụ thuộc producer.
-
-**Bài tập:** Build metrics pipeline groupBy direction + buffer/sample, test bounded uploads, implement normalizedQueries, test first error amb và takeLast completion; giải thích từng operator lựa chọn.
-
-### Tham khảo
+## Tài liệu tham khảo
 
 * [ObservableType API](https://docs.rxswift.org/protocols/observabletype)
 * [PrimitiveSequenceType API](https://docs.rxswift.org/protocols/primitivesequencetype)
 * [RxSwift Getting Started](https://github.com/ReactiveX/RxSwift/blob/main/Documentation/GettingStarted.md)
 * [Traits](traits-subjects-relays.md) · [Higher-order functions](higher-order-functions.md) · [RxTest thực tế](practical-patterns.md)
+
+## Bài tập trong bài
+
+- Build metrics pipeline groupBy direction + buffer/sample, test bounded uploads, implement normalizedQueries, test first error amb và takeLast completion; giải thích từng operator lựa chọn.
+
+## Kiểm tra kiến thức
+
+**amb có chọn request success đầu tiên?**
+
+Không, source có first event thắng, kể cả error/completed.
+
+**takeLast(2) trên PublishRelay không complete?**
+
+Không emit vì chờ completion; dùng scan/replay nếu cần latest history live.
+
+**filter và take(while:) khác gì?**
+
+filter tiếp tục xét event sau false, take terminate tại boundary.
+
+**groupBy có bao nhiêu stream con?**
+
+Một theo key xuất hiện trong source lifetime; bounded key space/cleanup cần thiết.
+
+**buffer vs window?**
+
+buffer array batch, window inner observable; cả hai không tự tạo demand-based backpressure.
+
+**sample vs throttle?**
+
+sample trigger bởi sampler lấy latest mới, throttle giới hạn tần suất theo thời gian nguồn; semantics khác.
+
+**switchLatest khi outer complete nhưng inner chưa complete?**
+
+Chờ latest inner hoàn tất; error terminate theo contract.
+
+**repeatElement vs retry?**
+
+repeatElement phát cùng value lặp, retry resubscribe source khi error; không phải periodic timer.
+
+**defaultIfEmpty xử lý lỗi không?**
+
+Không, chỉ successful completion không value. catch cho error.
+
+**onDispose có đồng nghĩa thành công?**
+
+Không, terminal success/error hoặc cancel đều có disposal.
+
+**Custom operator có nên subscribe bên trong?**
+
+Ưu tiên compose; nếu tự subscribe cần cleanup/terminal/scheduler/serialization đúng.
+
+**Single.value có block thread?**
+
+Async await có thể suspend, không dùng semaphore; cancellation/underlying cleanup phụ thuộc producer.
+
+## Bài thực hành
+
+Viết test với virtual time cho buffer/window, dispose và terminal event, không dùng sleep.
+
+**Bài trước:** [RxSwift Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md)
+
+**Bài tiếp theo:** [RxSwift thực hành: Search, Login, Pagination và RxTest](practical-patterns.md)

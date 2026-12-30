@@ -1,6 +1,12 @@
-# Core Data
+# Core Data: Object Graph, Context và Persistence
 
-### Định nghĩa
+Core Data không chỉ là cách gọi SQLite. Model và context quản lý object graph, thay đổi và quan hệ; store lưu dữ liệu. Chọn đúng context và merge giúp tránh lỗi khi import dữ liệu lớn trong background.
+
+## Cách các thành phần phối hợp
+
+Hãy hình dung Model → Container → Context → Persistent Store. Context là unit of work; insert/update chỉ thay object graph trong context cho đến khi save phù hợp. Fetch/query đọc qua context; sau background save, UI context cần merge hoặc refresh theo policy. Không đưa managed object sang thread khác tùy tiện.
+
+## Khái niệm và vai trò
 
 Core Data là framework quản lý object graph và persistence, không chỉ là SQLite wrapper. NSPersistentContainer dựng stack gồm managed object model, persistent store coordinator và context.
 
@@ -35,18 +41,12 @@ func importPlaces(container: NSPersistentContainer, names: [String]) {
 
 Ví dụ cần model Place và attribute name trong .xcdatamodeld. Sau loadPersistentStores, cấu hình viewContext.automaticallyMergesChangesFromParent = true nếu phù hợp; đặt mergePolicy theo nghiệp vụ.
 
-### Lưu ý
+### Những điểm cần lưu ý khi triển khai
 
 * Main queue context chỉ trên queue của nó; private queue context dùng perform/performAndWait. Không truyền NSManagedObject giữa queue; truyền objectID (permanent ID nếu cần), DTO/value rồi fetch lại.
 * Batch insert/delete nhanh nhưng thay đổi có thể không tự merge vào context đang giữ object; merge object IDs hoặc refresh.
 * Fetch batch, predicate/index hợp lý, tránh N+1 relationship fault; đo bằng Instruments/SQL debug khi phát triển.
 * Dữ liệu cache có version, TTL, migration và chính sách dọn dẹp. Save fail phải rollback/retry phù hợp; không xóa store production để chữa lỗi migration.
-
-### Q&A
-
-**Q: CoreData vs SQLite?** Core Data quản lý graph, change tracking, relationships; SQLite là engine lưu trữ/query.
-
-**Q: Vì sao crash khi dùng NSManagedObject qua thread khác?** Object gắn context/queue; dùng objectID để resolve ở context khác.
 
 **Liên hệ:** Map4D cache địa chỉ/dữ liệu địa lý; ví dụ là kiến trúc tham khảo, không xác nhận schema dự án.
 
@@ -114,24 +114,52 @@ Predicate parameterized tránh format injection; DTO String trả qua queue boun
 | SQLite | SQL rows/query | Cần kiểm soát SQL/index trực tiếp |
 | UserDefaults | Key/value nhỏ | Settings, không phải database |
 
-### Q&A bổ sung
-
-**Q: Tại sao objectID temporary?** Object mới chưa có permanent identity; obtainPermanentIDs hoặc save trước khi truyền sang context khác.
-
-**Q: Batch delete không cập nhật UI?** Nó thao tác store, context có object cũ; merge object IDs hoặc refresh/reset phù hợp.
-
-**Bài tập:** Tạo Place model, import background 100 records, fetch sorted/search, test in-memory và migration từ model v1.
-
 ### SwiftData và Core Data
 
 SwiftData (iOS 17+) là lựa chọn Swift-native persistence với @Model, ModelContainer, ModelContext và @Query. Core Data vẫn phù hợp app hỗ trợ OS cũ hoặc cần API/tooling hiện có. Xem [SwiftData](swift-data.md) để so sánh CRUD, UIKit/SwiftUI, ModelActor và migration; không migrate production store khi chưa kiểm tra schema/dữ liệu thực tế.
 
-## Câu hỏi phỏng vấn tình huống
+## Bài tập trong bài
 
-**Q: NSManagedObjectContext save child có ghi disk ngay?** Không nếu parent-child, child đẩy changes lên parent, parent cần save tới store; background context từ container thường save trực tiếp.
+- Tạo Place model, import background 100 records, fetch sorted/search, test in-memory và migration từ model v1.
 
-**Q: Faulting và fetchBatchSize khác pagination?** Faulting lazy materialization, batch size giảm memory; fetchLimit/cursor mới giới hạn page, đo query/relationship N+1.
+## Kiểm tra kiến thức
 
-**Q: Merge policy có giải quyết business conflict?** Chỉ xử lý context/store conflict theo policy; field ownership/server revision/idempotency cần repository logic.
+**CoreData vs SQLite?**
 
-**Q: Khi migration fail có nên xóa store?** Không với user data; log/recovery/backup, test versioned model từ store thật. Cache tái tạo có policy riêng.
+Core Data quản lý graph, change tracking, relationships; SQLite là engine lưu trữ/query.
+
+**Vì sao crash khi dùng NSManagedObject qua thread khác?**
+
+Object gắn context/queue; dùng objectID để resolve ở context khác.
+
+**Tại sao objectID temporary?**
+
+Object mới chưa có permanent identity; obtainPermanentIDs hoặc save trước khi truyền sang context khác.
+
+**Batch delete không cập nhật UI?**
+
+Nó thao tác store, context có object cũ; merge object IDs hoặc refresh/reset phù hợp.
+
+**NSManagedObjectContext save child có ghi disk ngay?**
+
+Không nếu parent-child, child đẩy changes lên parent, parent cần save tới store; background context từ container thường save trực tiếp.
+
+**Faulting và fetchBatchSize khác pagination?**
+
+Faulting lazy materialization, batch size giảm memory; fetchLimit/cursor mới giới hạn page, đo query/relationship N+1.
+
+**Merge policy có giải quyết business conflict?**
+
+Chỉ xử lý context/store conflict theo policy; field ownership/server revision/idempotency cần repository logic.
+
+**Khi migration fail có nên xóa store?**
+
+Không với user data; log/recovery/backup, test versioned model từ store thật. Cache tái tạo có policy riêng.
+
+## Bài thực hành
+
+Tạo model Favorite có ID, insert/fetch/update/delete trong context; truyền objectID giữa hai context, test save và migration.
+
+**Bài trước:** [Keychain, LocalAuthentication và vòng đời credential](keychain-access.md)
+
+**Bài tiếp theo:** [SwiftData: Model, Container và Context](swift-data.md)

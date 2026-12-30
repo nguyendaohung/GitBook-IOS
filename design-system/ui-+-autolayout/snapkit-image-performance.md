@@ -1,6 +1,8 @@
-# SnapKit, Kingfisher và UI Performance
+# SnapKit, Kingfisher và Image Pipeline
 
-### SnapKit
+Gallery dễ giật nếu mỗi lần cuộn lại tạo constraint hoặc decode ảnh kích thước quá lớn. SnapKit là cách viết Auto Layout gọn hơn; Kingfisher hỗ trợ tải/cache ảnh. Việc giảm công việc trên main thread và kiểm soát cache vẫn thuộc trách nhiệm của thiết kế.
+
+## SnapKit
 
 DSL cho Auto Layout. makeConstraints tạo constraint; updateConstraints thay constant constraint phù hợp; remakeConstraints gỡ constraint do SnapKit quản lý trên view và tạo lại.
 
@@ -58,14 +60,6 @@ Ví dụ tập trung vào lifecycle tải ảnh, chưa có layout photoView. Mem
 ### Texture (AsyncDisplayKit)
 
 ASDisplayNode, ASCellNode, ASTableNode/ASCollectionNode; layoutSpecThatFits xây ASLayoutSpec, node block có thể được gọi background, chỉ thao tác UIKit/view/layer trên main thread. Range controller chuẩn bị display/preload trước khi cell xuất hiện. Tránh capture indexPath biến đổi; snapshot model theo ID. So với UICollectionView + prefetch/diffable, Texture thêm dependency và learning curve; chỉ chọn khi profiling cho thấy cần.
-
-### Q&A
-
-**Q: Cell hiện sai ảnh?** Cancel download khi reuse, reset placeholder, kiểm tra ID/URL trước apply callback.
-
-**Q: updateConstraints vs remakeConstraints?** Update constant trên constraint hiện có; remake khi đổi quan hệ/anchor, tránh tạo constraint trùng.
-
-**Q: News feed lag?** Dùng Time Profiler/Core Animation đo main-thread layout, image decode, offscreen rendering; pagination, downsample và async preparation.
 
 **Liên hệ:** BIDU Texture/Kingfisher; Map4D SnapKit; Watch Faces cache bộ sưu tập ảnh.
 
@@ -146,18 +140,48 @@ final class GalleryPrefetch: NSObject, UICollectionViewDataSourcePrefetching {
 
 Controller map indexPath -> stable item ID từ snapshot hiện tại, giữ request theo ID, không assume indexPath ổn định khi insert/delete. Không cancel shared download nếu cell khác còn cần; reference count hoặc library quản lý. Diffable data source snapshot dùng ID unique, reconfigureItems để update content khi phù hợp. Pagination guard isLoading/hasMore, cursor và generation.
 
-### Q&A bổ sung
+## Bài tập trong bài
 
-**Q: Auto Layout priority 999 để làm gì?** Cho constraint gần required nhưng có đường thoát khi xung đột, ví dụ layout text Dynamic Type; không dùng để che lỗi layout.
+- Gallery 200 ảnh, đo memory trước/sau downsample; tạo layout dynamic text bằng native và SnapKit, test landscape/Dynamic Type.
 
-**Q: Prefetch và lazy loading khác nhau?** Prefetch chuẩn bị trước khi visible, lazy chỉ khi cần; giới hạn prefetch để không tăng memory/network.
+## Kiểm tra kiến thức
 
-**Bài tập:** Gallery 200 ảnh, đo memory trước/sau downsample; tạo layout dynamic text bằng native và SnapKit, test landscape/Dynamic Type.
+**Cell hiện sai ảnh?**
 
-## Câu hỏi phỏng vấn tình huống
+Cancel download khi reuse, reset placeholder, kiểm tra ID/URL trước apply callback.
 
-**Q: Tại sao ảnh JPEG 2MB decode tốn 48MB?** 4000×3000×4 bytes RGBA ~48MB, compressed file size không phản ánh decoded memory. Downsample theo target pixel.
+**updateConstraints vs remakeConstraints?**
 
-**Q: Cache key ảnh gồm gì?** URL/asset ID + version + processor/size/scale; tránh stale content, riêng tư cần scope/clear khi logout.
+Update constant trên constraint hiện có; remake khi đổi quan hệ/anchor, tránh tạo constraint trùng.
 
-**Q: Diffable snapshot dùng indexPath làm ID?** Không, stable unique domain ID; indexPath đổi khi insert/delete/reorder. reconfigure content theo ID.
+**News feed lag?**
+
+Dùng Time Profiler/Core Animation đo main-thread layout, image decode, offscreen rendering; pagination, downsample và async preparation.
+
+**Auto Layout priority 999 để làm gì?**
+
+Cho constraint gần required nhưng có đường thoát khi xung đột, ví dụ layout text Dynamic Type; không dùng để che lỗi layout.
+
+**Prefetch và lazy loading khác nhau?**
+
+Prefetch chuẩn bị trước khi visible, lazy chỉ khi cần; giới hạn prefetch để không tăng memory/network.
+
+**Tại sao ảnh JPEG 2MB decode tốn 48MB?**
+
+4000×3000×4 bytes RGBA ~48MB, compressed file size không phản ánh decoded memory. Downsample theo target pixel.
+
+**Cache key ảnh gồm gì?**
+
+URL/asset ID + version + processor/size/scale; tránh stale content, riêng tư cần scope/clear khi logout.
+
+**Diffable snapshot dùng indexPath làm ID?**
+
+Không, stable unique domain ID; indexPath đổi khi insert/delete/reorder. reconfigure content theo ID.
+
+## Bài thực hành
+
+Chạy danh sách ảnh ở hai kích thước decode, đo peak memory và scrolling hitch; sử dụng placeholder và hủy request cũ.
+
+**Bài trước:** [UIKit và SwiftUI: Interoperability và Performance](swiftui-uikit-performance.md)
+
+**Bài tiếp theo:** [Texture (AsyncDisplayKit) và rendering bất đồng bộ](texture-asyncdisplaykit.md)

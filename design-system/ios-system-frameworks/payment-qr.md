@@ -1,6 +1,12 @@
-# Social Login, Payment và QR Code
+# Social Login, External Payment và QR Code
 
-### Social Login
+Đăng nhập xác định identity, payment cập nhật order, QR chỉ là phương tiện chứa dữ liệu hoặc định danh. Không nên gộp ba thao tác thành cùng một logic; backend phải xác minh identity/order và app render trạng thái đáng tin cậy.
+
+## Cách các thành phần phối hợp
+
+Login: app bắt đầu provider flow, xử lý callback, gửi thông tin xác thực phù hợp để backend verify và nhận session. Payment: backend tạo order/cấu hình gateway, app mở flow, backend xác minh webhook/status trước khi cấp hàng/quyền. QR có thể chỉ mang identifier; app kiểm tra định dạng và backend xác minh dữ liệu/order trước khi redeem.
+
+## Social Login
 
 OAuth 2.0 là authorization, OpenID Connect thêm identity. Native app dùng Authorization Code + PKCE, ASWebAuthenticationSession, redirect URI, state và nonce theo flow. Backend xác minh token/issuer/audience/expiry; không coi email client gửi là chứng minh identity. Lưu token bằng Keychain, revoke/logout phù hợp, không nhúng secret.
 
@@ -40,12 +46,6 @@ func configureQR(session: AVCaptureSession,
 ```
 
 Cần NSCameraUsageDescription, request permission; cấu hình/startRunning/stopRunning trên serial session queue, preview layer/UI main thread. Delegate parse stringValue, validate format, debounce repeated frames, backend redeem atomic one-time voucher. QR không chứa secret có thể replay; dùng opaque token/expiry và verify server.
-
-### Q&A
-
-**Q: App tắt trước payment callback?** Server webhook là source of truth, query order lúc app mở lại.
-
-**Q: QR được scan 2 lần?** Client debounce không đủ; backend transaction/idempotency bảo đảm voucher chỉ redeem một lần.
 
 **Liên hệ:** DaPass – social login, VNPay/Visa, QR voucher.
 
@@ -113,18 +113,48 @@ final class QRDelegate: NSObject, AVCaptureMetadataOutputObjectsDelegate {
 
 Delegate queue main như ví dụ cấu hình trước, reset sau server response/retry. Capture session chạy serial queue, preview layer resize trên main, permission và interruption xử lý. Validate token format/length, không mở arbitrary URL hoặc thực thi nội dung QR. Backend redeem atomically, expiry, one-time token; client debounce chỉ giảm request lặp.
 
-**Q: Payment callback success có đủ?** Không, server verify là source of truth.
+## Bài tập trong bài
 
-**Q: OAuth vs authentication?** OAuth cấp quyền, OIDC thêm identity; validate token và server session.
+- Mock order pending→paid, callback duplicate, app restart, QR repeated frames và redeem already used.
 
-**Q: Camera permission denied?** Giải thích và hướng dẫn Settings, fallback manual code nếu nghiệp vụ cho phép.
+## Kiểm tra kiến thức
 
-**Bài tập:** Mock order pending→paid, callback duplicate, app restart, QR repeated frames và redeem already used.
+**App tắt trước payment callback?**
 
-## Câu hỏi phỏng vấn tình huống
+Server webhook là source of truth, query order lúc app mở lại.
 
-**Q: PKCE, state và nonce có vai trò gì?** PKCE chống code interception/replay với verifier; state chống CSRF/correlation, nonce trong OIDC liên kết identity token với auth request. Verify theo provider/backend.
+**QR được scan 2 lần?**
 
-**Q: Timeout payment POST có retry ngay?** Query order status/idempotency key trước; server có thể đã charge. Không tin URL callback là paid.
+Client debounce không đủ; backend transaction/idempotency bảo đảm voucher chỉ redeem một lần.
 
-**Q: Camera session chạy ở thread nào?** Configure/start/stop trên serial session queue, preview/UI main; delegate queue xác định callback, debounce/redeem state và server atomicity.
+**Payment callback success có đủ?**
+
+Không, server verify là source of truth.
+
+**OAuth vs authentication?**
+
+OAuth cấp quyền, OIDC thêm identity; validate token và server session.
+
+**Camera permission denied?**
+
+Giải thích và hướng dẫn Settings, fallback manual code nếu nghiệp vụ cho phép.
+
+**PKCE, state và nonce có vai trò gì?**
+
+PKCE chống code interception/replay với verifier; state chống CSRF/correlation, nonce trong OIDC liên kết identity token với auth request. Verify theo provider/backend.
+
+**Timeout payment POST có retry ngay?**
+
+Query order status/idempotency key trước; server có thể đã charge. Không tin URL callback là paid.
+
+**Camera session chạy ở thread nào?**
+
+Configure/start/stop trên serial session queue, preview/UI main; delegate queue xác định callback, debounce/redeem state và server atomicity.
+
+## Bài thực hành
+
+Vẽ riêng login flow và payment flow, phân biệt callback/deep link với server verification; test QR hết hạn/đã sử dụng.
+
+**Bài trước:** [Message Filter Extension và App Groups](message-filter.md)
+
+**Phần tiếp theo:** [Phần 9. Apple Watch và CarPlay](../apple-watch/README.md)

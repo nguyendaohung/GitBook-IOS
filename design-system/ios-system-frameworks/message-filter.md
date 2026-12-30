@@ -1,6 +1,12 @@
 # Message Filter Extension và App Groups
 
-### Định nghĩa
+Main app có thể lưu rule phân loại, nhưng iOS gọi extension khi có message query đủ điều kiện; app không có quyền đọc tùy ý inbox. Hãy thiết kế classifier trong boundary privacy và fallback khi dữ liệu/rule thiếu.
+
+## Cách các thành phần phối hợp
+
+Hệ điều hành gửi ILMessageFilterQueryRequest tới extension, classifier sử dụng rule local (hoặc network deferral được hệ thống hỗ trợ), trả action phù hợp. Main app chỉ quản lý rule và UI cấu hình; có thể dùng App Group theo capability. Không giả định luôn được gọi với mọi message.
+
+## Khái niệm và vai trò
 
 IdentityLookup Message Filter Extension (ILMessageFilterExtension) phân loại tin nhắn từ unknown sender trong phạm vi hệ thống hỗ trợ. Không được đọc toàn bộ Messages database hay mọi iMessage; system quyết định query nào gửi đến extension. User phải bật filter trong Settings.
 
@@ -28,14 +34,6 @@ final class MessageFilterExtension: ILMessageFilterExtension,
 * Main app và extension có sandbox riêng; App Groups shared container (xem [FileManager và App Groups](../data-stroage/file-cache.md)). Đọc versioned snapshot, atomic write, dữ liệu last-known-good; không chia sẻ object in-memory.
 * Không gửi nội dung SMS hoặc số điện thoại vào analytics/log. Giảm dữ liệu gửi backend, giải thích privacy, xử lý fail-open/none khi không chắc.
 * Test unknown sender/contact, SMS rỗng, nhiều ngôn ngữ, false positive, extension disabled, offline, snapshot corrupt. Completion đúng một lần.
-
-### Q&A
-
-**Q: Call Directory vs Message Filter?** Một extension cung cấp số nhận diện/chặn call; extension kia phân loại từng message query.
-
-**Q: Có dùng UserDefaults.standard để chia sẻ giữa targets?** Không; dùng suiteName với App Groups hoặc shared file.
-
-**Q: App có thể tự bật SMS filter không?** Không, cần user bật trong Settings.
 
 **Liên hệ:** Call ID – SMS filtering và spam data.
 
@@ -79,20 +77,52 @@ Pure classifier dễ unit test. Production normalize sender (có thể alpha sen
 
 Bật App Groups ở hai target, cùng group identifier; data file atomically ghi, extension validate schema/version và fallback nếu thiếu/corrupt. Extension không có quyền đọc UserDefaults.standard của app. Nếu local chưa quyết định, ILMessageFilterExtensionContext.deferQueryRequestToNetwork cho system gửi query tới endpoint đã cấu hình theo Apple, completion parse response/error, fallback .none. Không tự gọi URLSession gửi SMS tùy ý. Kiểm tra privacy disclosure và domain association theo OS.
 
-### Q&A bổ sung
+## Bài tập trong bài
 
-**Q: Filter spam và chặn sender có giống nhau?** Filter phân loại message, không tự chặn mọi message hay xóa lịch sử.
+- Test classifier trusted/blocked/unknown, sender nil, Unicode, rule conflict; test extension disabled và snapshot corrupt trên device.
 
-**Q: Offline khi rule không đủ?** Fallback .none, không block nhầm; giữ snapshot last-known-good.
+## Kiểm tra kiến thức
 
-**Q: Completion bị gọi hai lần?** Vi phạm contract; thiết kế một đường hoàn tất duy nhất kể cả network error/timeout.
+**Call Directory vs Message Filter?**
 
-**Bài tập:** Test classifier trusted/blocked/unknown, sender nil, Unicode, rule conflict; test extension disabled và snapshot corrupt trên device.
+Một extension cung cấp số nhận diện/chặn call; extension kia phân loại từng message query.
 
-## Câu hỏi phỏng vấn tình huống
+**Có dùng UserDefaults.standard để chia sẻ giữa targets?**
 
-**Q: Message Filter vs Notification Service Extension?** IdentityLookup phân loại message đủ điều kiện; Notification Service sửa remote notification mutable-content, không đọc SMS.
+Không; dùng suiteName với App Groups hoặc shared file.
 
-**Q: Network deferral có gửi SMS trực tiếp URLSession?** Không tự tùy ý; dùng system-mediated deferQueryRequestToNetwork theo domain/configuration contract, fallback khi fail.
+**App có thể tự bật SMS filter không?**
 
-**Q: Rule spam false positive xử lý?** Trusted precedence, confidence threshold/none, test Unicode/language, privacy; không log message/phone.
+Không, cần user bật trong Settings.
+
+**Filter spam và chặn sender có giống nhau?**
+
+Filter phân loại message, không tự chặn mọi message hay xóa lịch sử.
+
+**Offline khi rule không đủ?**
+
+Fallback .none, không block nhầm; giữ snapshot last-known-good.
+
+**Completion bị gọi hai lần?**
+
+Vi phạm contract; thiết kế một đường hoàn tất duy nhất kể cả network error/timeout.
+
+**Message Filter vs Notification Service Extension?**
+
+IdentityLookup phân loại message đủ điều kiện; Notification Service sửa remote notification mutable-content, không đọc SMS.
+
+**Network deferral có gửi SMS trực tiếp URLSession?**
+
+Không tự tùy ý; dùng system-mediated deferQueryRequestToNetwork theo domain/configuration contract, fallback khi fail.
+
+**Rule spam false positive xử lý?**
+
+Trusted precedence, confidence threshold/none, test Unicode/language, privacy; không log message/phone.
+
+## Bài thực hành
+
+Tạo fixture benign/spam/unknown, chạy classifier song song, kiểm tra không log nội dung nhạy cảm.
+
+**Bài trước:** [CallKit và Call Directory Extension](callkit.md)
+
+**Bài tiếp theo:** [Social Login, External Payment và QR Code](payment-qr.md)

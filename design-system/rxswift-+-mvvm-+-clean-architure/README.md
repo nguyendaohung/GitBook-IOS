@@ -1,8 +1,12 @@
-# 😄 RxSwift + MVVM + Clean Architure
+# Phần 7. Reactive Programming với RxSwift và Combine
 
-### Định nghĩa RxSwift
+Ở màn hình tìm kiếm, ký tự nhập, kết quả API, loading và lỗi đều thay đổi theo thời gian. Reactive Programming giúp biểu diễn sự thay đổi đó thành stream. Bắt đầu từ subscription và higher-order function, sau đó chọn operator theo yêu cầu nghiệp vụ, không học thuộc danh sách máy móc.
 
-RxSwift biểu diễn dữ liệu/tương tác theo stream. Observable phát next, error hoặc completed; Observer nhận event; Disposable hủy subscription, DisposeBag dispose khi deinit.
+**Mục tiêu:** Tạo pipeline có ownership, phân biệt cold/hot, state/event, scheduler, operator và tự kiểm tra timeline.
+
+## Bắt đầu từ Observable và subscription
+
+RxSwift biểu diễn dữ liệu/tương tác theo stream. Observable phát next, error hoặc completed; Observer nhận event; Disposable hủy subscription, DisposeBag dispose các disposable khi deinit.
 
 | Loại                         | Đặc điểm                                                             |
 | ---------------------------- | -------------------------------------------------------------------- |
@@ -21,7 +25,7 @@ RxSwift biểu diễn dữ liệu/tương tác theo stream. Observable phát nex
 * flatMap subscribe các inner stream đồng thời; flatMapLatest chỉ giữ inner mới nhất (dispose cũ; network chỉ thật sự cancel nếu disposable hỗ trợ); concatMap chạy tuần tự.
 * merge gộp stream, zip ghép theo cặp, combineLatest phát khi bất kỳ stream thay đổi sau khi mọi stream đã có giá trị.
 * subscribe(on:) ảnh hưởng việc subscribe/unsubscribe upstream; observe(on:) đổi scheduler nhận event downstream.
-* catchError/catchAndReturn xử lý lỗi; đặt catch trong inner stream để outer search vẫn sống. share(replay:scope:) tránh gọi API lặp cho nhiều subscriber; chú ý lifetime và cache.
+* catch/catchAndReturn xử lý lỗi; đặt catch trong inner stream để outer search vẫn sống. share(replay:scope:) tránh gọi API lặp cho nhiều subscriber; chú ý lifetime và cache.
 
 ### MVVM + Clean Architecture
 
@@ -54,17 +58,9 @@ final class SearchViewModel {
 
 Ví dụ đơn giản hóa error thành empty result; production nên có state idle/loading/content/empty/error, không đánh đồng lỗi với kết quả rỗng. Dùng RxTest TestScheduler để test debounce, cancellation và latest result; inject scheduler thay vì hardcode trong testable ViewModel. Giữ DisposeBag theo lifetime view, tạo bag mới khi reuse cell, tránh retain cycle trong subscribe closure.
 
-### Q\&A
-
-**Q: Khi nào dùng flatMapLatest?** Search địa chỉ/di chuyển camera, chỉ hiển thị kết quả query mới nhất.
-
-**Q: Cold vs hot Observable?** Cold thường tạo execution riêng mỗi subscription; hot chia sẻ nguồn event, subscriber có thể bỏ lỡ event cũ.
-
-**Q: Tại sao Driver dùng cho UI?** Không error, observe trên main scheduler, share side effects; Signal không replay latest value.
-
 **Liên hệ:** Map4D có RxSwift + MVVM + Clean Architecture; sơ đồ trên là cách triển khai tham khảo, không khẳng định source dự án.
 
-## RxSwift chuyên sâu từ cơ bản đến thực tế
+## Thực hành subscription và state
 
 ### Observable cold/hot và disposal
 
@@ -171,29 +167,62 @@ subscribe(on:) đổi nơi subscribe/upstream side effects, không buộc mọi 
 
 Dùng TestScheduler tạo hot query events và cold fake response, inject scheduler/debounce duration. Assert timeline loading/results, chỉ latest response, error rồi query mới vẫn hoạt động. Test dispose hủy fake request. Không dùng sleep thực trong unit test.
 
-**Q: Driver vs Observable?** Driver không error, main scheduler, share replay 1 while connected; Observable đa dụng, scheduler tùy cấu hình.
+## Lộ trình học tiếp
 
-**Q: Subscribe nhiều lần tại sao gọi API nhiều lần?** Cold stream tạo work mỗi subscription; share khi cần chung execution.
+1. [Higher-order Functions: từ Swift Collection đến RxSwift](higher-order-functions.md) — map trên Array xử lý collection, map trên Observable xử lý từng event theo thời gian.
+2. [RxSwift: Creation, Transformation, Filtering và Time](operators-foundation.md) — Một pipeline bắt đầu bằng nguồn event, biến đổi dữ liệu, lọc khi không cần và có thể áp dụng quy tắc theo thời gian.
+3. [RxSwift: Flattening, Combining, Error và Sharing](operators-composition.md) — Khi mỗi query tạo một API stream, ta phải chọn chạy song song, tuần tự, giữ latest hay bỏ trigger mới.
+4. [RxSwift Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md) — Kiểu stream là một phần contract: API một kết quả khác state UI liên tục, event toast khác một giá trị phải replay.
+5. [RxSwift nâng cao: Batching, Resource Lifetime và Testing](operators-advanced.md) — Một pipeline thực tế còn phải xử lý completion rỗng, nguồn lỗi, nhiều producer, cleanup và giới hạn công việc.
+6. [RxSwift thực hành: Search, Login, Pagination và RxTest](practical-patterns.md) — Một ViewModel không chỉ phát list, nó cần diễn đạt loading, empty, lỗi và event điều hướng rõ ràng.
+7. [Combine: Publisher, Subscriber và Demand](../combine.md) — Combine là reactive framework của Apple, tương tự ý tưởng stream nhưng có contract Output/Failure và demand.
 
-**Bài tập:** Search có debounce, retry, empty/loading/error; đổi flatMapLatest thành flatMap và quan sát stale result.
+## Thực hành cuối phần
 
-## Học sâu RxSwift theo từng nhóm
+Thực hành search debounce/cancellation và state loading/content/error. Tiếp đó là submit/pagination và test timeline với RxTest; thử lại bằng Combine nếu dự án sử dụng Combine.
 
-* [Creation, Transformation, Filtering và Time](operators-foundation.md): input/output, timeline, code, use case và lỗi thường gặp.
-* [Flattening, Combining, Error và Sharing](operators-composition.md): chọn flatMap/flatMapLatest/concatMap/flatMapFirst, zip/combineLatest/withLatestFrom, retry/catch và scheduler.
-* [Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md): Single, Maybe, Completable, Infallible, Driver, Signal, ControlProperty, ControlEvent, Binder và conversion.
-* [Higher-order Functions](higher-order-functions.md): Swift Sequence/Optional vs Observable, map/flatMap/compactMap, reduce/scan, lazy, DTO mapping.
-* [Advanced Operators](operators-advanced.md): groupBy, amb, buffer/window/sample, custom operators, resource lifetime và async bridge.
-* [RxSwift thực tế, MVVM và RxTest](practical-patterns.md): search, login, pagination, API state, UIKit binding và virtual-time tests.
+## Bài tập trong bài
 
-### Q\&A tổng hợp
+- Search có debounce, retry, empty/loading/error; đổi flatMapLatest thành flatMap và quan sát stale result.
 
-**Q: Observable vs Single vs Maybe vs Completable?** Observable 0..n values; Single đúng một success/error; Maybe một success hoặc complete rỗng/error; Completable chỉ completed/error. Infallible không phát error. Chọn trait theo contract, không ép mọi stream thành Single.
+## Kiểm tra kiến thức
 
-**Q: Subject vs Relay?** Subject có terminal error/completed; Relay không terminal, phù hợp UI state/events. BehaviorRelay giữ latest value, PublishRelay không replay; Relay không tự thread-safe cho compound mutation.
+**Khi nào dùng flatMapLatest?**
 
-**Q: Driver vs Signal?** Cả hai UI traits không error, main scheduler và share; Driver replay latest 1 while connected, Signal không replay, phù hợp event navigation/toast. Không xem Signal là durable event queue.
+Search địa chỉ/di chuyển camera, chỉ hiển thị kết quả query mới nhất.
 
-**Q: Vì sao cần phân biệt state và event?** State mới subscriber cần giá trị hiện tại; event một lần không nên replay để tránh navigate/show toast lại.
+**Cold vs hot Observable?**
 
-**Q: RxSwift có backpressure không?** Observable không có demand protocol như Combine; giới hạn concurrency, buffer/window, throttle/sample và bounded queue theo nghiệp vụ.
+Cold thường tạo execution riêng mỗi subscription; hot chia sẻ nguồn event, subscriber có thể bỏ lỡ event cũ.
+
+**Tại sao Driver dùng cho UI?**
+
+Không error, observe trên main scheduler, share side effects; Signal không replay latest value.
+
+**Driver vs Observable?**
+
+Driver không error, main scheduler, share replay 1 while connected; Observable đa dụng, scheduler tùy cấu hình.
+
+**Subscribe nhiều lần tại sao gọi API nhiều lần?**
+
+Cold stream tạo work mỗi subscription; share khi cần chung execution.
+
+**Observable vs Single vs Maybe vs Completable?**
+
+Observable 0..n values; Single đúng một success/error; Maybe một success hoặc complete rỗng/error; Completable chỉ completed/error. Infallible không phát error. Chọn trait theo contract, không ép mọi stream thành Single.
+
+**Subject vs Relay?**
+
+Subject có terminal error/completed; Relay không terminal, phù hợp UI state/events. BehaviorRelay giữ latest value, PublishRelay không replay; Relay không tự thread-safe cho compound mutation.
+
+**Driver vs Signal?**
+
+Cả hai UI traits không error, main scheduler và share; Driver replay latest 1 while connected, Signal không replay, phù hợp event navigation/toast. Không xem Signal là durable event queue.
+
+**Vì sao cần phân biệt state và event?**
+
+State mới subscriber cần giá trị hiện tại; event một lần không nên replay để tránh navigate/show toast lại.
+
+**RxSwift có backpressure không?**
+
+Observable không có demand protocol như Combine; giới hạn concurrency, buffer/window, throttle/sample và bounded queue theo nghiệp vụ.

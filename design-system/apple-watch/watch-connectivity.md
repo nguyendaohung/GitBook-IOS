@@ -1,6 +1,12 @@
 # WatchConnectivity và WCSession
 
-### Định nghĩa
+Điện thoại và Watch có connectivity thay đổi, không phải lúc nào cũng reachable. Chọn sendMessage cho trao đổi tương tác, application context cho snapshot mới nhất và transfer cho dữ liệu cần queue. Mỗi phương thức có delivery expectation khác nhau.
+
+## Cách các thành phần phối hợp
+
+Bắt đầu từ việc kích hoạt WCSession ở từng phía. Activation hoàn tất không bảo đảm peer reachable. Sau đó chọn phương thức gửi: snapshot chỉ cần bản mới nhất, event/file cần queue, interactive message cần peer reachable. Khi nhận dữ liệu hãy reconcile version/ID trước khi cập nhật UI.
+
+## Khái niệm và vai trò
 
 WatchConnectivity chuyển dữ liệu giữa companion iOS/watchOS app. WCSession.default, delegate, activate(); isSupported kiểm tra support. Activation asynchronous; reachable không đồng nghĩa paired/installed.
 
@@ -60,14 +66,6 @@ Giữ instance sống theo lifecycle; delegate callback không mặc định mai
 * Không giả định transfer giao ngay hoặc đúng thứ tự giữa các loại; version/schema/timestamp, conflict policy (server-authoritative hoặc local merge).
 * Subscription entitlement xác minh StoreKit/server; sync state chỉ cho UI, không tin message làm proof purchase.
 * Test iPhone + watch thật, airplane mode, paired nhưng app không cài, reachable false, đổi watch, duplicate transfer.
-
-### Q&A
-
-**Q: sendMessage vs transferUserInfo?** sendMessage cần reachable, phản hồi tức thời; transferUserInfo queue giao sau.
-
-**Q: Context có mất update không?** Chỉ giữ latest state, không dùng cho event log.
-
-**Q: Vì sao UI không update ngay?** Delegate có thể background, chuyển main actor.
 
 **Liên hệ:** Watch Faces – content sync.
 
@@ -129,20 +127,56 @@ Receiver didReceive file phải copy/move khỏi temporary URL trước callback
 
 WCSession sync giữa companion devices, không thay backend cho nhiều user/device. REST giữ catalog/entitlement authoritative; local sync tối ưu UX/offline. Watch app independent có thể có network riêng. Không gửi receipt/token nếu không cần.
 
-**Q: transferUserInfo có giao ngay khi offline?** Không, queue và system giao khi có điều kiện, không guarantee thời điểm.
+## Bài tập trong bài
 
-**Q: Có gửi UIImage trong dictionary?** Không trực tiếp; property-list types, Data nhỏ hoặc transferFile.
+- Sync favorites context, event userInfo và thumbnail file; test offline, đổi watch, duplicate, stale version.
 
-**Q: Duplicate khi retry?** Event ID, persist dedup, idempotent apply và version.
+## Kiểm tra kiến thức
 
-**Bài tập:** Sync favorites context, event userInfo và thumbnail file; test offline, đổi watch, duplicate, stale version.
+**sendMessage vs transferUserInfo?**
 
-## Câu hỏi phỏng vấn tình huống
+sendMessage cần reachable, phản hồi tức thời; transferUserInfo queue giao sau.
 
-**Q: isPaired, isWatchAppInstalled và isReachable khác nhau?** Paired/installed mô tả companion presence trên iOS; reachable cho interactive messaging hiện tại, có thể đổi ngay.
+**Context có mất update không?**
 
-**Q: Watch đổi pairing thì session thế nào?** iOS inactive/deactivate callbacks, reactivate session và reconcile watch-specific state; không dùng stale queued state tùy ý.
+Chỉ giữ latest state, không dùng cho event log.
 
-**Q: File transfer receiver cần làm gì?** Copy/move temporary URL trong callback trước system cleanup, validate metadata/file, dedup/version; không giữ URL tạm.
+**Vì sao UI không update ngay?**
 
-**Q: Multi-device conflict favorites?** Stable item IDs + authority/version/merge policy, event dedup; applicationContext chỉ latest snapshot, không event log.
+Delegate có thể background, chuyển main actor.
+
+**transferUserInfo có giao ngay khi offline?**
+
+Không, queue và system giao khi có điều kiện, không guarantee thời điểm.
+
+**Có gửi UIImage trong dictionary?**
+
+Không trực tiếp; property-list types, Data nhỏ hoặc transferFile.
+
+**Duplicate khi retry?**
+
+Event ID, persist dedup, idempotent apply và version.
+
+**isPaired, isWatchAppInstalled và isReachable khác nhau?**
+
+Paired/installed mô tả companion presence trên iOS; reachable cho interactive messaging hiện tại, có thể đổi ngay.
+
+**Watch đổi pairing thì session thế nào?**
+
+iOS inactive/deactivate callbacks, reactivate session và reconcile watch-specific state; không dùng stale queued state tùy ý.
+
+**File transfer receiver cần làm gì?**
+
+Copy/move temporary URL trong callback trước system cleanup, validate metadata/file, dedup/version; không giữ URL tạm.
+
+**Multi-device conflict favorites?**
+
+Stable item IDs + authority/version/merge policy, event dedup; applicationContext chỉ latest snapshot, không event log.
+
+## Bài thực hành
+
+Quan sát kết nối khi watch reachable và không reachable; gửi snapshot và file, test duplicate/version.
+
+**Đề cương phần:** [Phần 9. Apple Watch và CarPlay](README.md)
+
+**Bài tiếp theo:** [PhotoKit, PhotosUI và Watch Faces](photo-watch-faces.md)

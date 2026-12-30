@@ -1,46 +1,19 @@
-# Asynchronous vs synchronous tasks
+# Synchronous và Asynchronous: caller có phải chờ?
 
-**Synchronous**: sẽ trả về chỉ sau khi task được hoàn thành. Có nghĩa là khả năng block thread hiện tại nếu sử dụng để thực thi một task tốn nhiều thời gian (request APIs, download media content,…)
+Một function có thể chạy trên background queue nhưng vẫn khiến caller chờ nếu gọi sync. Ngược lại async gửi công việc rồi trả quyền điều khiển lại; nó không hứa hẹn thread nào. Hãy dự đoán thứ tự log bằng contract thay vì đoán theo tên API.
 
-**Asynchronous**: sẽ trả về ngay lập tức mà không cần phải chờ. Dễ hiểu hơn là nó sẽ add task vào queue vào tiếp tục thực hiện các công việc khác mà không gây block
+## Caller chờ hay tiếp tục?
 
-#### Ví dụ: <a href="#vi-du-2" id="vi-du-2"></a>
-
-```none
-print("Exe 1") 
-synchronous {
-   wait(10)
-   print("Exe 2")
-}
-print("Exe 3")
+```text
+sync:  caller A ── gửi việc ── chờ hoàn thành ── C
+                        work B ─────────┘
+async: caller A ── gửi việc ── C
+                        work B có thể chạy trước/sau C
 ```
 
-Với đoạn code trên thì output sẽ là:
+Với queue.sync, lời gọi chỉ return sau khi block hoàn thành. Nếu work mất lâu, caller bị block. Với queue.async, caller enqueue block và return mà không đợi block đó hoàn thành; thứ tự B và C không cố định khi ở các queue khác nhau.
 
-```none
-Exe 1
-Exe 2
-Exe 3
-```
-
-Trường hợp asynchronous
-
-```none
-print("Exe 1") 
-asynchronous {
-   wait(10)
-   print("Exe 2")
-}
-print("Exe 3")
-```
-
-Output sẽ là:
-
-```none
-Exe 1
-Exe 3
-Exe 2
-```
+Trong Swift Concurrency, await có thể suspend task hiện tại để executor xử lý công việc khác; không đồng nghĩa blocking thread như sync. Cần phân biệt hai mô hình này.
 
 ## Sync/async thực tế
 
@@ -57,10 +30,28 @@ print("C") // A trước; B/C có thể theo bất kỳ thứ tự tương đố
 
 async enqueue không bảo đảm B sau C; ví dụ cũ có wait nên thường C trước B, không phải contract. sync block caller đến khi work hoàn thành, không đồng nghĩa main thread. async/await suspend task khi API hỗ trợ, khác GCD async fire-and-forget; await không tự chạy CPU-heavy background.
 
-**Q: async vs concurrent?** Async liên quan caller có đợi hay không; concurrent liên quan nhiều work overlap. Serial async vẫn serial.
+## Kiểm tra kiến thức
 
-**Q: async/await có block thread?** Await có thể suspend; synchronous work bên trong async vẫn block executor/thread.
+**async vs concurrent?**
 
-**Q: Làm sao đợi hai request?** async let/TaskGroup, DispatchGroup notify cho callback; không semaphore.wait trên main.
+Async liên quan caller có đợi hay không; concurrent liên quan nhiều work overlap. Serial async vẫn serial.
 
-**Q: Khi nào sync hợp lý?** Work ngắn cần kết quả ngay, hoặc synchronous access qua isolation queue không reentrant; tránh UI/I/O dài.
+**async/await có block thread?**
+
+Await có thể suspend; synchronous work bên trong async vẫn block executor/thread.
+
+**Làm sao đợi hai request?**
+
+async let/TaskGroup, DispatchGroup notify cho callback; không semaphore.wait trên main.
+
+**Khi nào sync hợp lý?**
+
+Work ngắn cần kết quả ngay, hoặc synchronous access qua isolation queue không reentrant; tránh UI/I/O dài.
+
+## Bài thực hành
+
+In A, B, C với một queue sync rồi async, ghi lại thứ tự khả dĩ; kiểm tra vì sao sync lên main từ main deadlock.
+
+**Bài trước:** [Thread, Queue, Task và Concurrency](introduce.md)
+
+**Bài tiếp theo:** [Serial Queue và Concurrent Queue](serial-vs-concurency-queue.md)

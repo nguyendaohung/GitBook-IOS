@@ -1,21 +1,18 @@
-# Any Object
+# Any, AnyObject, any Protocol và some Protocol
 
-Trong Swift, `AnyObject` được sử dụng để đại diện cho bất kỳ đối tượng class nào. Nó cho phép ta lưu trữ và thao tác với các đối tượng class mà không cần biết chính xác loại đối tượng đó là gì.
+Ta thường gặp Any khi đọc JSON hoặc AnyObject khi khai báo delegate. Tuy nhiên, dùng kiểu quá rộng làm mất thông tin mà compiler có thể kiểm tra. Generic, existential và opaque type là những cách khác nhau để cân bằng tính linh hoạt với type safety.
 
-\
-Ví dụ, giả sử bạn có một hàm nhận đối tượng class làm tham số đầu vào:
+## Chọn đúng mức độ trừu tượng
 
-<figure><img src="../.gitbook/assets/Screen Shot 2023-02-27 at 16.30.17.png" alt=""><figcaption></figcaption></figure>
+| Kiểu | Ý nghĩa | Khi nào dùng |
+| --- | --- | --- |
+| Any | Giá trị thuộc mọi type | Boundary JSON động, bridging, dữ liệu heterogenous |
+| AnyObject | Class reference hoặc giá trị qua Objective-C bridging phù hợp | Protocol delegate class-bound |
+| any P | Một giá trị conform P, concrete type có thể khác nhau | Lưu nhiều implementation |
+| some P | Một concrete type ẩn nhưng nhất quán | Return type SwiftUI, factory che implementation |
+| T: P | Generic giữ type relationship | Thuật toán type-safe |
 
-Trong trường hợp này, hàm `processObject` chỉ chấp nhận đối tượng của lớp `MyClass` và sẽ bị lỗi nếu đối tượng khác lớp `MyClass` được truyền vào. Tuy nhiên, nếu bạn muốn truyền vào một đối tượng class bất kỳ, bạn có thể sử dụng `AnyObject` thay vì `MyClass`:
-
-<figure><img src="../.gitbook/assets/Screen Shot 2023-02-27 at 16.31.00.png" alt=""><figcaption></figcaption></figure>
-
-Trong trường hợp này, hàm `processObject` có thể chấp nhận bất kỳ đối tượng class nào và sẽ không bị lỗi khi đối tượng khác lớp `MyClass` được truyền vào.
-
-Tương tự, nếu bạn muốn truyền một đối tượng class không biết trước kiểu dữ liệu của nó, bạn cũng có thể sử dụng `AnyObject`:
-
-<figure><img src="../.gitbook/assets/Screen Shot 2023-02-27 at 16.32.15.png" alt=""><figcaption></figcaption></figure>
+Ví dụ delegate được đánh dấu AnyObject để có thể giữ weak reference. Đừng dùng Any cho mọi model chỉ vì linh hoạt; caller sẽ phải cast runtime và có thể sai kiểu.
 
 ## Any, AnyObject, any Protocol và some Protocol
 
@@ -36,10 +33,28 @@ for value in values {
 }
 ```
 
-**Q: Tại sao delegate thường AnyObject?** Cho phép weak reference để tránh retain cycle, chỉ class instance conform.
+## Kiểm tra kiến thức
 
-**Q: as? vs as!?** as? trả optional khi cast fail; as! trap nếu type sai. Ưu tiên type-safe generic/protocol.
+**Tại sao delegate thường AnyObject?**
 
-**Q: AnyObject có phải mọi Swift type?** Không, chỉ class reference trong type system; một số value có thể bridge sang Foundation object.
+Cho phép weak reference để tránh retain cycle, chỉ class instance conform.
 
-**Q: Any vs any Protocol?** Any không đảm bảo method; existential protocol giữ contract có thể gọi, tùy associated type constraints.
+**as? vs as!?**
+
+as? trả optional khi cast fail; as! trap nếu type sai. Ưu tiên type-safe generic/protocol.
+
+**AnyObject có phải mọi Swift type?**
+
+Không, chỉ class reference trong type system; một số value có thể bridge sang Foundation object.
+
+**Any vs any Protocol?**
+
+Any không đảm bảo method; existential protocol giữ contract có thể gọi, tùy associated type constraints.
+
+## Bài thực hành
+
+Viết một delegate class-bound và một protocol không class-bound, thử conform bằng struct; so sánh with generic T.
+
+**Bài trước:** [Type Method: class func và static func](class-func-va-static-func-swift.md)
+
+**Bài tiếp theo:** [Generics, Optional và Codable](generics-codable.md)

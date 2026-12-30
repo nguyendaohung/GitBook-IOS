@@ -1,4 +1,10 @@
-# RxSwift Operators – Creation, Transformation và Filtering
+# RxSwift: Creation, Transformation, Filtering và Time
+
+Một pipeline bắt đầu bằng nguồn event, biến đổi dữ liệu, lọc khi không cần và có thể áp dụng quy tắc theo thời gian. Học từng operator qua input, output, terminal event và cleanup trước khi dùng vào UI.
+
+## Cách các thành phần phối hợp
+
+Đọc pipeline từ trên xuống: nguồn tạo event, transform/filter chọn data, time operator quyết định thời điểm phát, subscribe nhận kết quả; disposal cleanup được định nghĩa bởi nguồn. Không operator nào tự làm API thành hot hay tự chuyển thread chỉ vì tên.
 
 ## 1. Cách đọc một Rx pipeline
 
@@ -234,25 +240,7 @@ Search dùng debounce để giảm request. Button throttle chỉ giới hạn t
 * buffer(timeSpan:count:scheduler:): gom array theo time/count, giới hạn memory, xử lý batch rỗng nếu cần.
 * window(timeSpan:count:scheduler:): tạo Observable con theo window; cần flatten/subscribe phù hợp.
 
-### Q&A phỏng vấn
-
-**Q: just và from khác gì?** just(array) phát một array, from(array) phát từng element.
-
-**Q: map vs compactMap?** map giữ mỗi input thành output; compactMap bỏ kết quả nil. Không tự catch error.
-
-**Q: scan vs reduce?** scan emit mỗi bước, reduce emit cuối khi complete; state UI dài hạn dùng scan.
-
-**Q: distinctUntilChanged có bỏ mọi duplicate?** Chỉ bỏ duplicate liên tiếp theo equality/comparer.
-
-**Q: Debounce hay throttle cho search?** Debounce chờ user dừng nhập; throttle giới hạn tần suất, phù hợp progress/gesture. Search vẫn cần latest cancellation.
-
-**Q: take(1) có nghĩa timeout không?** Không; nếu source không emit/complete, vẫn chờ. Dùng timeout hoặc lifetime cancellation.
-
-**Q: toArray trên NotificationCenter stream?** Không emit nếu stream không complete, có thể tích tụ memory; giới hạn take/buffer.
-
-**Bài tập:** Dùng RxTest mô phỏng search "a", "ab", "abc"; so sánh debounce/throttle; viết reducer count với scan và test duplicate/empty.
-
-### Tham khảo
+## Tài liệu tham khảo
 
 [RxSwift ObservableType API](https://docs.rxswift.org/protocols/observabletype) · [ReactiveX operators](https://reactivex.io/documentation/operators.html) · [Flattening, Combining và Error Handling](operators-composition.md)
 
@@ -261,3 +249,45 @@ Search dùng debounce để giảm request. Button throttle chỉ giới hạn t
 * [Higher-order Functions trong Swift và RxSwift](higher-order-functions.md): đối chiếu Array/Optional/Observable, map/flatMap/compactMap, reduce/scan.
 * [Advanced Operators](operators-advanced.md): groupBy, amb, takeLast, custom operators, resource lifetime.
 * [Traits](traits-subjects-relays.md): first(), take(1), single() và asSingle() khác kiểu kết quả/contract.
+
+## Bài tập trong bài
+
+- Dùng RxTest mô phỏng search "a", "ab", "abc"; so sánh debounce/throttle; viết reducer count với scan và test duplicate/empty.
+
+## Kiểm tra kiến thức
+
+**just và from khác gì?**
+
+just(array) phát một array, from(array) phát từng element.
+
+**map vs compactMap?**
+
+map giữ mỗi input thành output; compactMap bỏ kết quả nil. Không tự catch error.
+
+**scan vs reduce?**
+
+scan emit mỗi bước, reduce emit cuối khi complete; state UI dài hạn dùng scan.
+
+**distinctUntilChanged có bỏ mọi duplicate?**
+
+Chỉ bỏ duplicate liên tiếp theo equality/comparer.
+
+**Debounce hay throttle cho search?**
+
+Debounce chờ user dừng nhập; throttle giới hạn tần suất, phù hợp progress/gesture. Search vẫn cần latest cancellation.
+
+**take(1) có nghĩa timeout không?**
+
+Không; nếu source không emit/complete, vẫn chờ. Dùng timeout hoặc lifetime cancellation.
+
+**toArray trên NotificationCenter stream?**
+
+Không emit nếu stream không complete, có thể tích tụ memory; giới hạn take/buffer.
+
+## Bài thực hành
+
+Tạo stream search, trim, bỏ giá trị rỗng/trùng, debounce; dùng timeline xác định event nào đi qua.
+
+**Bài trước:** [Higher-order Functions: từ Swift Collection đến RxSwift](higher-order-functions.md)
+
+**Bài tiếp theo:** [RxSwift: Flattening, Combining, Error và Sharing](operators-composition.md)

@@ -1,24 +1,16 @@
-# Storyboard vs Xib
+# Storyboard, XIB và Programmatic UIKit
 
-**Storyboard và XIB** là hai cách để thiết kế giao diện người dùng trong Swift. Dưới đây là so sánh giữa hai cách này:
+UIKit hỗ trợ nhiều cách tạo view. Storyboard mô tả scene và transition, XIB tái sử dụng một tập object được archive, code tạo UI rõ bằng initializer và constraint. Cách chọn ảnh hưởng maintainability, merge conflict và testability hơn là một lời khẳng định tuyệt đối về tốc độ.
 
-1. **Tổ chức dự án:**
+## Chọn cách tạo giao diện
 
-Storyboard cho phép bạn tạo nhiều màn hình giao diện người dùng trong cùng một file, trong khi XIB chỉ cho phép tạo một màn hình giao diện người dùng trong một file. Vì vậy, nếu dự án của bạn có nhiều màn hình, bạn có thể dễ dàng quản lý chúng bằng cách sử dụng storyboard.
+| Phương án | Điểm mạnh | Trade-off |
+| --- | --- | --- |
+| Storyboard | Thấy nhiều scene và segue trực quan | Diff/merge, runtime identifier và outlet |
+| XIB | Dùng lại một object graph, ví dụ custom cell/view | Cần register/load/awakeFromNib và cấu hình đúng |
+| Programmatic | DI qua init, review code và dynamic composition | Viết setup constraint nhiều hơn |
 
-2. **Hiệu suất:**
-
-Storyboard không mặc định instantiate mọi scene cùng lúc; performance phụ thuộc instantiation/layout/assets, cần đo.
-
-3. **Tính linh hoạt:**
-
-Storyboard có tính linh hoạt cao hơn so với XIB. Bạn có thể thực hiện nhiều chức năng bằng cách sử dụng Segues và các kết nối giữa các màn hình khác nhau. Tuy nhiên, XIB cho phép bạn tùy chỉnh nhiều hơn vì bạn có thể chỉnh sửa từng màn hình một cách độc lập.
-
-4. **Khả năng tái sử dụng:**
-
-XIB cho phép bạn tái sử dụng các thành phần giao diện người dùng. Bạn có thể sử dụng một XIB chung để tạo các màn hình giao diện người dùng khác nhau. Trong khi đó, với Storyboard, bạn cần phải tạo các màn hình giao diện người dùng riêng biệt cho từng màn hình trong ứng dụng của mình.
-
-\=> _Về cơ bản, chúng ta có thể sử dụng **Storyboard** cho các dự án có nhiều màn hình và có tính tương tác phức tạp giữa chúng, đồng thời tận dụng tính linh hoạt của **Segues** để chuyển đổi giữa các màn hình. Các dự án có một màn hình hoặc một vài màn hình đơn giản hơn thì có thể sử dụng **XIB**, đồng thời tận dụng khả năng **tái sử dụng** của **XIB** để tạo các thành phần giao diện người dùng chung cho các màn hình khác nhau._
+Không có yêu cầu Storyboard chỉ nên dùng cho app nhỏ. Hiệu năng chịu ảnh hưởng bởi số object thực sự load và layout; đo thời gian instantiate thay vì cho rằng Storyboard load tất cả scene ngay lúc mở app.
 
 ## Storyboard, XIB và programmatic UI
 
@@ -35,10 +27,28 @@ let nib = UINib(nibName: "ProductCell", bundle: nil)
 
 Identifier/module/class/outlet phải đúng; XIB custom view init(coder:), awakeFromNib; programmatic init(frame:) hoặc init(nibName:bundle:). Storyboard segue prepare(for:sender:) truyền data, initializer injection có creator API khi phù hợp. Không mặc định storyboard cho app lớn, XIB cho nhỏ; chia feature scene và team workflow.
 
-**Q: XIB vs storyboard?** XIB reusable object graph; storyboard scene/navigation graph, có thể kết hợp.
+## Kiểm tra kiến thức
 
-**Q: Storyboard load tất cả VC?** Không, instantiate scenes theo navigation/identifier.
+**XIB vs storyboard?**
 
-**Q: Programmatic UI có ưu điểm?** DI rõ, diff/merge dễ, dynamic composition; đổi lại boilerplate/layout code.
+XIB reusable object graph; storyboard scene/navigation graph, có thể kết hợp.
 
-**Q: IBOutlet nil vì sao?** Sai connection/class, truy cập trước view load, nib/identifier/target membership sai.
+**Storyboard load tất cả VC?**
+
+Không, instantiate scenes theo navigation/identifier.
+
+**Programmatic UI có ưu điểm?**
+
+DI rõ, diff/merge dễ, dynamic composition; đổi lại boilerplate/layout code.
+
+**IBOutlet nil vì sao?**
+
+Sai connection/class, truy cập trước view load, nib/identifier/target membership sai.
+
+## Bài thực hành
+
+Tạo một custom FaceCell bằng XIB và programmatic, register/dequeue cả hai, so sánh cách injection.
+
+**Bài trước:** [Vòng đời UIViewController: từ init đến deinit](../fundamentals/uiviewcontroller-lifecycle.md)
+
+**Bài tiếp theo:** [Frame, Bounds, Center và hệ tọa độ UIKit](../fundamentals/frame-vs-bounds.md)

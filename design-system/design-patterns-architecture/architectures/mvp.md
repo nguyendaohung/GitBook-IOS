@@ -1,51 +1,21 @@
-# MVP
+# MVP: Model, View và Presenter
 
-**Định Nghĩa:**&#x20;
+Nếu muốn kiểm thử logic hiển thị không cần UIViewController, Presenter có thể nhận event và gọi một View protocol. View đóng vai trò passive, Presenter điều phối. Sự khác nhau cốt lõi với MVC là ranh giới và cách cập nhật UI.
 
-Đối với những người vừa tiếp cận lập trình iOS, chúng ta thường sẽ xây dựng dự án dưới dạng mô hình MVC (Model View Controller). Tuy nhiên khi dự án đã lớn dần, nhiều tính năng hơn, sẽ có lúc bạn thấy được Controller của chúng ta có thể lên đến 1000 dòng code. Nên người ta hay gọi vui MVC là Massive View Controller. Đó là vì Controller (trong MVC) nhận quá nhiều trách nhiệm: xử lý business logic, view logic, navigator, ... Vậy có cách nào tránh được trường hợp này hay không?
+## Vai trò và đường đi của một sự kiện
 
-\-------------------------------------------------------------------------
+```text
+View (UIViewController) ── user action ──> Presenter
+        ^                                  │
+        │ showLoading/showContent          v
+        └────────────────────────── Model/Service
+```
 
-Tất nhiên rồi, đó là lý do chúng ta sẽ tìm hiểu một mô hình mới giải quyết vấn đề trong mô hình MVC. Đó là mô hình MV
+View nhận input, thiết lập layout, render; nó không quyết định quy tắc nghiệp vụ. Presenter điều phối việc load dữ liệu và format kết quả thành thứ View hiển thị. Model/UseCase/Service quản lý dữ liệu và rule nghiệp vụ; không cần đưa tất cả API code vào Presenter.
 
-#### Thành phần chính của MVP <a href="#id-31-thanh-phan-chinh-cua-mvp-3" id="id-31-thanh-phan-chinh-cua-mvp-3"></a>
+View giữ Presenter; Presenter có thể giữ weak View protocol để tránh retain cycle. Contract rõ cho phép đưa fake View vào unit test. Presenter không cần import UIKit trong cách tổ chức passive view dưới đây.
 
-![](https://images.viblo.asia/317b4cdb-2da9-441c-9ff8-5ee2837d2a53.png)
-
-Trên đây là sơ đồ luồng hoạt động của các thành phần chính trong MVP. MVP bao gồm 3 thành phần chính: Model, View và Presenter. Mình sẽ giới thiệu từng thành phần nhé:
-
-* `Model`: Là nơi giữ các struct/class mà ứng dụng chúng ta sử dụng. Thường thì mình sẽ tách **Model** ra khỏi mô hình để sử dụng chung cho toàn bộ project (tham khảo ở example code ở phần tiếp theo nhé)
-* `View`: bao gồm UIViewController và storyboard (hoặc xibs nếu bạn không dùng storyboard). Bây giờ ở **View** chỉ cần quan tâm đến view logic: setup UI, nhận các event/action từ user,.. Sau đó **View** sẽ truyền các event/action đó sang cho **Presenter** xử lý. Tất nhiên nó cũng phải chứa một reference đến **Presenter** nhé
-*   `Presenter`:
-
-    * Đây chính là trái tim của mô hình MVP. Là nơi chúng ta sẽ nhận các event/action từ **View**, là nơi chúng ta thực hiện restful API (gọi API đến server để lấy dữ liệu), validate input, ... Nhìn chung mọi business logic chúng ta đều xử lý ở **Presenter**
-    * Sau khi có data (data đã được xử lý), **Presenter** sẽ truyền data đó về lại cho **View** và nhờ **View** hiển thị ra màn hình
-    * **Presenter** cần chứa 1 liên kết yếu đến **View** để tránh tình trạng retain cycle nhé
-
-    **Một lưu ý quan trọng**: là **Presenter** không nên import UIKit nhé (vì có thể gây ra code smell)
-
-\=> Note: Các thành phần này sẽ giao tiếp với nhau thông qua Protocol nhé mọi người. Điều này khá là quan trọng trong mô hình này và cũng là ưu điểm so với MVC.&#x20;
-
-\=> Qua đây chúng ta đã hiểu sơ được các thành phần chính và công dụng của từng thành phần trong mô hình MVP.
-
-#### Ưu điểm <a href="#id-51-uu-diem-7" id="id-51-uu-diem-7"></a>
-
-Vì Presenter đã tách code business logic ra khỏi View nên sẽ giúp chúng ta:
-
-* Dễ dàng đọc hiểu code.
-* Dễ dàng viết Unit test cho logic.
-* Dễ maintain, bảo trì.
-
-#### &#x20;Nhược điểm <a href="#id-52-nhuoc-diem-8" id="id-52-nhuoc-diem-8"></a>
-
-* Số lượng code và file code tăng lên nhiều so với MVC
-* Vì mô hình chỉ xử lý việc tách business logic ra khỏi View, nên việc call API, lưu data xuống local,... đều được xử lý ở Presenter. Sẽ gây ra hiện tượng Massive Presenter (Presenter nhận nhiều trách nhiệm nên bị phình to ra)
-
-### &#x20;Kết luận 📔 <a href="#id-6-ket-luan--9" id="id-6-ket-luan--9"></a>
-
-* MVP bao gồm 3 phần: Model, View và Presenter
-* View và Presenter phụ thuộc contract của nhau qua protocol, không cần phụ thuộc concrete implementation
-* Presenter là nơi xử lý business logic và truyền lại cho View để hiển thị data
+Trade-off: số protocol và wiring tăng so với MVC. Nếu View và Presenter chỉ forward mọi lời gọi không thêm giá trị, hãy xem lại độ phức tạp cần thiết. Nếu nghiệp vụ tăng, tách repository/use case để Presenter không trở thành Massive Presenter.
 
 ## MVP thực tế: passive view và Presenter
 
@@ -85,10 +55,28 @@ final class ProfilePresenter {
 
 VC conform ProfileView, giữ presenter, gọi load từ lifecycle/action; presenter weak view, service inject. Presenter biết View protocol, View biết Presenter contract, không biết concrete implementation tùy thiết kế. Business rules phức tạp tách UseCase/domain; presenter điều phối presentation. Production cần generation/loading ownership khi load overlap.
 
-**Q: MVP vs MVVM?** MVP gọi view methods; MVVM expose state/binding để view observe.
+## Kiểm tra kiến thức
 
-**Q: Vì sao weak View?** VC giữ presenter, presenter strong VC tạo retain cycle.
+**MVP vs MVVM?**
 
-**Q: Test Presenter như thế nào?** Mock View ghi calls, fake service trả success/error, assert loading và render.
+MVP gọi view methods; MVVM expose state/binding để view observe.
 
-**Q: Massive Presenter xử lý?** Tách use case/repository/mapper/coordinator, presenter giữ presentation logic.
+**Vì sao weak View?**
+
+VC giữ presenter, presenter strong VC tạo retain cycle.
+
+**Test Presenter như thế nào?**
+
+Mock View ghi calls, fake service trả success/error, assert loading và render.
+
+**Massive Presenter xử lý?**
+
+Tách use case/repository/mapper/coordinator, presenter giữ presentation logic.
+
+## Bài thực hành
+
+Dùng fake View protocol ghi lại showLoading/showItems; test Presenter mà không load storyboard.
+
+**Bài trước:** [MVC: Model, View và Controller](mvc.md)
+
+**Bài tiếp theo:** [MVVM: Model, View và ViewModel](mvvm.md)

@@ -1,4 +1,10 @@
-# Higher-order Functions trong Swift và RxSwift
+# Higher-order Functions: từ Swift Collection đến RxSwift
+
+map trên Array xử lý collection, map trên Observable xử lý từng event theo thời gian. Tên giống nhau nhưng lifetime và input/output khác. Hãy đọc type signature và phân biệt map, filter, compactMap, flatMap, reduce và scan trước khi ghép pipeline.
+
+## Cách các thành phần phối hợp
+
+Lấy một Array<FaceDTO>, map biến từng DTO thành model, filter chọn favorites, compactMap bỏ nil, reduce tính tổng. Với Observable, operator được áp dụng theo các event nhận được trong subscription; scan phát kết quả trung gian còn reduce thường đợi hoàn tất. Nhìn vào chữ ký kiểu trước.
 
 Các ví dụ sử dụng Swift Standard Library, Foundation cho xử lý text và RxSwift 6.x. Thêm import Foundation và import RxSwift khi ghép snippets vào playground/target.
 
@@ -276,32 +282,6 @@ func reactiveRows(_ items: Observable<[CatalogDTO]>) -> Observable<[CatalogRow]>
 
 Một pure function xử lý business mapping, Rx compose quanh function để mỗi API response tạo list mới. Không flatMap từng row nếu UI cần snapshot cả array. distinctUntilChanged dựa Equatable row/list; expensive equality/sort trên dataset lớn cần profile, background scheduler trước map và main trước render. Nếu name bắt buộc theo backend contract, đừng compactMap bỏ lỗi âm thầm: validate DTO và emit failure/partial data theo policy.
 
-### Q&A phỏng vấn
-
-**Q: Higher-order function là gì?** Nhận hoặc trả function/closure, ví dụ map và multiplier factory; không đồng nghĩa async.
-
-**Q: map và forEach khác gì?** map trả collection transformed; forEach chủ yếu side effect, không return collection.
-
-**Q: map vs compactMap vs flatMap?** map một input một output, compactMap bỏ nil, Sequence.flatMap nối nhiều sequence con; Rx flatMap merge inner observable.
-
-**Q: Tại sao map API trả Observable<Observable<T>>?** Closure trả stream nên map giữ nested type; flatten theo use case (latest/first/parallel/sequential).
-
-**Q: reduce vs scan?** Swift reduce final value; Rx reduce final khi completed; Rx scan intermediate values cho state.
-
-**Q: reduce(into:) tốt hơn khi nào?** Accumulator collection mutable, giảm copy trong nhiều trường hợp; benchmark, không tuyệt đối.
-
-**Q: sorted và sort khác nhau?** sorted trả array mới, sort mutate; comparator đúng strict ordering và giữ stable order khi equal.
-
-**Q: allSatisfy([]) trả gì?** true; không có element vi phạm predicate. Validate nonempty riêng.
-
-**Q: Lazy Sequence có giống Observable?** Cùng trì hoãn evaluation theo mô hình riêng, nhưng Sequence pull/iterate, Rx push events/time/error/dispose. Lazy không tự async.
-
-**Q: Có nên dùng compactMap bỏ DTO không hợp lệ?** Tùy contract; missing optional có thể bỏ, invalid required data cần error/telemetry/partial policy.
-
-**Q: Array(Set(values)) giữ thứ tự?** Không cam kết; dùng seen Set + filter/loop để dedup giữ order.
-
-**Q: Rx map chạy thread nào?** Theo upstream event delivery hoặc scheduler đã đặt trước operator; không tự background.
-
 ### Bài tập
 
 1. Dự đoán output của map/compactMap/flatMap trên [String?], [[Int]] và Observable<[Int]>.
@@ -310,8 +290,66 @@ Một pure function xử lý business mapping, Rx compose quanh function để m
 4. So sánh Array eager vs lazy prefix trên dataset lớn bằng Instruments; không khẳng định performance nếu chưa đo.
 5. Tạo Single product -> Single price bằng flatMap, rồi dùng Observable search flatMapLatest; test cancellation khác nhau.
 
-### Tham khảo
+## Tài liệu tham khảo
 
 * [Swift Standard Library – Sequence](https://developer.apple.com/documentation/swift/sequence)
 * [RxSwift ObservableType](https://docs.rxswift.org/protocols/observabletype)
 * [Operators cơ bản](operators-foundation.md) · [Traits](traits-subjects-relays.md)
+
+## Kiểm tra kiến thức
+
+**Higher-order function là gì?**
+
+Nhận hoặc trả function/closure, ví dụ map và multiplier factory; không đồng nghĩa async.
+
+**map và forEach khác gì?**
+
+map trả collection transformed; forEach chủ yếu side effect, không return collection.
+
+**map vs compactMap vs flatMap?**
+
+map một input một output, compactMap bỏ nil, Sequence.flatMap nối nhiều sequence con; Rx flatMap merge inner observable.
+
+**Tại sao map API trả Observable<Observable<T>>?**
+
+Closure trả stream nên map giữ nested type; flatten theo use case (latest/first/parallel/sequential).
+
+**reduce vs scan?**
+
+Swift reduce final value; Rx reduce final khi completed; Rx scan intermediate values cho state.
+
+**reduce(into:) tốt hơn khi nào?**
+
+Accumulator collection mutable, giảm copy trong nhiều trường hợp; benchmark, không tuyệt đối.
+
+**sorted và sort khác nhau?**
+
+sorted trả array mới, sort mutate; comparator đúng strict ordering và giữ stable order khi equal.
+
+**allSatisfy([]) trả gì?**
+
+true; không có element vi phạm predicate. Validate nonempty riêng.
+
+**Lazy Sequence có giống Observable?**
+
+Cùng trì hoãn evaluation theo mô hình riêng, nhưng Sequence pull/iterate, Rx push events/time/error/dispose. Lazy không tự async.
+
+**Có nên dùng compactMap bỏ DTO không hợp lệ?**
+
+Tùy contract; missing optional có thể bỏ, invalid required data cần error/telemetry/partial policy.
+
+**Array(Set(values)) giữ thứ tự?**
+
+Không cam kết; dùng seen Set + filter/loop để dedup giữ order.
+
+**Rx map chạy thread nào?**
+
+Theo upstream event delivery hoặc scheduler đã đặt trước operator; không tự background.
+
+## Bài thực hành
+
+Map danh sách DTO sang Face, lọc favorites, tính tổng bằng reduce; chuyển ví dụ sang stream và quan sát scan.
+
+**Đề cương phần:** [Phần 7. Reactive Programming với RxSwift và Combine](README.md)
+
+**Bài tiếp theo:** [RxSwift: Creation, Transformation, Filtering và Time](operators-foundation.md)

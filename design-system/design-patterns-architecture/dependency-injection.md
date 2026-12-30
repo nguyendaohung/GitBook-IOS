@@ -1,6 +1,12 @@
-# Dependency Injection (DI)
+# Dependency Injection và Clean Architecture
 
-### Định nghĩa
+Khi ViewModel tự khởi tạo URLSession client, unit test bị gắn với mạng thật. DI cung cấp dependency từ bên ngoài; DIP yêu cầu lớp nghiệp vụ phụ thuộc abstraction thay vì implementation tầng thấp. Composition root kết nối các concrete instance đúng lifetime.
+
+## Cách các thành phần phối hợp
+
+Composition root tạo concrete API client, repository và use case, inject vào ViewModel; ViewModel chỉ thấy contract cần dùng. Khi test, thay repository bằng fake. Hướng phụ thuộc mã nguồn khác với luồng gọi lúc chạy: UI gọi domain, implementation Data conform protocol Domain.
+
+## Khái niệm và vai trò
 
 DI là cung cấp dependency từ bên ngoài thay vì để object tự tạo dependency. DIP là nguyên lý phụ thuộc abstraction; DI là một kỹ thuật để thực hiện DIP, không đồng nghĩa với framework DI.
 
@@ -39,12 +45,6 @@ struct StubVoucherRepository: VoucherRepository {
 ### Clean Architecture
 
 Domain chứa entity, use case, repository protocol; Data implement repository, mapping DTO, remote/local data source. Presentation gọi use case và biến kết quả thành UI state. Dependency source code hướng vào Domain; runtime có thể gọi Data qua protocol. Coordinator quản lý navigation, không chứa nghiệp vụ.
-
-### Q&A
-
-**Q: Tại sao không tạo API service trực tiếp trong ViewModel?** Tăng coupling, khó test lỗi mạng/offline và thay implementation.
-
-**Q: Có cần UseCase cho từng CRUD?** Không nhất thiết. Cân nhắc độ phức tạp và khả năng tái sử dụng; tránh layer chỉ forward call.
 
 **Liên hệ:** Map4D MVVM + Clean Architecture; dùng fake repository để kiểm thử tìm địa chỉ không cần Map4D SDK/backend.
 
@@ -118,18 +118,44 @@ final class ListPresenter {
 
 Weak router tránh vòng giữ giữa coordinator → screen/presenter → coordinator; bảo đảm owner thật vẫn giữ router.
 
-### Q&A bổ sung
+## Bài tập trong bài
 
-**Q: DI framework bắt buộc không?** Không. Constructor injection dễ trace và test; container hữu ích graph lớn nhưng có thể che dependency và lỗi resolution runtime.
+- Tách màn hình API đang gọi trực tiếp URLSession khỏi VC thành Repository, UseCase, ViewModel; test success/empty/failure với fake.
 
-**Q: Repository có phải chỉ bọc API?** Không, điều phối local/remote/cache, mapping và consistency; có thể bỏ abstraction thừa nếu app nhỏ.
+## Kiểm tra kiến thức
 
-**Bài tập:** Tách màn hình API đang gọi trực tiếp URLSession khỏi VC thành Repository, UseCase, ViewModel; test success/empty/failure với fake.
+**Tại sao không tạo API service trực tiếp trong ViewModel?**
 
-## Câu hỏi phỏng vấn tình huống
+Tăng coupling, khó test lỗi mạng/offline và thay implementation.
 
-**Q: DI vs Service Locator?** DI dependency explicit trong constructor/property; Service Locator tự resolve hidden dependencies, khó test/trace.
+**Có cần UseCase cho từng CRUD?**
 
-**Q: Session-scoped dependency logout xử lý gì?** Cancel work, invalidate credential/cache theo user, tạo session scope mới, tránh old response ghi vào new session.
+Không nhất thiết. Cân nhắc độ phức tạp và khả năng tái sử dụng; tránh layer chỉ forward call.
 
-**Q: Mock vs fake repository?** Mock verify interactions; fake có implementation đơn giản, stub trả kết quả cố định. Test behavior.
+**DI framework bắt buộc không?**
+
+Không. Constructor injection dễ trace và test; container hữu ích graph lớn nhưng có thể che dependency và lỗi resolution runtime.
+
+**Repository có phải chỉ bọc API?**
+
+Không, điều phối local/remote/cache, mapping và consistency; có thể bỏ abstraction thừa nếu app nhỏ.
+
+**DI vs Service Locator?**
+
+DI dependency explicit trong constructor/property; Service Locator tự resolve hidden dependencies, khó test/trace.
+
+**Session-scoped dependency logout xử lý gì?**
+
+Cancel work, invalidate credential/cache theo user, tạo session scope mới, tránh old response ghi vào new session.
+
+**Mock vs fake repository?**
+
+Mock verify interactions; fake có implementation đơn giản, stub trả kết quả cố định. Test behavior.
+
+## Bài thực hành
+
+Inject fake repository vào UseCase và ViewModel, test cùng logic không cần API; vẽ hướng dependency giữa Presentation, Domain, Data.
+
+**Bài trước:** [VIPER: View, Interactor, Presenter, Entity và Router](architectures/viper.md)
+
+**Phần tiếp theo:** [Phần 7. Reactive Programming với RxSwift và Combine](../rxswift-+-mvvm-+-clean-architure/README.md)

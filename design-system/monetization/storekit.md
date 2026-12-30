@@ -1,6 +1,12 @@
-# StoreKit 1/2 và Subscription Lifecycle
+# StoreKit 1/2: In-App Purchase, Subscription và Entitlement
 
-### Định nghĩa
+Khi người dùng mua premium, một purchase result không tự bảo đảm quyền truy cập lâu dài. Transaction cần verify, delivery cần idempotent, entitlement cần cập nhật theo expiry/revocation và restore. App phối hợp với StoreKit và backend tùy nguồn quyền quyết định.
+
+## Cách các thành phần phối hợp
+
+Purchase flow: load product → user purchase → xử lý kết quả verified/pending/cancelled/unverified → deliver entitlement idempotent → finish sau delivery. Khi mở lại app, đọc entitlement hiện tại và listen transaction updates; backend nếu dùng cần xác minh transaction, theo dõi lifecycle và cập nhật quyền. Tiền và giao dịch StoreKit được xử lý qua hệ thống Apple theo hình thức IAP.
+
+## Khái niệm và vai trò
 
 StoreKit bán digital content/services. Consumable dùng hết, non-consumable mua một lần, auto-renewable tự gia hạn, non-renewing có thời hạn do app quản lý. StoreKit 1 dùng SKProductsRequest/SKPaymentQueue observer/receipt; StoreKit 2 (iOS 15+) dùng Product, Transaction, async/await, signed transaction verification.
 
@@ -57,14 +63,6 @@ Ví dụ non-consumable/subscription; không xử lý consumable balance. Produc
 * Restore user-initiated AppStore.sync; currentEntitlements cập nhật bình thường, không bắt mua lại khi reinstall.
 * StoreKit 1 observer đăng ký sớm, purchased/restored/failed/deferred, finishTransaction sau delivery; receipt verification backend theo flow cũ.
 * Test Xcode StoreKit Configuration, sandbox, TestFlight: purchase, cancel, pending, renewal, expiry, refund, offline, reinstall. Không dùng production receipt trong môi trường test.
-
-### Q&A
-
-**Q: Vì sao finish sau delivery?** Đảm bảo không mất quyền nếu app crash; xử lý transaction ID idempotent khi redelivery.
-
-**Q: User tắt auto-renew có mất premium?** Không, còn hiệu lực tới expiration, trừ revocation hoặc điều kiện khác.
-
-**Q: Restore khác purchase?** Restore đồng bộ quyền đã mua, không tạo giao dịch tính tiền mới.
 
 **Liên hệ:** Call ID, FastVPN, Watch Faces; CV chưa xác định StoreKit version.
 
@@ -135,24 +133,60 @@ Upgrade/downgrade/crossgrade theo subscription group/store rules. Không tự t�
 
 Restore button user chủ động gọi AppStore.sync, refresh entitlement; không sync mỗi launch gây prompt. Offline dùng verified local state theo policy/expiry, reconnect reconcile. UserCancelled là expected outcome, pending show processing, unverified không cấp quyền. Paywall ghi kỳ hạn/giá/renewal/terms/privacy/restore.
 
-### Test matrix và Q&A
+### Test matrix
 
 Xcode StoreKit config local, sandbox end-to-end, TestFlight sandbox. Test success/cancel/pending, crash trước finish, duplicate, renewal/expiry/refund, grace/billing retry, reinstall, account switch, network fail, server out-of-order.
 
-**Q: Crash sau deliver trước finish?** Transaction có thể redeliver, idempotent ledger tránh cấp hai lần.
+## Bài tập trong bài
 
-**Q: Tắt auto-renew có mất premium?** Không ngay, vẫn active đến expiry trừ revocation/điều kiện khác.
+- StoreKit config subscription + non-consumable, paywall/listener, test restore/refund/expiry và duplicate delivery.
 
-**Q: StoreKit vs VNPay?** Digital goods theo App Store rules; hàng hóa/dịch vụ ngoài app dùng gateway phù hợp, kiểm tra guideline/region.
+## Kiểm tra kiến thức
 
-**Bài tập:** StoreKit config subscription + non-consumable, paywall/listener, test restore/refund/expiry và duplicate delivery.
+**Vì sao finish sau delivery?**
 
-## Câu hỏi phỏng vấn tình huống
+Đảm bảo không mất quyền nếu app crash; xử lý transaction ID idempotent khi redelivery.
 
-**Q: currentEntitlements vs Transaction.updates?** CurrentEntitlements snapshot quyền hiện tại; updates event giao dịch mới/thay đổi khi app chạy. Start listener sớm và reconcile.
+**User tắt auto-renew có mất premium?**
 
-**Q: Pending và unverified xử lý gì?** Pending chờ approval/payment, chưa grant; unverified không cấp quyền, log/error phù hợp. Verify before deliver/finish.
+Không, còn hiệu lực tới expiration, trừ revocation hoặc điều kiện khác.
 
-**Q: Consumable dùng currentEntitlements đủ không?** Không, consumable cần persisted/server ledger, transaction ID dedup và balance; finish sau delivery.
+**Restore khác purchase?**
 
-**Q: Renewal event server đến lệch thứ tự?** Verify JWS, dedup notification/transaction IDs, reconcile authoritative status qua App Store Server API; không overwrite entitlement theo arrival order.
+Restore đồng bộ quyền đã mua, không tạo giao dịch tính tiền mới.
+
+**Crash sau deliver trước finish?**
+
+Transaction có thể redeliver, idempotent ledger tránh cấp hai lần.
+
+**Tắt auto-renew có mất premium?**
+
+Không ngay, vẫn active đến expiry trừ revocation/điều kiện khác.
+
+**StoreKit vs VNPay?**
+
+Digital goods theo App Store rules; hàng hóa/dịch vụ ngoài app dùng gateway phù hợp, kiểm tra guideline/region.
+
+**currentEntitlements vs Transaction.updates?**
+
+CurrentEntitlements snapshot quyền hiện tại; updates event giao dịch mới/thay đổi khi app chạy. Start listener sớm và reconcile.
+
+**Pending và unverified xử lý gì?**
+
+Pending chờ approval/payment, chưa grant; unverified không cấp quyền, log/error phù hợp. Verify before deliver/finish.
+
+**Consumable dùng currentEntitlements đủ không?**
+
+Không, consumable cần persisted/server ledger, transaction ID dedup và balance; finish sau delivery.
+
+**Renewal event server đến lệch thứ tự?**
+
+Verify JWS, dedup notification/transaction IDs, reconcile authoritative status qua App Store Server API; không overwrite entitlement theo arrival order.
+
+## Bài thực hành
+
+Lập bảng state purchased/pending/unverified/cancelled/expired/revoked, test StoreKit configuration/Sandbox và xử lý restore.
+
+**Đề cương phần:** [Phần 10. Monetization, In-App Purchase và Analytics](README.md)
+
+**Bài tiếp theo:** [Ads, Analytics và Attribution](ads-analytics.md)

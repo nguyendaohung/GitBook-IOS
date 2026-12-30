@@ -1,17 +1,19 @@
-# Reuse UITableViewCell
+# UITableView và UICollectionView: Cell Reuse
 
-The problem: a table view can potentially have thousands of rows (or millions, whatever). It would be tedious and wasteful to create a separate cell for each data row. Instead, the table view only asks for as many rows as it displays on the screen at the same time (this is typically no more than 10-15-20 cells). This is manageable, doesn't consume a lot of memory and plays nice with the fact that not all of the rows are visible on the display anyway.
+Gallery có hàng trăm ảnh nhưng chỉ vài ảnh hiện trong viewport. UIKit tái sử dụng view thay vì tạo một instance cho từng record; vì vậy, một cell có thể hiển thị nhiều ID khác nhau trong suốt lifetime. Đây là nguyên nhân thường gặp của ảnh sai khi scroll.
 
-So, when the table view needs a new cell to be displayed (because the user has scrolled the view), it takes a cell that went out of the visible area, and queues it back to the end, reusing it
+## Cơ chế tái sử dụng cell
 
-Vấn đề: Một tableview có thể có hàng nghìn hàng (hoặc hàng triệu, bất kỳ). Sẽ là mệt mỏi và lãng phí để tạo một ô riêng cho mỗi hàng dữ liệu. Thay vào đó, tableview chỉ yêu cầu bấy nhiêu hàng như nó hiển thị trên màn hình cùng lúc (điều này thông thường là không nhiều hơn 10-15-20 ô). Điều này có thể quản lý, không tiêu tốn nhiều bộ nhớ và hoạt đọng tốt với sự thật rằng không phải tất cả các hàng đều hiển thị trên màn hình.&#x20;
+```text
+Data source:   1  2  3  4 ... 200
+Viewport:      [Cell A: 1] [Cell B: 2] [Cell C: 3]
+Cuộn:
+               [Cell B: 2] [Cell C: 3] [Cell A: 4]
+```
 
-Vì vậy, khi tableview cần một ô mới được hiển thị (bởi vì người dùng đã cuộn xem), nó lấy một ô đã rời khỏi khu vực hiển thị, và xếp hàng nó vào cuối, tái sử dụng nó.
+Table view yêu cầu cell cho item cần hiển thị. Khi cell không còn cần, nó có thể đưa lại vào reuse pool; dequeue theo identifier trả cell có sẵn hoặc tạo mới. Số cell phụ thuộc viewport/prefetch, không phải một con số cố định. Collection view cũng có cơ chế reuse tương tự.
 
-Cơ chế reuse của table view là quá trình sử dụng lại các đối tượng (thường là các ô trong table view) đã được tạo trước đó. Khi một ô trong table view không còn được hiển thị trên màn hình, nó sẽ được gán cho một mục dữ liệu khác trong danh sách. Điều này giúp giảm số lượng đối tượng mới tạo ra và tăng tốc độ hiển thị của table view.\
-Bạn có thể tạo các ô trong table view bằng cách sử dụng lớp UITableViewCell và xác định một reuse identifier cho chúng. Khi table view cần hiển thị một ô, nó sẽ tìm kiếm một đối tượng đã được tạo với reuse identifier tương tự và sử dụng nó. Nếu không tìm thấy, table view sẽ tạo một đối tượng mới.
-
-nếu muốn download 1000 ảnh dưới background thread thì xử lý ntn => Xử dụng operation queue để giới hạn số ảnh download 1 lần để hiện ra sớm cho user. =>Tối ưu UX, Hoặc dùng Dispatch Semaphore&#x20;
+Vì Cell A từng phục vụ item 1 nhưng hiện là item 4, một request ảnh của item 1 trả muộn sẽ sai nếu gán vô điều kiện. Configure phải reset placeholder và state, cancel task cũ, sau đó kiểm tra stable ID trước khi render kết quả mới. Không giả định indexPath luôn ổn định sau khi danh sách thay đổi.
 
 ## Cell reuse thực tế: async image và stable ID
 
@@ -56,12 +58,32 @@ final class ProductCell: UITableViewCell {
 
 Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text, image, selected, hidden). Cell không tương đương record; async callback phải verify stable ID, cancel cũ. prepareForReuse không gọi khi reconfigureItems của diffable data source, nên configure tự reset. Prefetch có thể chạy trước visible; không giả định số cells cố định. Giới hạn concurrent transfer bằng TaskGroup/OperationQueue đúng async operation lifecycle, không block main bằng semaphore.
 
-**Q: Tại sao cell hiện ảnh sai?** Callback request cũ sau reuse; cancel, reset placeholder, verify representedID.
+## Bài tập trong bài
 
-**Q: reloadData vs diffable snapshot?** reloadData refresh rộng; diffable dựa stable unique IDs, apply/reconfigure phù hợp, không tự sửa model.
+- List 200 ảnh, scroll nhanh, test reorder và async response cũ; profile memory/downsample.
 
-**Q: Prefetch có cần cancel?** Có khi item không còn cần; shared request cần ownership/ref count để không hủy của cell khác.
+## Kiểm tra kiến thức
 
-**Q: prepareForReuse nên reset gì?** Transient state/callback/request; configure đầy đủ content mỗi lần.
+**Tại sao cell hiện ảnh sai?**
 
-**Bài tập:** List 200 ảnh, scroll nhanh, test reorder và async response cũ; profile memory/downsample.
+Callback request cũ sau reuse; cancel, reset placeholder, verify representedID.
+
+**reloadData vs diffable snapshot?**
+
+reloadData refresh rộng; diffable dựa stable unique IDs, apply/reconfigure phù hợp, không tự sửa model.
+
+**Prefetch có cần cancel?**
+
+Có khi item không còn cần; shared request cần ownership/ref count để không hủy của cell khác.
+
+**prepareForReuse nên reset gì?**
+
+Transient state/callback/request; configure đầy đủ content mỗi lần.
+
+## Bài thực hành
+
+Cuộn nhanh danh sách ảnh có delay, xác nhận placeholder, cancellation và stable ID tránh hiển thị ảnh từ item cũ.
+
+**Bài trước:** [Auto Layout: Constraint Priority, Hugging và Compression Resistance](../ui-+-autolayout/autolayout-priority.md)
+
+**Bài tiếp theo:** [Navigation và truyền dữ liệu giữa màn hình](pass-data.md)

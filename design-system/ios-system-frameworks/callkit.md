@@ -1,6 +1,12 @@
 # CallKit và Call Directory Extension
 
-### Định nghĩa
+CallKit hỗ trợ tích hợp cuộc gọi VoIP với hệ thống; Call Directory cung cấp danh sách nhận diện/chặn. Main app và extension sống trong process/lifetime riêng, nên dữ liệu phải được chuẩn hóa, chia sẻ qua container phù hợp và reload có kiểm tra trạng thái.
+
+## Cách các thành phần phối hợp
+
+Luồng Call Directory: main app fetch → validate/sort/dedup số → ghi snapshot versioned → system gọi extension khi reload → extension nạp entries → báo kết quả. CallKit VoIP là luồng khác với provider và transaction của app gọi điện. Không dùng extension để đọc toàn bộ cuộc gọi hệ thống.
+
+## Khái niệm và vai trò
 
 CallKit tích hợp trải nghiệm cuộc gọi với hệ thống. CXProvider/CXCallController dành cho quản lý VoIP call của app; CXCallDirectoryProvider là extension để cung cấp số nhận diện/chặn cho cuộc gọi hệ thống. Không phải quyền đọc call log, ghi âm hay intercept toàn bộ cuộc gọi.
 
@@ -39,17 +45,9 @@ final class CallDirectoryHandler: CXCallDirectoryProvider {
 
 Để block dùng addBlockingEntry(withNextSequentialPhoneNumber:). Production incremental có thể thêm/xóa diff đúng snapshot mà system đã load; nếu không biết version, reset khi incremental được phép. Xử lý error từ reload, extension context failure, không đánh dấu snapshot đã apply khi reload thất bại.
 
-### Lưu ý
+### Những điểm cần lưu ý khi triển khai
 
 Extension là process riêng, giới hạn memory/time; stream đọc file đã sort nếu dataset lớn, không tải toàn bộ JSON nhiều lần. Không làm network chậm trong beginRequest, không đoán hard limit entries. Test trên iPhone thật, bật/tắt extension, số khác format, update lỗi, mất mạng và dữ liệu trùng.
-
-### Q&A
-
-**Q: Tại sao phải sort tăng dần?** API yêu cầu sequential entries; số trùng/sai thứ tự có thể làm reload fail.
-
-**Q: App có chặn mọi cuộc gọi theo logic tự định nghĩa real-time?** Call Directory cung cấp list cho hệ thống; không nhận callback mọi incoming cellular call.
-
-**Q: Khi reload fail?** Giữ snapshot last-known-good, ghi log đã redact, kiểm tra enabled status, sort/duplicate/resource, retry có giới hạn.
 
 **Liên hệ:** Call ID – caller identification, blocking, local spam data.
 
@@ -120,16 +118,48 @@ Callback UI chuyển main actor. Identifier là bundle identifier của extensio
 
 Test device thật, enable/disable, country code, same number different format, empty list, duplicate/sort, reload khi app background, corrupt snapshot, low memory. Log version/count/error code, không log toàn bộ số người dùng. Test pure normalization/sort/diff bằng unit test. App extension có process/lifetime riêng; không dùng shared singleton in-memory.
 
-**Q: Chặn số mới có hiệu lực ngay?** Sau khi system load/reload list thành công, không bảo đảm tức thì khi app chỉ tải API.
+## Bài tập trong bài
 
-**Q: Vì sao incremental update nguy hiểm khi version lệch?** System đang giữ list version khác, diff có thể remove/add sai; full reset khi phù hợp.
+- Tạo app + Call Directory target, App Group, fixture 3 số giả; reload và test lỗi duplicate. Không dùng số điện thoại cá nhân trong test fixture.
 
-**Bài tập:** Tạo app + Call Directory target, App Group, fixture 3 số giả; reload và test lỗi duplicate. Không dùng số điện thoại cá nhân trong test fixture.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**Tại sao phải sort tăng dần?**
 
-**Q: Call Directory extension có thể nhận incoming phone number từng call để gọi API?** Không với traditional directory; system match list. Live Caller ID Lookup khác cơ chế và requirements.
+API yêu cầu sequential entries; số trùng/sai thứ tự có thể làm reload fail.
 
-**Q: Số local 090... chuyển thành Int64 thế nào?** Cần region/numbering plan normalize E.164, bỏ prefix quốc tế theo parser đáng tin, sort/dedup; không chỉ strip ký tự.
+**App có chặn mọi cuộc gọi theo logic tự định nghĩa real-time?**
 
-**Q: Main app process còn sống mới extension chạy?** Không, extension process/lifetime riêng do system quản lý; shared container snapshot, không singleton in-memory.
+Call Directory cung cấp list cho hệ thống; không nhận callback mọi incoming cellular call.
+
+**Khi reload fail?**
+
+Giữ snapshot last-known-good, ghi log đã redact, kiểm tra enabled status, sort/duplicate/resource, retry có giới hạn.
+
+**Chặn số mới có hiệu lực ngay?**
+
+Sau khi system load/reload list thành công, không bảo đảm tức thì khi app chỉ tải API.
+
+**Vì sao incremental update nguy hiểm khi version lệch?**
+
+System đang giữ list version khác, diff có thể remove/add sai; full reset khi phù hợp.
+
+**Call Directory extension có thể nhận incoming phone number từng call để gọi API?**
+
+Không với traditional directory; system match list. Live Caller ID Lookup khác cơ chế và requirements.
+
+**Số local 090... chuyển thành Int64 thế nào?**
+
+Cần region/numbering plan normalize E.164, bỏ prefix quốc tế theo parser đáng tin, sort/dedup; không chỉ strip ký tự.
+
+**Main app process còn sống mới extension chạy?**
+
+Không, extension process/lifetime riêng do system quản lý; shared container snapshot, không singleton in-memory.
+
+## Bài thực hành
+
+Xây snapshot số đã sort/dedup, kiểm tra extension enabled/reload error; phân biệt CallKit với directory.
+
+**Bài trước:** [Core Location, Permission và Map SDK](core-location.md)
+
+**Bài tiếp theo:** [Message Filter Extension và App Groups](message-filter.md)

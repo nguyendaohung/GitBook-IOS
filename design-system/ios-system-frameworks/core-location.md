@@ -1,6 +1,12 @@
-# CoreLocation và Map SDK
+# Core Location, Permission và Map SDK
 
-### Định nghĩa
+Map hiển thị viewport nhưng Core Location phụ trách cung cấp vị trí theo quyền và độ chính xác được cấp. GPS/network/location có latency và battery cost; đừng xin Always permission hoặc giữ location updates nếu feature không cần.
+
+## Cách các thành phần phối hợp
+
+Khi người dùng vào map, app kiểm tra authorization rồi chỉ yêu cầu mức chính xác cần cho feature; CLLocationManager nhận update, app render marker/camera và dừng update khi không cần. Map SDK có responsibility render riêng. Từ chối quyền hoặc reduced accuracy phải có UI thay thế.
+
+## Khái niệm và vai trò
 
 CoreLocation lấy vị trí, heading, region monitoring. CLLocationManager delegate nhận location, authorization và error. GPS chỉ là một trong các nguồn; accuracy phụ thuộc môi trường, quyền và cấu hình.
 
@@ -55,14 +61,6 @@ Info.plist cần NSLocationWhenInUseUsageDescription; Always chỉ khi feature t
 * Camera idle/debounce/throttle search; cancel/ignore stale result, query theo viewport bounding box, marker clustering/reuse, cache tile/data theo SDK licensing.
 * 2D/3D/4D là khả năng của platform, không suy ra cách renderer nội bộ từ CV. Xác minh tên API/version Map4D SDK đã dùng trước phỏng vấn.
 
-### Q&A
-
-**Q: Khi nào dùng requestLocation thay startUpdatingLocation?** Một lần lấy vị trí vs theo dõi liên tục; stop khi không cần để giảm pin.
-
-**Q: User tắt precise location?** Chấp nhận approximate cho nearby hoặc giải thích lý do xin full accuracy đúng lúc.
-
-**Q: Camera pan tạo nhiều request?** Debounce camera idle, distinct viewport, cancel request cũ, cache/dedup marker.
-
 **Liên hệ:** Map4D, Karaoke nearby notification, DaPass gợi ý cafe.
 
 ## CoreLocation chuyên sâu
@@ -100,20 +98,52 @@ Camera gesture -> camera idle/debounce -> viewport bounds
 
 Camera center/zoom/bearing/tilt; marker là point, polyline route là chuỗi tọa độ, polygon area. Clustering theo zoom/viewport giảm marker. Không render toàn bộ dataset nếu chỉ thấy một vùng. Map4D SDK API phụ thuộc version, dùng adapter để domain không phụ thuộc SDK. Route API có start/end/waypoints, travel mode, traffic; ETA là estimate. Cache theo tile/viewport/version, tôn trọng license.
 
-### Q&A bổ sung
+## Bài tập trong bài
 
-**Q: Accuracy tốt nhất có nên dùng luôn?** Không, tốn pin; chọn theo feature, stopUpdates khi không cần.
+- Mock location provider, test denied/reduced/stale, tính khoảng cách 2 điểm, debounce viewport search.
 
-**Q: Geofence và push notification khác nhau?** Region monitoring phát event vị trí theo hệ thống; push là server gửi APNs. Có thể kết hợp nhưng không đảm bảo thời điểm chính xác.
+## Kiểm tra kiến thức
 
-**Q: Map search sai sau pan nhanh?** Cancel/ignore stale result theo query generation; debounce camera idle, diff marker ID.
+**Khi nào dùng requestLocation thay startUpdatingLocation?**
 
-**Bài tập:** Mock location provider, test denied/reduced/stale, tính khoảng cách 2 điểm, debounce viewport search.
+Một lần lấy vị trí vs theo dõi liên tục; stop khi không cần để giảm pin.
 
-## Câu hỏi phỏng vấn tình huống
+**User tắt precise location?**
 
-**Q: CLLocation timestamp cũ và accuracy âm?** Reject invalid accuracy, kiểm tra age/max accuracy theo feature; không update camera từ stale sample.
+Chấp nhận approximate cho nearby hoặc giải thích lý do xin full accuracy đúng lúc.
 
-**Q: distance(from:) có là khoảng cách đường đi?** Không, geodesic straight-line; routing server/SDK tính road network, ETA tùy traffic.
+**Camera pan tạo nhiều request?**
 
-**Q: Background location có luôn chạy nếu Always?** Không, system policy/capability/configuration/permission và feature-specific behavior; tiết kiệm pin, stop khi không cần.
+Debounce camera idle, distinct viewport, cancel request cũ, cache/dedup marker.
+
+**Accuracy tốt nhất có nên dùng luôn?**
+
+Không, tốn pin; chọn theo feature, stopUpdates khi không cần.
+
+**Geofence và push notification khác nhau?**
+
+Region monitoring phát event vị trí theo hệ thống; push là server gửi APNs. Có thể kết hợp nhưng không đảm bảo thời điểm chính xác.
+
+**Map search sai sau pan nhanh?**
+
+Cancel/ignore stale result theo query generation; debounce camera idle, diff marker ID.
+
+**CLLocation timestamp cũ và accuracy âm?**
+
+Reject invalid accuracy, kiểm tra age/max accuracy theo feature; không update camera từ stale sample.
+
+**distance(from:) có là khoảng cách đường đi?**
+
+Không, geodesic straight-line; routing server/SDK tính road network, ETA tùy traffic.
+
+**Background location có luôn chạy nếu Always?**
+
+Không, system policy/capability/configuration/permission và feature-specific behavior; tiết kiệm pin, stop khi không cần.
+
+## Bài thực hành
+
+Test permission denied/reduced accuracy, thay đổi map camera và stop location updates khi không dùng.
+
+**Bài trước:** [UserNotifications, APNs và Deep Link](notifications.md)
+
+**Bài tiếp theo:** [CallKit và Call Directory Extension](callkit.md)

@@ -1,4 +1,10 @@
-# RxSwift thực tế, MVVM và RxTest
+# RxSwift thực hành: Search, Login, Pagination và RxTest
+
+Một ViewModel không chỉ phát list, nó cần diễn đạt loading, empty, lỗi và event điều hướng rõ ràng. Các tính năng search, login và pagination có chính sách khác nhau về cancellation, serialize và deduplicate. Bài này ghép các operator thành feature có thể test.
+
+## Cách các thành phần phối hợp
+
+Thiết kế từng feature từ Input → UseCase/Repository → Output State/Event, xác định policy search (latest), submit (first/idempotent), pagination (serialized). Dùng fake source và scheduler inject để test timeline loading/error/empty, không test bằng delay thực.
 
 ## 1. Quy trình thiết kế một reactive feature
 
@@ -388,29 +394,7 @@ Test share bằng cold source + hai observers subscribe overlap, assert upstream
 * Overload: merge maxConcurrent, bounded queue, debounce/throttle/sample; Observable không demand-based backpressure.
 * Rx debug event có thể chứa token/password/SMS; chỉ log sanitized metadata trong debug.
 
-### Q&A phỏng vấn tình huống
-
-**Q: Search A chậm, B nhanh, A ghi đè B?** flatMapLatest + producer cancellation, generation nếu side effect không cancel; debounce và distinct phù hợp.
-
-**Q: Tại sao empty query không clear?** filter empty trước flattening làm mất event; branch empty trong flatMapLatest để dispose cũ và emit idle.
-
-**Q: Retry button dùng combineLatest hay withLatestFrom?** withLatestFrom(query), chỉ tap trigger. combineLatest tự phát khi query đổi.
-
-**Q: Double tap login khi request mất 5s?** flatMapFirst/state gate bỏ tap trong suốt inner; throttle 500ms không đủ. Server idempotency nếu operation yêu cầu.
-
-**Q: API response lỗi làm search không chạy nữa?** Catch inner thành error state; outer catch fallback complete làm input stream kết thúc.
-
-**Q: Khi nào Driver không thích hợp?** Domain stream cần error/worker scheduler, dùng Observable/Single; Driver ở UI boundary.
-
-**Q: Chia sẻ loading/data/error thế nào?** Một shared state stream rồi derive outputs, không subscribe API riêng. Scope theo screen/session.
-
-**Q: RxTest kiểm tra cancellation bằng gì?** Recorded subscription start/end của cold inner, output timeline; integration test kiểm tra task.cancel.
-
-**Q: RxSwift vs async/await?** Async/await rõ với one-shot/structured tasks; Rx compose event stream/operators/lifetime. Có thể bridge nhưng cần cancellation và scheduler/isolation đúng. Không migrate chỉ vì công nghệ mới.
-
-**Bài tập:** Build search + retry/empty/error, login double tap, pagination reset, cache-then-network; viết RxTest test latest, error recovery, sharing và bounded upload. Giải thích mỗi operator lựa chọn.
-
-### Tham khảo
+## Tài liệu tham khảo
 
 [RxSwift](https://github.com/ReactiveX/RxSwift) · [RxTest API](https://docs.rxswift.org/) · [Creation/Transformation/Filtering](operators-foundation.md) · [Composition/Error/Sharing](operators-composition.md)
 
@@ -419,3 +403,53 @@ Test share bằng cold source + hai observers subscribe overlap, assert upstream
 * [Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md): ví dụ Single API, Maybe cache, Completable save, Driver/Signal UI binding và lifecycle.
 * [Higher-order Functions](higher-order-functions.md): DTO mapping thuần Swift và Rx.
 * [Advanced Operators](operators-advanced.md): thêm RxTest edge cases, groupBy, batching, custom operator.
+
+## Bài tập trong bài
+
+- Build search + retry/empty/error, login double tap, pagination reset, cache-then-network; viết RxTest test latest, error recovery, sharing và bounded upload. Giải thích mỗi operator lựa chọn.
+
+## Kiểm tra kiến thức
+
+**Search A chậm, B nhanh, A ghi đè B?**
+
+flatMapLatest + producer cancellation, generation nếu side effect không cancel; debounce và distinct phù hợp.
+
+**Tại sao empty query không clear?**
+
+filter empty trước flattening làm mất event; branch empty trong flatMapLatest để dispose cũ và emit idle.
+
+**Retry button dùng combineLatest hay withLatestFrom?**
+
+withLatestFrom(query), chỉ tap trigger. combineLatest tự phát khi query đổi.
+
+**Double tap login khi request mất 5s?**
+
+flatMapFirst/state gate bỏ tap trong suốt inner; throttle 500ms không đủ. Server idempotency nếu operation yêu cầu.
+
+**API response lỗi làm search không chạy nữa?**
+
+Catch inner thành error state; outer catch fallback complete làm input stream kết thúc.
+
+**Khi nào Driver không thích hợp?**
+
+Domain stream cần error/worker scheduler, dùng Observable/Single; Driver ở UI boundary.
+
+**Chia sẻ loading/data/error thế nào?**
+
+Một shared state stream rồi derive outputs, không subscribe API riêng. Scope theo screen/session.
+
+**RxTest kiểm tra cancellation bằng gì?**
+
+Recorded subscription start/end của cold inner, output timeline; integration test kiểm tra task.cancel.
+
+**RxSwift vs async/await?**
+
+Async/await rõ với one-shot/structured tasks; Rx compose event stream/operators/lifetime. Có thể bridge nhưng cần cancellation và scheduler/isolation đúng. Không migrate chỉ vì công nghệ mới.
+
+## Bài thực hành
+
+Tạo pipeline search/loading/error rồi test query mới hủy query cũ; test spam nút submit và trigger load-more.
+
+**Bài trước:** [RxSwift nâng cao: Batching, Resource Lifetime và Testing](operators-advanced.md)
+
+**Bài tiếp theo:** [Combine: Publisher, Subscriber và Demand](../combine.md)

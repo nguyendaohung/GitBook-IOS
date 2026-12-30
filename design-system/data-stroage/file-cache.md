@@ -1,6 +1,12 @@
-# FileManager, UserDefaults, App Groups và Cache
+# UserDefaults, FileManager, Cache và App Groups
 
-### Định nghĩa
+Ví dụ ảnh preview có thể tái tải nên phù hợp cache; lựa chọn theme có thể lưu UserDefaults; dữ liệu extension cần chia sẻ qua App Groups. Shared container là nơi lưu dữ liệu, không phải bộ nhớ dùng chung giữa các process.
+
+## Cách các thành phần phối hợp
+
+Giả sử một preview ảnh cần dùng trong widget. Lưu ảnh/file metadata vào app group container nếu thực sự cần chia sẻ; widget đọc snapshot do app ghi atomically. Cache có thể bị xóa nên UI có fallback. UserDefaults phù hợp vài thiết lập nhỏ; không dùng để lưu token hay ảnh lớn.
+
+## Khái niệm và vai trò
 
 * UserDefaults: setting nhỏ, không lưu secret hoặc file lớn.
 * Documents: dữ liệu người dùng cần giữ; Application Support: dữ liệu app; Caches: dữ liệu tái tạo được, system có thể purge; temporaryDirectory: dữ liệu ngắn hạn.
@@ -21,15 +27,9 @@ func writeSnapshot(_ data: Data, group: String) throws {
 }
 ```
 
-### Lưu ý
+### Những điểm cần lưu ý khi triển khai
 
 Atomic write tránh đọc file đang ghi dở, nhưng không tự serialize nhiều writer/transaction nhiều file. Dùng một writer, versioned snapshot/checksum và coordination khi cần. Không hardcode group ID khác entitlement. Chọn file protection phù hợp lock screen và extension; hạn chế retention dữ liệu nhạy cảm.
-
-### Q&A
-
-**Q: Cache mất khi nào?** NSCache có thể evict khi pressure; Caches có thể bị system xóa; app phải tải lại được.
-
-**Q: App Groups và Keychain Access Groups khác nhau?** File/settings chia sẻ qua App Groups; secret chia sẻ qua keychain entitlement riêng.
 
 **Liên hệ:** Call ID chia sẻ spam snapshot, Watch Faces cache ảnh; cơ chế thực tế cần xác nhận với source dự án.
 
@@ -80,16 +80,44 @@ Dùng hashed key/validated filename, không nối path từ input tùy ý (path 
 
 App group ID phải đúng ở app và extension. Extension đọc snapshot đã hoàn tất; main app là single writer, atomic replace, validate schema/checksum. Không đồng bộ bằng UserDefaults.synchronize hoặc giả định notifications liên process luôn giao. File coordination/locking cần thiết nếu nhiều process write, không giữ lock qua network await.
 
-**Q: UserDefaults có thread-safe không?** Các API cơ bản thread-safe, nhưng read-modify-write nhiều bước không atomic; dùng actor/lock hoặc store phù hợp.
+## Bài tập trong bài
 
-**Q: Cache khác persistence?** Cache có thể tái tạo, mất không làm mất dữ liệu nghiệp vụ; persistence phải có migration/backup/consistency.
+- Tạo image disk cache, TTL và size cap; test file mất/corrupt và concurrent read/write.
 
-**Bài tập:** Tạo image disk cache, TTL và size cap; test file mất/corrupt và concurrent read/write.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**Cache mất khi nào?**
 
-**Q: Atomic write có đảm bảo nhiều writers không conflict?** Không, tránh partial file read; serialize writer/version/coordination cho multi-process/multi-file consistency.
+NSCache có thể evict khi pressure; Caches có thể bị system xóa; app phải tải lại được.
 
-**Q: Documents vs Application Support vs Caches?** Documents user data, Application Support app persistent data, Caches tái tạo có thể purge; chọn backup/protection theo purpose.
+**App Groups và Keychain Access Groups khác nhau?**
 
-**Q: Cache stampede là gì?** Nhiều misses cùng key tạo duplicate network; single-flight/in-flight sharing và bounded cache, không giữ secret lâu.
+File/settings chia sẻ qua App Groups; secret chia sẻ qua keychain entitlement riêng.
+
+**UserDefaults có thread-safe không?**
+
+Các API cơ bản thread-safe, nhưng read-modify-write nhiều bước không atomic; dùng actor/lock hoặc store phù hợp.
+
+**Cache khác persistence?**
+
+Cache có thể tái tạo, mất không làm mất dữ liệu nghiệp vụ; persistence phải có migration/backup/consistency.
+
+**Atomic write có đảm bảo nhiều writers không conflict?**
+
+Không, tránh partial file read; serialize writer/version/coordination cho multi-process/multi-file consistency.
+
+**Documents vs Application Support vs Caches?**
+
+Documents user data, Application Support app persistent data, Caches tái tạo có thể purge; chọn backup/protection theo purpose.
+
+**Cache stampede là gì?**
+
+Nhiều misses cùng key tạo duplicate network; single-flight/in-flight sharing và bounded cache, không giữ secret lâu.
+
+## Bài thực hành
+
+Tạo file snapshot có version trong App Group, cập nhật atomically và kiểm tra khi file bị thiếu/corrupt; không đưa token vào container.
+
+**Đề cương phần:** [Phần 5. Persistence và quản lý dữ liệu](README.md)
+
+**Bài tiếp theo:** [Keychain, LocalAuthentication và vòng đời credential](keychain-access.md)

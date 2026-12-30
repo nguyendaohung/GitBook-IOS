@@ -1,17 +1,19 @@
-# 📱 iOS System Frameworks
+# Phần 8. Tính năng hệ thống iOS
 
-Các framework đặc thù trong CV: Call ID (CallKit, IdentityLookup), Map4D (CoreLocation), các ứng dụng có notification và QR Code.
+Nhiều tính năng không chỉ là một màn hình iOS: hệ điều hành quản lý permission, app extension, background event và quyền truy cập dữ liệu. Mỗi bài sẽ phân biệt phần việc của main app, hệ thống, extension và backend (nếu có).
 
-* [CallKit và Call Directory Extension](callkit.md)
-* [Message Filter Extension và App Groups](message-filter.md)
-* [CoreLocation và Map SDK](core-location.md)
-* [UserNotifications và Deep Link](notifications.md)
-* [Social Login, Payment và QR Code](payment-qr.md)
+**Mục tiêu:** Lập flow thực tế cho notification, deep link, location, lọc cuộc gọi/SMS, đăng nhập và thanh toán; xử lý quyền và trạng thái lỗi.
 
-## Câu hỏi phỏng vấn tổng quan
+## Lộ trình trong phần này
 
-**Q: App extension khác main app?** Process/sandbox/lifetime riêng, entitlement và system entry point; shared container nếu phù hợp, không share singleton memory.
+1. [UserNotifications, APNs và Deep Link](notifications.md) — Thông báo remote đi từ backend tới APNs rồi hệ điều hành quyết định delivery; local notification không cần server.
+2. [Core Location, Permission và Map SDK](core-location.md) — Map hiển thị viewport nhưng Core Location phụ trách cung cấp vị trí theo quyền và độ chính xác được cấp.
+3. [CallKit và Call Directory Extension](callkit.md) — CallKit hỗ trợ tích hợp cuộc gọi VoIP với hệ thống; Call Directory cung cấp danh sách nhận diện/chặn.
+4. [Message Filter Extension và App Groups](message-filter.md) — Main app có thể lưu rule phân loại, nhưng iOS gọi extension khi có message query đủ điều kiện; app không có quyền đọc tùy ý inbox.
+5. [Social Login, External Payment và QR Code](payment-qr.md) — Đăng nhập xác định identity, payment cập nhật order, QR chỉ là phương tiện chứa dữ liệu hoặc định danh.
 
-**Q: Call Directory vs SMS filter?** Directory cung cấp sorted phone list để system match; IdentityLookup phân loại message query đủ điều kiện.
+## Thực hành cuối phần
 
-**Q: Permission và privacy thiết kế thế nào?** Xin quyền theo feature, fallback denied/reduced, usage description/entitlements đúng; không log phone/SMS/PII.
+Vẽ flow notification đến một route bảo vệ bằng session, mô tả denied/disabled/missing states. Extension và backend làm các phần khác nhau; test trên thiết bị khi API yêu cầu.
+
+Chỉ chuyển sang phần kế tiếp khi có thể giải thích kết quả và lỗi thường gặp bằng lời của mình.

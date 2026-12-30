@@ -1,4 +1,10 @@
-# RxSwift Operators – Flattening, Combining, Error và Sharing
+# RxSwift: Flattening, Combining, Error và Sharing
+
+Khi mỗi query tạo một API stream, ta phải chọn chạy song song, tuần tự, giữ latest hay bỏ trigger mới. Ngoài ra kết hợp nhiều nguồn có quy tắc khác nhau về việc chờ và phát. Chọn theo nghiệp vụ, không chỉ vì flatMapLatest phổ biến.
+
+## Cách các thành phần phối hợp
+
+Hãy đặt lựa chọn theo ba câu hỏi: inner request có được chạy song song không, event mới có hủy/bỏ/đợi request hiện tại không, và hai nguồn được kết hợp từ event mới nhất hay theo cặp. Sau đó đặt error handling đúng tầng và share nơi cần dùng chung execution.
 
 ## 1. Flattening: map, flatMap, flatMapLatest, concatMap, flatMapFirst
 
@@ -274,29 +280,7 @@ observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler c
 * take(until: lifetime): kết thúc theo notifier; không thay producer cleanup.
 * debug: log event khi dev, tuyệt đối redact secret.
 
-### Q&A phỏng vấn
-
-**Q: flatMapLatest có cancel HTTP thật không?** Dispose subscription cũ; producer phải cancel URLSessionTask. Server có thể vẫn xử lý side effect.
-
-**Q: flatMapFirst vs throttle?** First bỏ event khi inner active bất kể duration; throttle chỉ giới hạn thời gian.
-
-**Q: concatMap và merge(maxConcurrent:1) khác gì?** Đều serialize subscription inner trong use case cold; concatMap trực tiếp map+queue; cần chú ý selector eager work.
-
-**Q: zip vs combineLatest?** zip ghép theo index, combineLatest dùng latest của mỗi nguồn khi một nguồn đổi sau initial values.
-
-**Q: withLatestFrom khi secondary chưa emit?** Trigger bị bỏ, không đợi để replay. Dùng initial state nếu phù hợp.
-
-**Q: retry(3) bao nhiêu lần?** Tối đa 3 attempts gồm lần đầu, tức tối đa 2 retry.
-
-**Q: catch ngoài flatMapLatest vì sao search chết?** Inner error terminate flattened stream, fallback complete; catch inner giữ outer sống.
-
-**Q: share replay 1 có là cache vĩnh viễn?** Không. Scope/connection/terminal quyết định lifetime, cần repository cache riêng.
-
-**Q: observe(on:) vs subscribe(on:)?** Downstream delivery vs subscription/unsubscription; callback của producer có scheduler riêng.
-
-**Bài tập:** Search có lỗi rồi query tiếp, upload 10 file max 3 concurrent, login double tap, hai subscribers cùng API và test share reconnect.
-
-### Tham khảo
+## Tài liệu tham khảo
 
 [RxSwift ObservableType](https://docs.rxswift.org/protocols/observabletype) · [RxSwift SubjectLifetimeScope](https://docs.rxswift.org/enums/subjectlifetimescope) · [Ví dụ thực tế và RxTest](practical-patterns.md)
 
@@ -304,3 +288,53 @@ observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler c
 
 * [Advanced Operators](operators-advanced.md): edge cases, batching, groupBy, amb, custom operators, async/await bridge.
 * [Traits và Subjects](traits-subjects-relays.md): chọn Single/Maybe/Completable/Driver/Signal, conversion và binding.
+
+## Bài tập trong bài
+
+- Search có lỗi rồi query tiếp, upload 10 file max 3 concurrent, login double tap, hai subscribers cùng API và test share reconnect.
+
+## Kiểm tra kiến thức
+
+**flatMapLatest có cancel HTTP thật không?**
+
+Dispose subscription cũ; producer phải cancel URLSessionTask. Server có thể vẫn xử lý side effect.
+
+**flatMapFirst vs throttle?**
+
+First bỏ event khi inner active bất kể duration; throttle chỉ giới hạn thời gian.
+
+**concatMap và merge(maxConcurrent:1) khác gì?**
+
+Đều serialize subscription inner trong use case cold; concatMap trực tiếp map+queue; cần chú ý selector eager work.
+
+**zip vs combineLatest?**
+
+zip ghép theo index, combineLatest dùng latest của mỗi nguồn khi một nguồn đổi sau initial values.
+
+**withLatestFrom khi secondary chưa emit?**
+
+Trigger bị bỏ, không đợi để replay. Dùng initial state nếu phù hợp.
+
+**retry(3) bao nhiêu lần?**
+
+Tối đa 3 attempts gồm lần đầu, tức tối đa 2 retry.
+
+**catch ngoài flatMapLatest vì sao search chết?**
+
+Inner error terminate flattened stream, fallback complete; catch inner giữ outer sống.
+
+**share replay 1 có là cache vĩnh viễn?**
+
+Không. Scope/connection/terminal quyết định lifetime, cần repository cache riêng.
+
+**observe(on:) vs subscribe(on:)?**
+
+Downstream delivery vs subscription/unsubscription; callback của producer có scheduler riêng.
+
+## Bài thực hành
+
+Gõ A, AB, ABC với response delay khác nhau, đối chiếu flatMapLatest và concatMap; mô phỏng lỗi rồi tiếp tục search.
+
+**Bài trước:** [RxSwift: Creation, Transformation, Filtering và Time](operators-foundation.md)
+
+**Bài tiếp theo:** [RxSwift Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md)

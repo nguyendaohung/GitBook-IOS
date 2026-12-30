@@ -1,6 +1,12 @@
-# Unit Test, UI Test và Swift Testing
+# Unit Test, Integration Test, UI Test và Swift Testing
 
-### Định nghĩa
+Kiểm thử đúng giúp xác nhận behavior quan trọng mà không phụ thuộc chi tiết UI. Unit test dùng fake dependency; integration test kiểm tra boundary; UI test xác nhận user flow. Chọn XCTest hoặc Swift Testing theo loại test/toolchain.
+
+## Cách các thành phần phối hợp
+
+Bắt đầu với behavior: khi repository trả lỗi, ViewModel phát state failure. Unit test fake repository xác nhận state; integration test kiểm tra DTO/DB boundary; UI test mở màn hình bằng user action. Nếu mọi test đều cần network/real UI, suite chậm và không ổn định.
+
+## Khái niệm và vai trò
 
 Unit test kiểm tra logic nhỏ độc lập; integration test kiểm tra boundary/service/database; UI test kiểm tra user flow qua XCUITest. XCTest hỗ trợ unit/UI/performance; Swift Testing (Xcode 16+, Swift 6 toolchain) cung cấp @Test, #expect, parameterized test, không thay thế XCUITest.
 
@@ -38,14 +44,6 @@ func nonNegativeCount(count: Int) {
 * Core Data in-memory store cho logic, SQLite temp store cho migration; StoreKit configuration/sandbox cho purchase.
 * UI test launch arguments, accessibilityIdentifier ổn định, waitForExistence, mock backend nếu phù hợp. Test purchase/permissions/extension/VPN/watch trên device thật; simulator không đủ.
 * CI chạy test, coverage là tín hiệu chứ không phải chất lượng; ưu tiên critical flow và regression.
-
-### Q&A
-
-**Q: Mock vs Stub?** Stub cung cấp data; mock kiểm tra interaction; fake là implementation đơn giản.
-
-**Q: Test API không gọi mạng thật?** Inject client/repository hoặc URLProtocol, fixture và assert error mapping.
-
-**Q: Test race condition?** Controlled scheduler/clock, nhiều task, assertion invariant; chạy Thread Sanitizer khi phù hợp.
 
 **Liên hệ:** Map4D search, FastVPN speed math/state, StoreKit entitlement, Call ID spam normalization, Watch Faces sync dedup.
 
@@ -173,18 +171,52 @@ final class LoginUITests: XCTestCase {
 
 App test build phải hỗ trợ launch arguments và accessibilityIdentifier; fake backend chỉ test configuration, không vô hiệu security production. waitForExistence thay sleep, test accessibility IDs thay text localization. Reset state giữa tests. Test matrix iOS/device/language/permission/offline.
 
-**Q: Test async API không chờ mạng thật?** Inject repository/transport; URLProtocol fixture, fake clock.
+## Bài tập trong bài
 
-**Q: Unit test vs UI test?** Unit nhanh và isolated, UI test end-to-end user flow; bổ sung integration ở boundary.
+- Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
 
-**Bài tập:** Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**Mock vs Stub?**
 
-**Q: Test async cancellation không sleep?** Inject controllable fake/clock, signal start, cancel task và resolve fake theo contract, assert state và stale result; RxTest virtual time cho reactive.
+Stub cung cấp data; mock kiểm tra interaction; fake là implementation đơn giản.
 
-**Q: Test migration SwiftData/Core Data dùng in-memory đủ?** Không, disk store schema cũ mở schema mới, verify data/relations; in-memory tốt cho CRUD logic.
+**Test API không gọi mạng thật?**
 
-**Q: Coverage 100% có đủ?** Không, branch/edge cases/assertion quality và critical flow quan trọng; test behavior/error/cancellation, integration/device.
+Inject client/repository hoặc URLProtocol, fixture và assert error mapping.
 
-**Q: UI test flaky xử lý?** Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence/conditions, reset state; không tăng sleep tùy ý.
+**Test race condition?**
+
+Controlled scheduler/clock, nhiều task, assertion invariant; chạy Thread Sanitizer khi phù hợp.
+
+**Test async API không chờ mạng thật?**
+
+Inject repository/transport; URLProtocol fixture, fake clock.
+
+**Unit test vs UI test?**
+
+Unit nhanh và isolated, UI test end-to-end user flow; bổ sung integration ở boundary.
+
+**Test async cancellation không sleep?**
+
+Inject controllable fake/clock, signal start, cancel task và resolve fake theo contract, assert state và stale result; RxTest virtual time cho reactive.
+
+**Test migration SwiftData/Core Data dùng in-memory đủ?**
+
+Không, disk store schema cũ mở schema mới, verify data/relations; in-memory tốt cho CRUD logic.
+
+**Coverage 100% có đủ?**
+
+Không, branch/edge cases/assertion quality và critical flow quan trọng; test behavior/error/cancellation, integration/device.
+
+**UI test flaky xử lý?**
+
+Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence/conditions, reset state; không tăng sleep tùy ý.
+
+## Bài thực hành
+
+Viết test ViewModel loading/content/error với fake repository, integration decode JSON và UI test mở detail.
+
+**Đề cương phần:** [Phần 11. Testing, Performance và Release](README.md)
+
+**Bài tiếp theo:** [Instruments và Production Debugging](performance.md)

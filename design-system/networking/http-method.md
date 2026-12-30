@@ -1,33 +1,24 @@
-# HTTP METHOD
+# HTTP Method, Status Code và Idempotency
 
-* **GET**: được sử dụng để lấy thông tin từ sever theo url đã cung cấp.&#x20;
-* **HEAD**: giống với GET nhưng response trả về không có body, chỉ có header&#x20;
-* **POST**: gửi thông tin tới sever thông qua các biểu mẫu http( đăng kí chả hạn..)&#x20;
-* **PUT:** được sử dụng để cập nhật toàn bộ tài nguyên trên server.
-* **PATCH**: chỉ cập nhật (thay đổi) một phần thông tin của tài nguyên đã có trên server.DELETE: xóa tài nguyên trên server. **CONNECT**: thiết lập một kết nối tới server theo URI.&#x20;
-* **OPTIONS**: mô tả các tùy chọn giao tiếp cho resource.&#x20;
-* **TRACE**: thực hiện một bài test loop - back theo đường dẫn đến resource.
+App không nên chọn GET/POST chỉ theo tên chức năng trên UI. HTTP method mô tả contract của thao tác với resource, status code biểu diễn kết quả và idempotency liên quan đến việc retry an toàn. Backend là phía quyết định tính nhất quán của dữ liệu.
 
+## Các method thường dùng
 
+| Method | Tình huống điển hình |
+| --- | --- |
+| GET | Lấy danh sách/chi tiết, query qua URL khi phù hợp |
+| HEAD | Metadata tương tự GET nhưng không trả response body |
+| POST | Tạo resource hoặc thực hiện action nghiệp vụ |
+| PUT | Tạo/thay representation ở URI xác định |
+| PATCH | Thay đổi một phần representation |
+| DELETE | Yêu cầu xóa resource |
+| OPTIONS | Khả năng giao tiếp được hỗ trợ |
+| CONNECT | Thiết lập tunnel theo HTTP semantics |
+| TRACE | Diagnostic loopback (thường không dùng trong app) |
 
-* Phương thức `GET` được sử dụng khi bạn muốn lấy dữ liệu từ server. Yêu cầu `GET` gửi thông tin từ client tới server qua URL của request. Thông thường, các tham số truyền vào `GET` được thêm vào URL dưới dạng query string(dấu "?" trong url). Phương thức này thường được sử dụng để lấy dữ liệu một cách nhanh chóng và dễ dàng, tuy nhiên, nó có một giới hạn về kích thước của URL, do đó nó không thích hợp để gửi dữ liệu lớn.
-* Phương thức `POST`, ngược lại, được sử dụng khi bạn muốn gửi dữ liệu từ client tới server để thực hiện một hành động cụ thể như tạo mới, cập nhật hoặc xóa dữ liệu. Yêu cầu `POST` gửi thông tin từ client tới server qua phần thân (body) của request. Phương thức này cho phép gửi dữ liệu lớn hơn (không tự bảo mật hơn GET; dùng HTTPS). Thời gian phụ thuộc payload/server/network, không mặc định POST chậm hơn GET.
-*   Trong Swift, `PATCH` và `PUT` là hai phương thức khác nhau được sử dụng để cập nhật tài nguyên trên server. Dưới đây là sự khác biệt giữa `PATCH` và `PUT`:
+Ví dụ Favorites: GET /faces để đọc, POST /favorites để thêm, PATCH /favorites/{id} để cập nhật một trường và DELETE /favorites/{id} để bỏ yêu thích. Nếu API dùng PUT, client gửi representation mà endpoint yêu cầu.
 
-    1. Mục đích sử dụng:
-    2. `PUT` được sử dụng để cập nhật toàn bộ tài nguyên trên server.
-    3. `PATCH` được sử dụng để cập nhật một phần thông tin của tài nguyên trên server.
-    4. Nội dung của yêu cầu:
-    5. Trong yêu cầu `PUT`, toàn bộ nội dung (data) của tài nguyên mới cần được gửi đến server để thay thế toàn bộ thông tin của tài nguyên đã có trên server.
-    6. Trong yêu cầu `PATCH`, chỉ những thông tin cần được cập nhật (thay đổi) trên tài nguyên đã có trên server mới được gửi đi.
-    7. Tác động lên tài nguyên trên server:
-    8. Yêu cầu `PUT` thay thế toàn bộ thông tin của tài nguyên đã có trên server bằng thông tin mới.
-    9. Yêu cầu `PATCH` chỉ cập nhật (thay đổi) một phần thông tin của tài nguyên đã có trên server.
-    10. Thứ tự thực hiện yêu cầu:
-    11. Yêu cầu `PUT` thay representation tại URI; không quy định server phải delete rồi create.
-    12. Yêu cầu `PATCH` được thực hiện theo thứ tự cập nhật (update) thông tin của tài nguyên trên server.
-
-    Vì vậy, khi sử dụng các phương thức `PUT` và `PATCH`, cần phải xác định rõ mục đích và nội dung của yêu cầu, để đảm bảo gửi đúng yêu cầu tới server và thực hiện chức năng mong muốn. Nếu muốn cập nhật toàn bộ thông tin của tài nguyên, thì nên sử dụng `PUT`, còn nếu chỉ muốn cập nhật một phần thông tin của tài nguyên thì nên sử dụng `PATCH`.
+GET và POST không khác nhau ở việc tự bảo mật. HTTPS/TLS bảo vệ dữ liệu truyền tải; query URL dễ xuất hiện trong log/history hơn body, nhưng body vẫn cần được xử lý cẩn thận. Không gửi credential qua query, không giả định POST luôn chậm hơn GET. Retry phải dựa vào contract và idempotency.
 
 ## HTTP semantics, status code và retry
 
@@ -50,12 +41,32 @@ request.httpBody = try JSONEncoder().encode(["title": "New"])
 
 Status: 2xx success HTTP (204 no body), 304 not modified, 400 invalid, 401 unauthenticated/refresh, 403 forbidden, 404 missing, 409 conflict, 429 rate limit, 5xx server. URLSession transport success không đồng nghĩa HTTP/business success. Retry transient request idempotent, hoặc POST có server idempotency key; backoff/jitter, Retry-After. Không retry charge mù quáng.
 
-**Q: PUT vs PATCH?** PUT thay representation tại URI, PATCH partial changes theo patch semantics.
+## Kiểm tra kiến thức
 
-**Q: DELETE gọi hai lần có thể 204 rồi 404, còn idempotent?** Có, intended state resource deleted không đổi.
+**PUT vs PATCH?**
 
-**Q: 401 vs 403?** 401 thiếu/invalid authentication; 403 server từ chối authorization, không tự refresh vô hạn.
+PUT thay representation tại URI, PATCH partial changes theo patch semantics.
 
-**Q: GET an toàn hơn POST?** Safe HTTP nghĩa read-only intended semantics, không phải security. HTTPS/authorization và input validation cần cho cả hai.
+**DELETE gọi hai lần có thể 204 rồi 404, còn idempotent?**
 
-**Q: 204 decode JSON?** Không, response không body; xử lý riêng.
+Có, intended state resource deleted không đổi.
+
+**401 vs 403?**
+
+401 thiếu/invalid authentication; 403 server từ chối authorization, không tự refresh vô hạn.
+
+**GET an toàn hơn POST?**
+
+Safe HTTP nghĩa read-only intended semantics, không phải security. HTTPS/authorization và input validation cần cho cả hai.
+
+**204 decode JSON?**
+
+Không, response không body; xử lý riêng.
+
+## Bài thực hành
+
+Viết bảng contract cho lấy face, lưu favorite, xóa favorite và cập nhật tên; nêu status và chính sách retry cho từng endpoint.
+
+**Đề cương phần:** [Phần 4. Networking và giao tiếp backend](README.md)
+
+**Bài tiếp theo:** [REST API với URLSession, Alamofire và Moya](api-client.md)

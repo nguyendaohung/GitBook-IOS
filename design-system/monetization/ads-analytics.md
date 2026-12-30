@@ -1,6 +1,12 @@
 # Ads, Analytics và Attribution
 
-### Định nghĩa
+Quảng cáo là phần UI và business rule, Analytics đo hành vi, Attribution đo nguồn thu hút người dùng. Nếu user đã premium, không nên tiếp tục load/present ad. Tracking cần schema, dedup và privacy chứ không ghi mọi dữ liệu có được.
+
+## Cách các thành phần phối hợp
+
+Ad lifecycle có thể idle/loading/ready/showing/failure; chỉ show tại điểm phù hợp nếu verified entitlement và consent cho phép. Analytics schema xác định tên event, parameters được phép và cách dedup. Attribution xử lý campaign trong giới hạn privacy; không đo bằng cách đưa PII hoặc token vào event.
+
+## Khái niệm và vai trò
 
 Ads: banner, interstitial (điểm chuyển tự nhiên), rewarded (user opt-in, reward sau callback hợp lệ), native. Analytics ghi event để phân tích hành vi; attribution nối install/conversion với campaign trong giới hạn privacy. CV không ghi vendor SDK, ví dụ AdMob/Firebase/AppsFlyer chỉ là công nghệ tham khảo.
 
@@ -28,14 +34,6 @@ struct PaywallTracker {
 ```
 
 Inject adapter thay vì gọi vendor SDK khắp codebase, test event name/properties và purchase dedup.
-
-### Q&A
-
-**Q: ATT denied có chạy ads được không?** Có thể contextual/non-tracking ads tùy SDK/consent; không truy cập IDFA/tracking khi chưa được phép.
-
-**Q: Interstitial không load?** Kiểm tra no-fill/network/consent/test ad unit, fallback UI, retry bounded.
-
-**Q: Analytics khác attribution?** Hành vi trong app vs nguồn acquisition/conversion, dữ liệu privacy khác nhau.
 
 **Liên hệ:** Call ID/FastVPN ads, analytics, attribution; Watch Faces subscription.
 
@@ -93,16 +91,48 @@ onboarding_view → onboarding_complete → paywall_view → purchase_start → 
 
 Attribution đo install/re-engagement nguồn campaign. Last-touch, window, aggregation và delay khiến provider chênh lệch. ATT tracking khác first-party analytics; không fingerprint/bypass denied. SKAdNetwork/AdAttributionKit privacy-preserving, không guarantee user-level mapping. Privacy labels, manifest, consent/ATT và region policy là các layer riêng; audit SDK version/behavior.
 
-**Q: Analytics revenue khác store report?** Duplicate/refund/tax/currency/delay/window khác nhau; reconcile server/store.
+## Bài tập trong bài
 
-**Q: Ad load success nhưng không show?** Expired, screen not active, concurrent presentation, premium/consent hoặc SDK error.
+- Test AdGate premium đổi khi load, duplicate tap, reward dedup; fake analytics assert schema/event.
 
-**Bài tập:** Test AdGate premium đổi khi load, duplicate tap, reward dedup; fake analytics assert schema/event.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**ATT denied có chạy ads được không?**
 
-**Q: Rewarded ad đóng màn hình có cấp reward?** Không, earned reward callback/server verification theo SDK; dedup event để không cấp hai lần.
+Có thể contextual/non-tracking ads tùy SDK/consent; không truy cập IDFA/tracking khi chưa được phép.
 
-**Q: User mua premium khi ad đang loading?** Recheck entitlement/consent trước present, invalidate loaded ad và guard stale callback; không show full-screen ad sau premium.
+**Interstitial không load?**
 
-**Q: Analytics event nào không nên ghi?** Token/receipt, SMS/phone/photo/PII không cần thiết. Dùng schema, sanitized IDs, consent, bounded queue và transaction dedup.
+Kiểm tra no-fill/network/consent/test ad unit, fallback UI, retry bounded.
+
+**Analytics khác attribution?**
+
+Hành vi trong app vs nguồn acquisition/conversion, dữ liệu privacy khác nhau.
+
+**Analytics revenue khác store report?**
+
+Duplicate/refund/tax/currency/delay/window khác nhau; reconcile server/store.
+
+**Ad load success nhưng không show?**
+
+Expired, screen not active, concurrent presentation, premium/consent hoặc SDK error.
+
+**Rewarded ad đóng màn hình có cấp reward?**
+
+Không, earned reward callback/server verification theo SDK; dedup event để không cấp hai lần.
+
+**User mua premium khi ad đang loading?**
+
+Recheck entitlement/consent trước present, invalidate loaded ad và guard stale callback; không show full-screen ad sau premium.
+
+**Analytics event nào không nên ghi?**
+
+Token/receipt, SMS/phone/photo/PII không cần thiết. Dùng schema, sanitized IDs, consent, bounded queue và transaction dedup.
+
+## Bài thực hành
+
+Thiết kế event view_face, tap_purchase và purchase_verified, phân biệt event click với purchase đã xác minh; test premium/consent.
+
+**Bài trước:** [StoreKit 1/2: In-App Purchase, Subscription và Entitlement](storekit.md)
+
+**Phần tiếp theo:** [Phần 11. Testing, Performance và Release](../production/README.md)

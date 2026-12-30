@@ -1,21 +1,17 @@
-# Autolayout Priority
+# Auto Layout: Constraint Priority, Hugging và Compression Resistance
 
-Link tham khảo: [https://thanhvu.dev/2019/09/16/autolayout-priority/](https://thanhvu.dev/2019/09/16/autolayout-priority/)
+Hai UILabel đặt cùng hàng, một label tên mặt đồng hồ, label còn lại là giá. Khi chiều ngang nhỏ hơn tổng kích thước nội dung, Auto Layout phải biết view nào được phép co hoặc giãn. Priority giúp nêu rõ ý định thiết kế.
 
-**Content hugging priority** là độ ưu tiên quyết định view không bị dãn ra.&#x20;
+## Khi hai view không đủ chỗ
 
-Ví dụ: có 2 label trong 1 hàng.&#x20;
+Auto Layout giải hệ constraint. Priority 1000 là required, các constraint còn lại có thể bị phá theo mức ưu tiên. Với intrinsic content size, Content Hugging Priority chống view bị kéo giãn lớn hơn kích thước tự nhiên; Compression Resistance Priority chống view bị nén nhỏ hơn kích thước tự nhiên.
 
-* Label 1 nếu có hugging lớn hơn Label 2 thì Label 1 sẽ có width bằng với title của nó, còn Label 2 thì lấy đầy phần width còn lại (bị kéo dài ra so với title của nó).
-* Label 1 nếu có hugging nhỏ hơn Label 2 thì Label 1 sẽ bị kéo dài ra, còn Label 2 thì có width bằng với title của nó.
+Ví dụ title và price trong horizontal stack:
+- Nếu dư chỗ, view có hugging thấp hơn được phép kéo giãn trước.
+- Nếu thiếu chỗ, view có compression resistance thấp hơn được phép co trước.
+- Thiết lập theo trục ngang/dọc riêng, tránh đặt tất cả là required.
 
-
-
-**Content compression resistance priority** là độ ưu tiên quyết định view không bị co vào.&#x20;
-
-Ví dụ: có 2 button trong 1 hàng. 2 button này có title dài hơn chiều dài màn hình.
-
-* Button 1 nếu có priority lớn hơn Button 2 thì Button 1 ưu tiên giữ intrinsic size còn Button 2 bị co trước
+[Tham khảo Auto Layout Priority](https://thanhvu.dev/2019/09/16/autolayout-priority/)
 
 ## Auto Layout: priority, CHCR và lỗi thực tế
 
@@ -32,12 +28,32 @@ value.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
 
 Trong horizontal stack, title chống giãn tốt hơn và chống co tốt hơn value. Hugging: chống lớn hơn intrinsic size; compression resistance: chống nhỏ hơn intrinsic. Priority 1000 required, 1...999 optional. Nếu required conflict, system break constraint và log; nếu thiếu constraints, ambiguous layout. Dùng symbolic breakpoint UIViewAlertForUnsatisfiableConstraints, hasAmbiguousLayout, debug view hierarchy. Không set mọi CHCR required nếu Dynamic Type text dài có thể conflict.
 
-**Q: Hugging vs compression?** Hugging chống stretch, compression chống shrink.
+## Bài tập trong bài
 
-**Q: Vì sao priority 999?** Optional gần required tạo đường thoát khi conflict; dùng có lý do, không che layout bug.
+- Hai labels trong stack, test title dài/RTL/Dynamic Type và thay CHCR.
 
-**Q: translatesAutoresizingMaskIntoConstraints?** Programmatic constraints thường false để không sinh mask constraints xung đột; storyboard system quản lý.
+## Kiểm tra kiến thức
 
-**Q: Auto Layout vs SwiftUI layoutPriority?** Auto Layout constraint solver/CHCR, SwiftUI proposal/size selection; layoutPriority không tương đương 1000 required.
+**Hugging vs compression?**
 
-**Bài tập:** Hai labels trong stack, test title dài/RTL/Dynamic Type và thay CHCR.
+Hugging chống stretch, compression chống shrink.
+
+**Vì sao priority 999?**
+
+Optional gần required tạo đường thoát khi conflict; dùng có lý do, không che layout bug.
+
+**translatesAutoresizingMaskIntoConstraints?**
+
+Programmatic constraints thường false để không sinh mask constraints xung đột; storyboard system quản lý.
+
+**Auto Layout vs SwiftUI layoutPriority?**
+
+Auto Layout constraint solver/CHCR, SwiftUI proposal/size selection; layoutPriority không tương đương 1000 required.
+
+## Bài thực hành
+
+Tạo hai label với text dài, đổi hugging/compression theo trục ngang và test Dynamic Type.
+
+**Bài trước:** [Frame, Bounds, Center và hệ tọa độ UIKit](../fundamentals/frame-vs-bounds.md)
+
+**Bài tiếp theo:** [UITableView và UICollectionView: Cell Reuse](../fundamentals/reuse-uitableviewcell.md)

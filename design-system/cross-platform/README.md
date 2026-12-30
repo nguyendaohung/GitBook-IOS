@@ -1,14 +1,16 @@
-# 📲 Cross-platform Development
+# Phần 12. Mở rộng: Cross-platform
 
-* [React Native, JavaScript và Axios](react-native.md)
-* [Microsoft Power Apps](power-apps.md)
+Đây là phần bổ trợ sau khi đã hiểu native iOS. React Native và Power Apps phục vụ những nhu cầu khác nhau; kiến thức về state, networking và data ownership vẫn có giá trị khi chuyển sang công nghệ khác.
 
-CV ghi limited experience với hai công nghệ; tập trung kiến thức đã dùng thực tế, không cần ôn ngang Native iOS.
+**Mục tiêu:** Hiểu component, runtime, data source, giới hạn native integration và cách chọn công nghệ theo dự án.
 
-## Câu hỏi phỏng vấn tổng quan
+## Lộ trình trong phần này
 
-**Q: React Native vs Native iOS?** React Native chia sẻ JS/React UI logic, native modules/SDK và iOS lifecycle vẫn cần hiểu; chọn theo team/feature/performance.
+1. [React Native, JavaScript và Axios](react-native.md) — React Native chia sẻ phần logic JavaScript/TypeScript và component UI đa nền tảng, nhưng native iOS runtime, permission, SDK và signing vẫn tồn tại.
+2. [Microsoft Power Apps và Power Fx](power-apps.md) — Power Apps ưu tiên các quy trình nghiệp vụ và CRUD low-code, khác dự án consumer iOS tùy biến sâu.
 
-**Q: Power Apps dùng khi nào?** Low-code business workflow/data CRUD; chọn Canvas/Model-driven, connector/delegation/security và ALM.
+## Thực hành cuối phần
 
-**Q: Axios khác URLSession?** Axios JS HTTP client, URLSession native Apple; cùng cần status/error/cancellation/auth/retry policy.
+Tạo app list nhỏ hoặc form CRUD với dữ liệu giả; nêu vai trò JS/native module hoặc connector/delegation thay vì so sánh chung chung.
+
+Chỉ chuyển sang phần kế tiếp khi có thể giải thích kết quả và lỗi thường gặp bằng lời của mình.

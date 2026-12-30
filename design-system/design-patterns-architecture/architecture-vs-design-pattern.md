@@ -1,20 +1,43 @@
-# Architecture vs Design Pattern
+# Architecture, Design Pattern và Programming Paradigm
 
-* Architecture trong iOS sử dụng Swift: Trong iOS, có nhiều architecture khác nhau mà các nhà phát triển có thể sử dụng, bao gồm MVC (Model-View-Controller), MVVM (Model-View-ViewModel), VIPER, vv. Chúng ta cần chọn một architecture phù hợp với yêu cầu của dự án và tạo ra một cấu trúc dễ quản lý, dễ mở rộng và dễ bảo trì.
-* Design Pattern trong iOS sử dụng Swift: Cũng giống như trong lập trình chung, trong iOS cũng có nhiều design pattern khác nhau mà các nhà phát triển có thể sử dụng, bao gồm Singleton, Factory, Decorator, vv. Chúng ta cần chọn design pattern phù hợp với yêu cầu của dự án và tạo ra một giải pháp tổng quan cho vấn đề đang gặp phải.
+Khi thiết kế Gallery, ta phải trả lời hai câu hỏi: các module phụ thuộc nhau thế nào và giải quyết từng vấn đề lặp lại bằng kỹ thuật nào. Architecture là quyết định ở phạm vi tổ chức hệ thống; Design Pattern là lựa chọn nhỏ hơn. OOP/POP lại là cách biểu diễn code.
 
-Giống nhau: chúng đều là pattern. Mục đích là giải quyết 1 cấu trúc phức tạp thành những phần nhỏ đơn giản hơn
+## Phạm vi quyết định
 
-Khác nhau: ở một mức cao, chúng ta sử dụng architect pattern để giải quyết. Ở một mức độ thấp hơn, chúng ta sử dụng design pattern. Mức độ cơ bản nhất (implememtation level), chúng ta sử dụng programming paradigms
+| Mức | Ví dụ | Câu hỏi |
+| --- | --- | --- |
+| Programming paradigm | OOP, POP, reactive | Biểu diễn dữ liệu/hành vi bằng kỹ thuật nào? |
+| Architecture | MVC, MVVM, Clean Architecture | Tổ chức trách nhiệm và dependency giữa các thành phần ra sao? |
+| Design pattern | Observer, Strategy, Adapter | Giải quyết một vấn đề thiết kế lặp lại như thế nào? |
+
+Một feature sử dụng MVVM có thể dùng Observer để cập nhật UI và Strategy để resize ảnh; nó vẫn có thể dùng OOP/POP cho model và service. Không phải chọn một trong ba.
 
 ## So sánh qua một feature
 
 Architecture quyết định dependency/layer và flow toàn module/app; design pattern giải quyết vấn đề thiết kế lặp lại trong phạm vi nhỏ. Programming paradigm như OOP/POP/reactive là cách biểu diễn code. Ví dụ catalog: MVVM + Clean tổ chức presentation/domain/data; Repository abstract data source; Strategy chọn cache policy; Observer nhận state; Coordinator navigation. Không bắt buộc chọn chỉ một pattern.
 
-**Q: MVVM và Singleton có đối lập?** Không, MVVM là presentation architecture, Singleton là creational pattern; service singleton có thể được inject nhưng tránh global state.
+## Kiểm tra kiến thức
 
-**Q: Clean Architecture vs MVVM?** Clean là dependency/boundary, MVVM là Presentation; kết hợp được.
+**MVVM và Singleton có đối lập?**
 
-**Q: Khi nào thêm layer?** Khi có lý do business rule, testability, reuse, independent change; tránh layer chỉ forward call.
+Không, MVVM là presentation architecture, Singleton là creational pattern; service singleton có thể được inject nhưng tránh global state.
 
-**Q: Design pattern có phải framework?** Không, là giải pháp thiết kế; framework có thể hỗ trợ implementation.
+**Clean Architecture vs MVVM?**
+
+Clean là dependency/boundary, MVVM là Presentation; kết hợp được.
+
+**Khi nào thêm layer?**
+
+Khi có lý do business rule, testability, reuse, independent change; tránh layer chỉ forward call.
+
+**Design pattern có phải framework?**
+
+Không, là giải pháp thiết kế; framework có thể hỗ trợ implementation.
+
+## Bài thực hành
+
+Vẽ View → ViewModel → UseCase → Repository; tìm vị trí Strategy, Observer và DI, phân biệt chúng với kiến trúc.
+
+**Đề cương phần:** [Phần 6. Thiết kế phần mềm và Architecture](README.md)
+
+**Bài tiếp theo:** [SOLID: năm nguyên tắc thiết kế](solid.md)

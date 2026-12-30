@@ -1,26 +1,19 @@
-# class func và static func swift
+# Type Method: class func và static func
 
-Cả `class func` và `static func` trong Swift đều là các phương thức tĩnh (static method) mà không cần tạo ra một thể hiện đối tượng (instance) của lớp để gọi.
+Có những hành vi thuộc về kiểu, chẳng hạn mô tả tên formatter, chứ không thuộc riêng một instance. Khi type method cần thay đổi ở subclass, class func cho phép override; static func cố định implementation. Cùng thử một lời gọi qua metatype để thấy sự khác biệt.
 
-Tuy nhiên, hai loại phương thức này có một số điểm khác biệt như sau:
+## So sánh
 
-1. `class func` có thể được ghi đè bởi các lớp con (subclass) và được kế thừa, trong khi `static func` không thể.
-2. `class func` được sử dụng khi bạn muốn xử lý trường hợp đa hình (polymorphism) và muốn các lớp con có thể ghi đè phương thức đó. Trong khi đó, `static func` được sử dụng khi bạn muốn xác định một phương thức độc lập với bất kỳ lớp nào và không muốn nó bị ghi đè.
+| Đặc điểm | static func | class func |
+| --- | --- | --- |
+| Gọi qua type | Có | Có |
+| struct, enum | Có | Không |
+| class | Có | Có |
+| Override ở subclass | Không | Có nếu không final và access phù hợp |
 
-\
-Ví dụ, giả sử bạn có một lớp `Shape` đại diện cho các hình học và bạn muốn có một phương thức tính diện tích chung cho tất cả các hình học. Bạn có thể khai báo phương thức `calculateArea()` như sau:
+Ví dụ Formatter có version cố định nhưng mỗi loại formatter cần một tên riêng. Chúng ta sẽ cho phép override name, còn version vẫn được kế thừa mà không thể override. Type method có thể gọi static/class member khác, nhưng muốn đọc instance property phải có instance.
 
-<figure><img src="../.gitbook/assets/Screen Shot 2023-02-23 at 15.01.48.png" alt=""><figcaption></figcaption></figure>
-
-Trong trường hợp này, phương thức `calculateArea()` được khai báo là một `class func` để cho phép các lớp con (ví dụ như `Rectangle`, `Circle`,...) có thể ghi đè phương thức này nếu cần thiết.
-
-Tuy nhiên, nếu bạn muốn có một phương thức tính chu vi cố định cho một hình tròn với bán kính được cung cấp, bạn có thể khai báo phương thức như sau:
-
-<figure><img src="../.gitbook/assets/Screen Shot 2023-02-23 at 15.02.52.png" alt=""><figcaption></figcaption></figure>
-
-Trong trường hợp này, phương thức `calculateCircumference()` được khai báo là một `static func` để xác định một phương thức độc lập với bất kỳ lớp nào, và không muốn nó bị ghi đè.
-
-## Ví dụ chạy được và Q&A
+## Ví dụ chạy được
 
 ```swift
 class Formatter {
@@ -37,8 +30,24 @@ print(JSONFormatter.version()) // 1, inherited
 
 static method của class có thể được kế thừa nhưng không override; class func có dynamic dispatch. struct/enum dùng static, không class func. Type method không cần instance, có thể truy cập static/class members phù hợp; không truy cập instance properties nếu không có instance.
 
-**Q: static vs class?** static không override; class func override trong subclass.
+## Kiểm tra kiến thức
 
-**Q: final class func có ý nghĩa?** Ngăn override như static đối với method class; chọn API rõ ràng.
+**static vs class?**
 
-**Q: Protocol static requirement dùng class func implement được?** Class có thể đáp ứng bằng static/class method theo requirement; dynamic behavior tùy implementation.
+static không override; class func override trong subclass.
+
+**final class func có ý nghĩa?**
+
+Ngăn override như static đối với method class; chọn API rõ ràng.
+
+**Protocol static requirement dùng class func implement được?**
+
+Class có thể đáp ứng bằng static/class method theo requirement; dynamic behavior tùy implementation.
+
+## Bài thực hành
+
+Thêm một subclass Formatter, override class func name và thử override static func version; giải thích kết quả.
+
+**Bài trước:** [Access Control: phạm vi truy cập và bảo vệ invariant](access-levels.md)
+
+**Bài tiếp theo:** [Any, AnyObject, any Protocol và some Protocol](any-object.md)

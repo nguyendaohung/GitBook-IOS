@@ -1,58 +1,20 @@
-# DispatchGroup
+# DispatchGroup: đợi nhiều công việc hoàn thành
 
-Đôi khi chúng ta có nhiều tác vụ trên nhiều luồng cần chờ chúng hoàn thành một lúc trước khi thực thi việc khác, khi đó chúng ta sử dụng DispatchGroup
+Catalog cần dữ liệu danh sách và trạng thái premium trước khi hiện UI. DispatchGroup cho biết khi tất cả công việc đã leave, nhưng không tự gom kết quả, giới hạn số request hay truyền lỗi. Điều quan trọng là pair enter/leave và bảo vệ state.
 
-Một ví dụ dễ thấy nhất là khi chúng ta lấy dữ liệu từ 2 API khác nhau về để update cho cùng một UI, khi đó chúng ta cần phải chờ data load xong từ cả 2 API trước khi update UI, trong trường hợp này sử dụng Dispatch Group là cực kì phù hợp.
+## Cơ chế hoạt động
 
-```Swift
-DispatchQueue.global(qos: .userInitiated).async {
-            //1
-            let dispatchGroup = DispatchGroup()
-            
-            //2
-            dispatchGroup.enter()
-            //3
-            self.taskOne {
-                print("ONE -> DONE")
-                //4
-                dispatchGroup.leave()
-            }
-            
-            dispatchGroup.enter()
-            self.taskTwo {
-                print("TWO -> DONE")
-                dispatchGroup.leave()
-            }
-            
-            dispatchGroup.enter()
-            self.taskThree {
-                print("THREE -> DONE")
-                dispatchGroup.leave()
-            }
-            
-            //5
-            dispatchGroup.notify(queue: .main) {
-                print("ALL DONE")
-            }
-        }
+1. Tạo DispatchGroup. Với callback async, gọi enter trước khi bắt đầu mỗi request.
+2. Khi callback kết thúc (thành công hoặc lỗi), gọi leave đúng một lần.
+3. notify thực thi trên queue được chọn sau khi số work chưa leave trở về 0.
+
+```text
+request A ──── completion/leave ──┐
+request B ───────── completion/leave ─┼─ notify (main) → render
+request C ─ completion/leave ─────┘
 ```
 
-Một kết quả có thể xảy ra (ONE/TWO/THREE không bảo đảm thứ tự):
-
-```none
-ONE -> DONE
-TWO -> DONE
-THREE -> DONE
-ALL DONE
-```
-
-1. Tạo ra một đối tượng DispatchGroup ; group không tự schedule work
-2. Đưa 1 task vào group để thực thi, sử dụng `.enter().`&#x20;
-3. Thực thi task đó
-4. Thoát task ra khỏi DispatchGroup, sử dụng `.leave()`
-5. Sau khi hoàn thành tất cả các task thì Group sẽ báo 1 notify về main queue (hoặc có thể bất kỳ queue nào). Cần chú ý về notify tới thread nào.
-
-\=> Thường sử dụng để call nhiều API một lần => Ví dụ một màn cần lấy dữ liệu từ nhiều API để update UI
+Thứ tự A/B/C kết thúc không cố định. Group không tự tạo thread, không tự lưu response và không tự hủy các task. Nếu các callback ghi vào cùng collection, cần serialize hoặc isolation. Trong project mới, async let/TaskGroup có thể diễn đạt kết quả và error rõ hơn.
 
 ## DispatchGroup: completion và error
 
@@ -72,10 +34,28 @@ group.notify(queue: .main) { print("All done") }
 
 Work 1/2/3 completion order bất kỳ; All done cuối. Shared result dictionary cần lock/actor/serial queue, group không bảo vệ memory. Swift Concurrency async let/TaskGroup có result/error/cancellation và structured scope; dùng khi API async.
 
-**Q: enter/leave lệch?** leave nhiều hơn enter có thể crash; thiếu leave notify không chạy.
+## Kiểm tra kiến thức
 
-**Q: notify vs wait?** notify async callback, wait block caller; ưu tiên notify cho UI.
+**enter/leave lệch?**
 
-**Q: DispatchGroup vs DispatchSemaphore?** Group chờ tập work, Semaphore giới hạn permit/đồng bộ blocking.
+leave nhiều hơn enter có thể crash; thiếu leave notify không chạy.
 
-**Q: Group có cancel task?** Không, quản lý task handles riêng.
+**notify vs wait?**
+
+notify async callback, wait block caller; ưu tiên notify cho UI.
+
+**DispatchGroup vs DispatchSemaphore?**
+
+Group chờ tập work, Semaphore giới hạn permit/đồng bộ blocking.
+
+**Group có cancel task?**
+
+Không, quản lý task handles riêng.
+
+## Bài thực hành
+
+Mô phỏng hai callback, một trả lỗi; dùng notify để kết thúc đúng một lần, kiểm tra cả hai leave.
+
+**Bài trước:** [Grand Central Dispatch (GCD)](gcd.md)
+
+**Bài tiếp theo:** [DispatchSemaphore: permit và giới hạn tài nguyên](dispatchsemaphore.md)

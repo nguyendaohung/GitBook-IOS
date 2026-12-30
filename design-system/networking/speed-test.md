@@ -1,6 +1,12 @@
 # Speed Test: Download, Upload và Latency
 
-### Định nghĩa
+Speed Test phải định nghĩa đang đo throughput hay latency. Nếu đơn vị, payload, thời gian và network path không được kiểm soát, con số hiển thị có thể sai. Hãy xây state machine đo thử trước khi tối ưu thuật toán.
+
+## Cách các thành phần phối hợp
+
+Quy trình đo gồm chọn endpoint, warm-up, đếm byte thực nhận/gửi, đo elapsed bằng thời gian monotonic, tính Mbps và cập nhật UI theo sample. Network path, server capacity, caching và payload ảnh hưởng kết quả. Latency cần nêu rõ HTTP timing hay loại phép đo khác.
+
+## Khái niệm và vai trò
 
 Throughput là lượng dữ liệu thực truyền mỗi giây; bandwidth là năng lực đường truyền. Mbps = bytes * 8 / elapsedSeconds / 1_000_000. MB/s khác Mbps (8 lần). Latency là thời gian khứ hồi; ICMP RTT khác TCP connect time/HTTP latency/TTFB. Jitter là biến thiên latency; packet loss là tỷ lệ packet mất.
 
@@ -43,14 +49,6 @@ Một counter cho một lần đo, tạo ngay trước resume, delegate queue se
 * Run ID tránh kết quả cũ ghi đè test mới; timeout, captive portal, no network, low data mode.
 * Speed test tốn data/pin, thông báo trước cellular, giới hạn duration/bytes.
 * Test math với fake clock/transport, 0 duration, interrupted transfer; đo device thật.
-
-### Q&A
-
-**Q: Download 10 MB trong 2 giây?** 40 Mbps (MB thập phân).
-
-**Q: HTTP ping giống ICMP?** Không, HTTP gồm overhead protocol/server tùy phương pháp.
-
-**Q: Tại sao speed không ổn định?** Endpoint, radio, congestion, TCP ramp-up, TLS, VPN route và sampling. Đo nhiều lần, báo phương pháp.
 
 **Liên hệ:** FastVPN download/upload/ping.
 
@@ -122,16 +120,48 @@ Endpoint phải hỗ trợ HEAD. HTTP elapsed có thể gồm DNS/TCP/TLS/server
 
 Idle → latency → download → upload → result; error/cancel bất kỳ bước. Run ID chặn callback cũ ghi đè run mới; throttle progress, UI main actor. Path/VPN đổi giữa test: báo mixed hoặc restart theo policy. Cảnh báo data usage, giới hạn duration/bytes, xử lý Low Data Mode. Test fake clock/transport, interrupted connection, zero duration, stale callback.
 
-**Q: 5 stream truyền tổng 100 MB trong 10s?** 80 Mbps nếu MB thập phân, không chia cho 50s.
+## Bài tập trong bài
 
-**Q: Tại sao kết quả đo không bằng tốc độ gói mạng?** Radio, congestion, TCP ramp-up, endpoint capacity, protocol overhead, VPN route và sampling.
+- Tạo state reducer và mock delegate, test 10 MB/2s, samples unequal duration, cancel và path change.
 
-**Bài tập:** Tạo state reducer và mock delegate, test 10 MB/2s, samples unequal duration, cancel và path change.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**Download 10 MB trong 2 giây?**
 
-**Q: Throughput application bytes vs wire bytes?** Delegate nhận payload bytes, wire có headers/TLS/compression/retransmission; báo rõ phương pháp.
+40 Mbps (MB thập phân).
 
-**Q: Average samples có duration khác nhau?** Tổng bytes/tổng duration cho sequential; parallel dùng tổng bytes/chung wall time, không trung bình speed đơn giản.
+**HTTP ping giống ICMP?**
 
-**Q: Latency p95 và median dùng khi nào?** Median typical, p95 tail latency; nhiều samples cùng endpoint/path, ghi rõ HTTP/TCP/ICMP phương pháp.
+Không, HTTP gồm overhead protocol/server tùy phương pháp.
+
+**Tại sao speed không ổn định?**
+
+Endpoint, radio, congestion, TCP ramp-up, TLS, VPN route và sampling. Đo nhiều lần, báo phương pháp.
+
+**5 stream truyền tổng 100 MB trong 10s?**
+
+80 Mbps nếu MB thập phân, không chia cho 50s.
+
+**Tại sao kết quả đo không bằng tốc độ gói mạng?**
+
+Radio, congestion, TCP ramp-up, endpoint capacity, protocol overhead, VPN route và sampling.
+
+**Throughput application bytes vs wire bytes?**
+
+Delegate nhận payload bytes, wire có headers/TLS/compression/retransmission; báo rõ phương pháp.
+
+**Average samples có duration khác nhau?**
+
+Tổng bytes/tổng duration cho sequential; parallel dùng tổng bytes/chung wall time, không trung bình speed đơn giản.
+
+**Latency p95 và median dùng khi nào?**
+
+Median typical, p95 tail latency; nhiều samples cùng endpoint/path, ghi rõ HTTP/TCP/ICMP phương pháp.
+
+## Bài thực hành
+
+Tính Mbps từ bytes và elapsed time, kiểm tra test duration, warm-up, cancellation và kết quả timeout.
+
+**Bài trước:** [Network.framework và NetworkExtension (VPN)](network-vpn.md)
+
+**Phần tiếp theo:** [Phần 5. Persistence và quản lý dữ liệu](../data-stroage/README.md)

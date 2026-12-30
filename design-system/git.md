@@ -1,28 +1,26 @@
-# 😁 GIT
+# Git: Branch, Commit, Merge, Rebase và Pull Request
 
-**Merge và rebase** là hai phương pháp khác nhau để tích hợp các thay đổi từ các nhánh khác nhau trong quản lý mã nguồn.
+Git cho phép tách công việc khỏi nhánh đang phát hành và review changes trước khi tích hợp. Merge bảo toàn lịch sử, rebase replay commit lên base mới và thay commit ID; chọn theo chính sách nhóm, không theo sở thích.
 
-**Merge (kết hợp)** là quá trình thêm các thay đổi từ một nhánh vào nhánh khác. Với merge, các thay đổi từ nhánh nguồn được giữ nguyên và thêm vào nhánh đích có thể bằng fast-forward hoặc một merge commit mới. Điều này có nghĩa là lịch sử của các nhánh được giữ nguyên và hiển thị rõ ràng trên đồ thị git.
+## Merge và Rebase khác nhau thế nào?
 
-**Rebase (sắp xếp lại)** là quá trình di chuyển các thay đổi từ một nhánh và đặt chúng lên đỉnh của một nhánh khác. Với rebase, các thay đổi từ nhánh nguồn được đặt lên đỉnh của nhánh đích dưới dạng một chuỗi commit mới. Điều này có nghĩa là lịch sử của các nhánh được sắp xếp lại một cách tuần tự và như vậy, sẽ không có commit gộp riêng biệt như trong trường hợp của merge. Rebase sẽ move base lên commit mới nhất của nhánh cha
+```text
+Ban đầu: A─B─C  main
+             └─D─E  feature (tách từ B)
 
-Vì các thay đổi được sắp xếp lại trong rebase, việc giải quyết xung đột có thể khó hơn so với merge, vì các thay đổi được áp dụng theo thứ tự và không được tách ra như trong trường hợp của merge.
+Merge:   A─B─C────M  (merge commit nếu cần)
+            └─D─E─┘
 
-**Sử dụng Merge khi:**
+Rebase:  A─B─C─D'─E'  feature
+```
 
-* Cần tích hợp các thay đổi từ nhiều người dùng hoặc nhánh trong một thời điểm cụ thể.
-* Các nhánh cần được giữ nguyên lịch sử riêng biệt.
-* Có xung đột giữa các commit và cần giải quyết thủ công hoặc sử dụng công cụ hỗ trợ để giải quyết.
-* Không cần xóa các commit không cần thiết hoặc lịch sử không cần thiết.
+Merge tích hợp hai lịch sử; nếu target chưa phân nhánh có thể fast-forward. Rebase replay các commit feature trên base mới, tạo commit ID mới. Interactive rebase có thể squash/drop theo chủ đích, rebase thông thường không tự xóa commit.
 
-**Sử dụng Rebase khi:**
+Dùng merge khi cần giữ lịch sử nhánh hoặc branch đang chia sẻ. Dùng rebase local feature theo quy ước team khi muốn lịch sử tuyến tính; không rebase main hoặc nhánh người khác đang dùng khi chưa thống nhất.
 
-* Cần tạo một lịch sử commit liền mạch và không bị gián đoạn.
-* Muốn giữ các commit của nhánh nguồn nhưng muốn chúng được đặt lên đỉnh của nhánh đích.
-* Không có xung đột hoặc ít xung đột giữa các commit.
-* Cần replay commit trên base mới; interactive rebase mới có thể squash/drop theo chủ đích.
+Với conflict, đọc cả hai thay đổi, quyết định behavior đúng, chạy build/test rồi stage và tiếp tục. Không xử lý conflict chỉ bằng accept ours/theirs một cách máy móc.
 
-## Git thực tế và Q&A
+## Git thực tế
 
 ```bash
 git status
@@ -37,12 +35,32 @@ git push -u origin feature/catalog
 
 Rebase rewrite commit IDs, không xóa commit tùy ý nếu không interactive/squash/drop. Không rebase shared branch mà không thống nhất team; force-with-lease chỉ khi cần và được phép, tránh force push main. Merge có thể fast-forward (không merge commit) hoặc tạo merge commit; preserve history. Squash merge gộp changes thành commit mới. revert tạo commit đảo changes, reset di chuyển ref/index/worktree theo mode; reset --hard có thể mất local work. Cherry-pick copy commit patch, conflict vẫn cần review.
 
-**Q: merge vs rebase?** Merge kết hợp history, rebase replay commit trên base mới và rewrite IDs.
+## Kiểm tra kiến thức
 
-**Q: revert vs reset?** Revert an toàn cho shared history vì commit mới; reset thay local ref, có thể mất work.
+**merge vs rebase?**
 
-**Q: Conflict xử lý?** Đọc cả hai changes, resolve theo behavior, build/test, stage và continue/commit.
+Merge kết hợp history, rebase replay commit trên base mới và rewrite IDs.
 
-**Q: GitBook sync nên sửa main trực tiếp?** Ưu tiên branch/PR review, giữ SUMMARY/links/assets, merge theo sync config; không rewrite main.
+**revert vs reset?**
 
-**Q: Pull request vs commit?** Commit snapshot change; PR review/merge branch, có diff/checks.
+Revert an toàn cho shared history vì commit mới; reset thay local ref, có thể mất work.
+
+**Conflict xử lý?**
+
+Đọc cả hai changes, resolve theo behavior, build/test, stage và continue/commit.
+
+**GitBook sync nên sửa main trực tiếp?**
+
+Ưu tiên branch/PR review, giữ SUMMARY/links/assets, merge theo sync config; không rewrite main.
+
+**Pull request vs commit?**
+
+Commit snapshot change; PR review/merge branch, có diff/checks.
+
+## Bài thực hành
+
+Tạo hai nhánh có conflict trên repo thử nghiệm, xử lý bằng merge/rebase, kiểm tra log --graph. Không force push nhánh chia sẻ.
+
+**Bài trước:** [Instruments và Production Debugging](production/performance.md)
+
+**Bài tiếp theo:** [Dependencies, Signing, CI/CD và App Store Release](production/release.md)

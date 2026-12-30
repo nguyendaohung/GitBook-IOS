@@ -1,154 +1,43 @@
-# POP
+# Protocol-Oriented Programming (POP)
 
-Link tham khảo :  [https://viblo.asia/p/gioi-thieu-protocol-oriented-programming-trong-swift-phan-1-naQZR1vqKvx](https://viblo.asia/p/gioi-thieu-protocol-oriented-programming-trong-swift-phan-1-naQZR1vqKvx)
+Khi mọi model đều kế thừa cùng base class, một loại mới có thể bị buộc triển khai hành vi mà nó không có. Protocol mô tả capability, còn conformance và composition cho phép từng type chọn phần cần thiết. POP bổ sung cho OOP, không loại bỏ class.
 
-Protocol-Oriented Programming (POP) là một phong cách lập trình trong Swift mà nổi bật với việc ưu tiên sử dụng protocol để thể hiện các tính năng và chức năng của một đối tượng. Trong POP, chúng ta sử dụng protocol để xác định các chức năng của một đối tượng và việc sử dụng protocol như một "template" để tạo ra các đối tượng cụ thể.
+## Từ bài toán kế thừa đến capability
 
-Bời vì POP được kế thừa từ OOP nên POP có rất nhiều ưu diểm vượt trội hơn OOP. Ngày nay, trong Swift, Mình thấy rất nhiều người ưa thích sử dụng Struct kết hợp Protocol (Thường được sử dụng trong POP) thay vì sử dụng class (OOP). Struct có nhiều khả năng tương tự class, nhưng không có class inheritance/reference identity. Struct dựa trên Value Type thay vì Reference Type như Class -> Chúng ta không cần phải lo nghĩ nhiều tới việc Memory Leak, deadlock (multithread), implicit sharing data...
+Giả sử ta định nghĩa class Bird với method fly(). Parrot và Eagle có thể override, nhưng Penguin cũng là một loài chim và không bay. Việc buộc Penguin implement fly() rỗng khiến contract dễ gây hiểu nhầm. Cách khác là tách đặc tính chung Bird khỏi khả năng Flyable.
 
-### Ví dụ về POP <a href="#id-2-vi-du-ve-pop-1" id="id-2-vi-du-ve-pop-1"></a>
-
-Bây giờ chúng ta sẽ đi tới ví dụ cụ thể
-
-Giả sử chúng ta có class là Bird, Bird có 2 thuộc tính: name và feather.
-
-```none
-
-class Bird {
-    
-    var name:String
-    var feathers:String
-    
-    func fly(){
-        //TODO: nothing
-    }
-    
-    init(name:String, feathers:String){
-        self.name = name
-        self.feathers = feathers
-    }
-    
-}
-```
-
-Tiếp theo, Chúng ta có 2 subclass của Bird, là Parrot và Eagle.
-
-```none
-class Parrot:Bird {
-    
-    override init(name: String, feathers: String) {
-        super.init(name: name, feathers: feathers)
-    }
-    
-    override func fly() {
-        //TODO: nothing
-    }
-}
-
-class Eagle:Bird{
-    
-    override init(name: String, feathers: String) {
-        super.init(name: name, feathers: feathers)
-    }
-
-    override func fly() {
-        //TODO: nothing
-    }
-}
-```
-
-Và giờ mình muốn theo Penguin. Oops...
-
-```none
-class Penguin:Bird { 
-    
-    //Oops, i do not have feather
-    override init(name: String, feathers: String) {
-        super.init(name: name, feathers: feathers)
-    }
-
-    // i'm too fatty, how can i fly :(
-    override func fly() {
-    }
-}
-```
-
-Penguin là chim có lông vũ nhưng không thể bay&#x20;
-
-Vậy giờ phải sửa thế nào? Trong OOP chúng ta sẽ làm cách sau:
-
-Chia tách ra thành 2 class khác nhau : Bird và Penguin Class → Oops, ý tưởng tồi. Tạo 1 protocol Flyable → Chúng ta sẽ phải viết lại khá nhiều code Đổi thành static func fly() → Sẽ thế nào nếu ta có 10 - 100 subclass???
-
-#### 3. Welcome to POP: <a href="#id-3-welcome-to-pop-2" id="id-3-welcome-to-pop-2"></a>
-
-Chúng ta có thể thiết kế lại base code, thay đổi từ Class sang Protocol và Struct để giải quyết vấn đề này.
-
-```none
+```swift
 protocol Bird {
-    var name:String? {get set}
+    var name: String { get }
 }
 
 protocol Flyable {
     func fly()
 }
+
 extension Flyable {
-    func fly() {
-        print("I believe i can fly")
-    }
+    func fly() { print("Đang bay") }
 }
 
-protocol Featherable {
-    var feather:String?{get set}
-}
-extension Featherable {
-    var feather:String? {
-        get {
-            return "I have feather"
-        }
-        set{
-            
-        }
-    }
-}
+struct Parrot: Bird, Flyable { let name: String }
+struct Eagle: Bird, Flyable { let name: String }
+struct Penguin: Bird { let name: String }
+
+let parrot = Parrot(name: "Parrot")
+parrot.fly()
+let penguin = Penguin(name: "Penguin")
+// penguin.fly() không tồn tại: compiler bảo vệ contract.
 ```
 
-Với Extension, chúng ta không cần viết lại quá nhiều code, chỉ cần sửa hoặc trong một vài hành vi đặc biệt của việc bay
+Chim cánh cụt vẫn có lông và là chim; nó chỉ không có capability Flyable. Nếu có yêu cầu xử lý lông vũ chung, định nghĩa protocol phù hợp hoặc property chung ở Bird, tránh tạo setter mặc định bỏ qua dữ liệu.
 
-```none
-struct Parrot:Bird,Flyable,Featherable{
-    var name: String?
-    
-    init(name: String){
-        self.name = name
-    }
-}
+## Từ concept đến iOS
 
-struct Eagle:Bird,Flyable,Featherable {
-    var name: String?
-    
-    init(name:String){
-        self.name = name
-    }
-}
+Gallery không cần biết ảnh đến từ disk hay network nếu cả hai đáp ứng contract FaceImageLoading. Có thể triển khai bằng struct hoặc class. Protocol extension cung cấp default behavior khi hợp lý; nếu cần đa hình phải khai báo method là requirement.
 
-struct Penguin:Bird{
-    var name: String?
-    
-    init(name:String){
-        self.name = name
-    }
-}
-```
+[Tham khảo: Protocol-Oriented Programming](https://viblo.asia/p/gioi-thieu-protocol-oriented-programming-trong-swift-phan-1-naQZR1vqKvx)
 
-Như bạn có thể thấy, Penguin không cần phải implement Flyable và Featherable và không phá vỡ thiết kế và cấu trúc.
-
-Bây giờ bạn có thể thêm loài mới như Ostrich(Không thể bay nhưng có lông) ) ![😄](https://twemoji.maxcdn.com/2/72x72/1f604.png)
-
-## 4. Kết luận <a href="#id-4-ket-luan-3" id="id-4-ket-luan-3"></a>
-
-Với ví dụ này, mình hi vọng bạn sẽ có cái nhìn tốt về Protocol-Oriented Programming. Hiển nhiên, POP chỉ là khái niệm, bạn có thể áp dụng nếu bạn muôn hoặc không nhất thiết phải dùng, tuỳ thuộc vào quyết định và vấn đề của bạn.
-
-## POP chuyên sâu và Q&A
+## POP chuyên sâu
 
 Protocol requirement mô tả contract; extension cung cấp default implementation. Method chỉ có trong extension (không phải requirement) được chọn theo static type trong nhiều tình huống, không có dynamic dispatch như requirement. Composition nhiều protocol nhỏ giúp tránh ép subtype hỗ trợ hành vi không có.
 
@@ -160,12 +49,32 @@ let item: any Drawable = Circle()
 item.draw() // Circle
 ```
 
-**Q: Protocol extension vs inheritance?** Extension chia sẻ default behavior giữa conforming types; inheritance chia sẻ class identity/state, single superclass.
+## Bài tập trong bài
 
-**Q: Struct + protocol có tránh mọi race/leak?** Không. Struct chứa reference có thể share mutable state, closure giữ class, concurrent mutation vẫn race.
+- Tạo Cache protocol với fake và disk implementation, test service không phụ thuộc concrete cache.
 
-**Q: Tại sao dùng associatedtype?** Biểu diễn quan hệ type trong contract; generic constraint giữ type relationship, existential có giới hạn.
+## Kiểm tra kiến thức
 
-**Q: POP có thay thế OOP hoàn toàn?** Không; UIKit/identity/shared lifetime vẫn dùng class, protocol composition giảm coupling.
+**Protocol extension vs inheritance?**
 
-**Bài tập:** Tạo Cache protocol với fake và disk implementation, test service không phụ thuộc concrete cache.
+Extension chia sẻ default behavior giữa conforming types; inheritance chia sẻ class identity/state, single superclass.
+
+**Struct + protocol có tránh mọi race/leak?**
+
+Không. Struct chứa reference có thể share mutable state, closure giữ class, concurrent mutation vẫn race.
+
+**Tại sao dùng associatedtype?**
+
+Biểu diễn quan hệ type trong contract; generic constraint giữ type relationship, existential có giới hạn.
+
+**POP có thay thế OOP hoàn toàn?**
+
+Không; UIKit/identity/shared lifetime vẫn dùng class, protocol composition giảm coupling.
+
+## Bài thực hành
+
+Tạo protocol FaceImageLoading và hai implementation: memory cache và fake. Dùng chung một caller, không ép hai implementation kế thừa cùng class.
+
+**Bài trước:** [OOP: bốn tính chất và cách dùng trong Swift](oop.md)
+
+**Bài tiếp theo:** [Access Control: phạm vi truy cập và bảo vệ invariant](access-levels.md)
