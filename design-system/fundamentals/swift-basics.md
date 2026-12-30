@@ -1,10 +1,15 @@
 # Swift căn bản: kiểu dữ liệu, hàm và control flow
 
-Trước khi thiết kế model, chúng ta cần đọc được code Swift, hiểu vì sao compiler yêu cầu kiểu dữ liệu rõ ràng và cách điều khiển chương trình khi dữ liệu thiếu.
+Swift là ngôn ngữ lập trình được sử dụng để phát triển ứng dụng trên các nền tảng của Apple. Trước khi xây dựng một màn hình, chúng ta cần biết cách khai báo dữ liệu, viết hàm và kiểm tra những trường hợp dữ liệu không hợp lệ. Trong bài này, hãy thử từng ví dụ nhỏ để hiểu cách Swift kiểm tra kiểu dữ liệu.
 
 ## Khai báo giá trị và kiểu
 
-Swift là ngôn ngữ type-safe. Compiler giúp kiểm tra một function nhận đúng kiểu dữ liệu trước khi app chạy. let là binding không thể được gán lại; var được phép gán lại. Swift thường suy luận type từ giá trị khởi tạo.
+Swift là ngôn ngữ có kiểm tra kiểu dữ liệu (type-safe). Trước khi app chạy, Compiler (trình biên dịch) kiểm tra xem một hàm nhận và trả về đúng kiểu hay không.
+
+- `let`: khai báo một giá trị không được gán lại.
+- `var`: khai báo một biến có thể gán lại.
+
+Swift có khả năng suy luận kiểu từ giá trị khởi tạo. Ví dụ, khi viết `let appName = "Watch Faces"`, trình biên dịch biết appName có kiểu String.
 
 ```swift
 let appName = "Watch Faces" // String
@@ -13,7 +18,7 @@ let price: Double = 2.99
 favoriteCount += 1
 ```
 
-let không luôn có nghĩa object bên trong bất biến: nếu giữ một class reference, các var property của instance vẫn có thể thay đổi. Bài sau giải thích rõ value/reference semantics.
+Lưu ý: `let` không có nghĩa mọi đối tượng mà biến đang tham chiếu đều trở thành bất biến. Nếu biến giữ một tham chiếu đến Class, các thuộc tính khai báo `var` của đối tượng vẫn có thể thay đổi. Chúng ta sẽ xem kỹ vấn đề này trong bài Struct và Class.
 
 ## Collection: Array, Set và Dictionary
 
@@ -31,11 +36,11 @@ let uniqueIDs = faceIDs.filter { seen.insert($0).inserted }
 let namesByID = ["f1": "Ocean", "f2": "Night"]
 ```
 
-Set và Dictionary yêu cầu các kiểu key phù hợp Hashable; dùng stable ID cho nghiệp vụ, không lưu hashValue làm identifier dài hạn.
+Set và Dictionary yêu cầu các kiểu key phù hợp Hashable; dùng stable ID (định danh ổn định) cho nghiệp vụ, không lưu hashValue làm identifier dài hạn.
 
 ## Optional và control flow
 
-Optional biểu diễn có hoặc không có giá trị. Nếu ID không có trong Dictionary, kết quả là String? thay vì String. Không force unwrap nếu dữ liệu có thể thiếu.
+Optional (kiểu có thể chứa giá trị hoặc nil) biểu diễn có hoặc không có giá trị. Nếu ID không có trong Dictionary, kết quả là String? thay vì String. Không force unwrap (ép mở Optional, có thể crash nếu nil) nếu dữ liệu có thể thiếu.
 
 ```swift
 func title(for id: String, names: [String: String]) -> String {
@@ -87,11 +92,35 @@ do {
 }
 ```
 
-throws cho biết caller cần xử lý khả năng lỗi. Optional hợp lý khi không có giá trị là tình huống bình thường; Error phù hợp khi caller cần biết thao tác thất bại vì lý do gì. try? chuyển lỗi thành nil, chỉ dùng nếu không cần phân biệt nguyên nhân.
+throws cho biết bên gọi cần xử lý khả năng lỗi. Optional hợp lý khi không có giá trị là tình huống bình thường; Error phù hợp khi bên gọi cần biết thao tác thất bại vì lý do gì. try? chuyển lỗi thành nil, chỉ dùng nếu không cần phân biệt nguyên nhân.
 
 **Tự kiểm tra:** Nếu không có FaceID, app nên dừng điều hướng hay lấy default ID? Chọn cách biểu diễn và nêu lý do.
 
 [Swift Programming Language](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/)
+
+## Đọc Swift theo dữ liệu và luồng thực thi
+
+Trước khi viết một hàm, hãy xác định input (dữ liệu đầu vào), output (giá trị trả về) và trường hợp không hợp lệ. Ví dụ màn hình tìm Watch Faces nhận query từ TextField: chuỗi rỗng thì hiển thị danh sách gốc; chuỗi hợp lệ thì tìm kiếm; request lỗi thì hiển thị retry. Compiler kiểm tra kiểu dữ liệu, nhưng việc chuỗi rỗng có hợp lệ hay không thuộc business rule (quy tắc nghiệp vụ). Không dùng force unwrap để bỏ qua quy tắc đó.
+
+`let` dành cho binding không được gán lại, `var` cho binding có thể thay đổi. Hãy mặc định chọn let rồi đổi thành var khi có lý do. Optional biểu diễn khả năng không có giá trị, không phải một chuỗi rỗng hay số 0. Khi dữ liệu bắt buộc bị thiếu, trả error; khi dữ liệu tùy chọn bị thiếu, xử lý fallback (phương án dự phòng) có ý nghĩa.
+
+## Kiểm tra kiến thức
+
+### 1. Struct có dùng let được không, hay chỉ dùng var?
+
+Hoàn toàn dùng được let ở hai cấp: khai báo thuộc tính bên trong struct và biến chứa struct. Thuộc tính let được thiết lập lúc khởi tạo rồi không thể gán lại. Nếu `let face = Face(...)` thì cả thuộc tính var của face cũng không được sửa, bởi thay đổi thuộc tính là thay đổi giá trị của struct. Nếu `var face = Face(...)`, bạn sửa được thuộc tính var nhưng không sửa thuộc tính let. Dùng let cho ID ổn định của mặt đồng hồ, var cho tiêu đề hay trạng thái favorite.
+
+### 2. guard và if khác nhau thế nào?
+
+Cả hai kiểm tra điều kiện. if phù hợp khi có hai nhánh xử lý hoặc phạm vi kiểm tra ngắn. guard dùng cho điều kiện bắt buộc để tiếp tục: nhánh else phải thoát scope bằng return, throw, break hoặc tương đương; giá trị được unwrap còn dùng được ở phần sau. Ví dụ khi mở chi tiết, guard let face = selectedFace else { return } giúp phần render sau đó chỉ xử lý face hợp lệ. Không phải guard luôn nhanh hơn if; lựa chọn dựa trên ý nghĩa của control flow (luồng điều khiển).
+
+### 3. Khi nào dùng Array, Set và Dictionary?
+
+Array giữ thứ tự và cho phép trùng, hợp với danh sách mặt đồng hồ. Set chứa các phần tử Hashable duy nhất, hợp với tập favorite ID để kiểm tra membership. Dictionary ánh xạ key duy nhất tới value, hợp với cache (bộ nhớ đệm) theo ID. Không chọn Set để thay Array nếu thứ tự hiển thị là yêu cầu; cũng không dùng hashValue làm ID bền vững.
+
+### 4. Optional nil có giống giá trị mặc định không?
+
+Không. nil là không có giá trị; 0 là số 0, chuỗi rỗng là một String có giá trị. Nếu server trả count thiếu và app dùng count ?? 0 thì UI đã quyết định coi thiếu là 0. Chỉ làm vậy nếu quy ước cho phép; nếu count bắt buộc, báo decode/validation error để không hiển thị dữ liệu sai.
 
 ## Bài thực hành
 

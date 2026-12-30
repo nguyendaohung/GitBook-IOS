@@ -1,14 +1,14 @@
 # Dependency Injection và Clean Architecture
 
-Khi ViewModel tự khởi tạo URLSession client, unit test bị gắn với mạng thật. DI cung cấp dependency từ bên ngoài; DIP yêu cầu lớp nghiệp vụ phụ thuộc abstraction thay vì implementation tầng thấp. Composition root kết nối các concrete instance đúng lifetime.
+Dependency Injection (DI – cung cấp thành phần phụ thuộc từ bên ngoài) giúp một đối tượng không cần tự tạo tất cả những thứ nó sử dụng. Ví dụ, ViewModel (thành phần xử lý state và intent cho View) nhận Repository (ranh giới truy xuất dữ liệu) khi được khởi tạo thay vì tự tạo APIClient. Nhờ đó có thể sử dụng dữ liệu thật khi chạy app và dữ liệu giả khi kiểm thử. Chúng ta sẽ kết hợp DI với Clean Architecture (tổ chức lớp với quy tắc phụ thuộc hướng vào nghiệp vụ).
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Composition root tạo concrete API client, repository và use case, inject vào ViewModel; ViewModel chỉ thấy contract cần dùng. Khi test, thay repository bằng fake. Hướng phụ thuộc mã nguồn khác với luồng gọi lúc chạy: UI gọi domain, implementation Data conform protocol Domain.
+Composition root (nơi tạo và lắp ghép dependency) tạo concrete API (giao diện giao tiếp giữa các thành phần/hệ thống) client, repository và use case, inject vào ViewModel; ViewModel chỉ thấy quy ước cần dùng. Khi test, thay repository bằng fake. Hướng phụ thuộc mã nguồn khác với luồng gọi lúc chạy: UI gọi domain, phần triển khai Data conform protocol Domain.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-DI là cung cấp dependency từ bên ngoài thay vì để object tự tạo dependency. DIP là nguyên lý phụ thuộc abstraction; DI là một kỹ thuật để thực hiện DIP, không đồng nghĩa với framework DI.
+DI là cung cấp dependency từ bên ngoài thay vì để object tự tạo dependency. DIP (nguyên tắc đảo ngược phụ thuộc) là nguyên lý phụ thuộc abstraction (trừu tượng hóa); DI là một kỹ thuật để thực hiện DIP, không đồng nghĩa với framework DI.
 
 ```swift
 protocol VoucherRepository {
@@ -36,15 +36,15 @@ struct StubVoucherRepository: VoucherRepository {
 
 ### Cách áp dụng
 
-* Constructor injection: dependency bắt buộc, immutable; ưu tiên cho ViewModel/UseCase.
+* Constructor injection: dependency bắt buộc, immutable; ưu tiên cho ViewModel/UseCase (đơn vị nghiệp vụ hoặc ca sử dụng).
 * Property injection: phù hợp dependency tùy chọn, dễ quên khởi tạo.
 * Method injection: dependency chỉ cần cho một hành động.
-* Composition root (App/Coordinator) tạo service, repository, use case, view model; tránh Service Locator/global singleton ẩn dependency.
+* Composition root (App/Coordinator) tạo service, repository, use case, view model; tránh Service Locator/global singleton (mẫu quản lý một instance dùng chung) ẩn dependency.
 * Scope: app-wide cho service có state chung; screen/session cho state theo màn hình/user. Không giữ ViewController trong singleton.
 
 ### Clean Architecture
 
-Domain chứa entity, use case, repository protocol; Data implement repository, mapping DTO, remote/local data source. Presentation gọi use case và biến kết quả thành UI state. Dependency source code hướng vào Domain; runtime có thể gọi Data qua protocol. Coordinator quản lý navigation, không chứa nghiệp vụ.
+Domain chứa entity, use case, repository protocol; Data implement repository, mapping DTO (đối tượng truyền dữ liệu), remote/local data source. Presentation gọi use case và biến kết quả thành UI state. Dependency source code hướng vào Domain; runtime (thời điểm chương trình thực thi) có thể gọi Data qua protocol. Coordinator quản lý navigation, không chứa nghiệp vụ.
 
 **Liên hệ:** Map4D MVVM + Clean Architecture; dùng fake repository để kiểm thử tìm địa chỉ không cần Map4D SDK/backend.
 
@@ -58,7 +58,7 @@ Data -> Domain (Repository implementation)
 App/Composition root -> tất cả các module để lắp ghép
 ```
 
-Ví dụ luồng danh sách sản phẩm: DTO từ server có snake_case; repository chuyển DTO sang Product domain; use case lọc sản phẩm còn hàng; ViewModel chuyển kết quả thành loading/content/error. ViewModel không cần biết URLSession hay Core Data. Nếu đổi API client, chỉ Data thay đổi.
+Ví dụ luồng danh sách sản phẩm: DTO từ server có snake_case; repository chuyển DTO sang Product domain; use case lọc sản phẩm còn hàng; ViewModel chuyển kết quả thành loading/content/error. ViewModel không cần biết URLSession (API Apple để thực hiện network transfer) hay Core Data. Nếu đổi API client, chỉ Data thay đổi.
 
 ```swift
 struct Item: Sendable {
@@ -100,7 +100,7 @@ Clean Architecture không phải đối thủ MVVM; MVVM là cách tổ chức P
 
 ### Dependency lifetime và Coordinator
 
-App scope (API client, database stack), session scope (token cache, authenticated services), screen scope (ViewModel, task). Logout phải hủy task, clear session/cache phù hợp; tránh global singleton giữ user cũ. Coordinator nhận route và tạo màn hình; child coordinator cần remove khi flow kết thúc để tránh leak.
+App scope (API client, database stack), session scope (token cache, authenticated services), screen scope (ViewModel, task). Logout phải hủy task, clear session/cache phù hợp; tránh global singleton giữ người dùng cũ. Coordinator nhận route và tạo màn hình; child coordinator cần remove khi flow kết thúc để tránh leak.
 
 ```swift
 protocol Routing: AnyObject {
@@ -118,16 +118,25 @@ final class ListPresenter {
 
 Weak router tránh vòng giữ giữa coordinator → screen/presenter → coordinator; bảo đảm owner thật vẫn giữ router.
 
+## Lắp ghép một feature ở composition root
+
+Ở composition root (nơi tạo và nối dependency), app tạo APIClient, SecureSessionStore, repository rồi inject vào UseCase/ViewModel. ViewModel không tự quyết định server URL hay Keychain phần triển khai; nó chỉ làm việc với quy ước cần thiết. Scope cũng quan trọng: dependency dùng toàn app, mỗi session hay mỗi màn hình có vòng đời khác; logout cần hủy session dependencies và purge private data.
 
 ## Kiểm tra kiến thức
 
-**Tại sao không tạo API service trực tiếp trong ViewModel?**
+### 1. Tại sao không tạo API service trực tiếp trong ViewModel?
 
-Tăng coupling, khó test lỗi mạng/offline và thay implementation.
+Nếu ViewModel khởi tạo concrete service, test phải gọi network hoặc mock sâu qua global state; khó đổi cache/offline. Inject protocol hoặc concrete dependency có quy ước rõ giúp test loading/error với fake. Việc cấu hình môi trường/auth nên ở composition root. Không bắt buộc DI framework; initializer thường đủ.
 
-**Có cần UseCase cho từng CRUD?**
+### 2. Có cần UseCase cho từng CRUD?
 
-Không nhất thiết. Cân nhắc độ phức tạp và khả năng tái sử dụng; tránh layer chỉ forward call.
+Không mặc định. UseCase thích hợp khi có business policy như xác nhận entitlement trước download, merge offline hoặc validate action. Nếu chỉ truyền một hàm fetch không thêm logic và feature nhỏ, ViewModel gọi repository trực tiếp có thể dễ đọc hơn. Tách layer khi có trách nhiệm thật.
+
+### 3. Session-scoped dependency logout xử lý gì?
+
+Khi đổi A sang B, session container A không được reuse cache/token của A cho B. Hủy requests/tasks, tăng session generation, dọn credential và dữ liệu private theo policy, tạo dependencies B mới. Late response từ session A phải bị reject trước commit hoặc UI update.
+
+### Câu hỏi ôn tập bổ sung
 
 **DI framework bắt buộc không?**
 
@@ -135,19 +144,15 @@ Không. Constructor injection dễ trace và test; container hữu ích graph l�
 
 **Repository có phải chỉ bọc API?**
 
-Không, điều phối local/remote/cache, mapping và consistency; có thể bỏ abstraction thừa nếu app nhỏ.
+Không nhất thiết. Repository định nghĩa cách feature đọc/ghi dữ liệu; phần triển khai phối hợp API, database/cache, mapping DTO và conflict/error. Ví dụ favorite offline lưu local rồi sync server. Feature nhỏ có thể trực tiếp API client nếu không cần boundary, tránh lớp chỉ forward không thêm giá trị.
 
 **DI vs Service Locator?**
 
-DI dependency explicit trong constructor/property; Service Locator tự resolve hidden dependencies, khó test/trace.
-
-**Session-scoped dependency logout xử lý gì?**
-
-Cancel work, invalidate credential/cache theo user, tạo session scope mới, tránh old response ghi vào new session.
+Dependency Injection biểu diễn dependency rõ trong initializer/property; caller/composition root chọn phần triển khai. Service Locator gọi container global/locator để resolve bên trong, làm dependency ẩn và scope khó test. Với ViewModel nhận repository trực tiếp, test thay fake không cần reset global container.
 
 **Mock vs fake repository?**
 
-Mock verify interactions; fake có implementation đơn giản, stub trả kết quả cố định. Test behavior.
+Mock verify interactions; fake có phần triển khai đơn giản, stub trả kết quả cố định. Test behavior.
 
 ## Bài thực hành
 

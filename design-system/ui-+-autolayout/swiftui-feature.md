@@ -1,10 +1,10 @@
 # SwiftUI: MVVM, REST API và Navigation
 
-Bây giờ ghép kiến thức state và lifecycle thành một feature danh sách thật: View nhận state, ViewModel điều phối loading và repository trả dữ liệu. Navigation biểu diễn bằng route ổn định, không truyền object UI xuyên module.
+Sau khi học State, Binding và vòng đời View, chúng ta có thể kết hợp chúng để xây dựng màn hình danh sách lấy dữ liệu từ API (giao diện giao tiếp giữa các thành phần/hệ thống). View hiển thị dữ liệu, ViewModel (thành phần xử lý state và intent cho View) điều phối trạng thái và Repository (ranh giới truy xuất dữ liệu) cung cấp dữ liệu. Khi người dùng chọn một mặt đồng hồ, NavigationStack đưa họ đến màn hình chi tiết.
 
 ## MVVM + REST API thực tế: danh sách sản phẩm
 
-Ví dụ dùng API từ iOS 15+, cần target/toolchain phù hợp; endpoint minh họa; truyền URL backend thật khi tích hợp. Repository độc lập UI, ViewModel chịu trách nhiệm state, View chỉ render.
+Ví dụ dùng API từ iOS 15+, cần target/toolchain phù hợp; endpoint (địa chỉ hoặc thao tác API) minh họa; truyền URL backend (máy chủ cung cấp dữ liệu và nghiệp vụ) thật khi tích hợp. Repository độc lập UI, ViewModel chịu trách nhiệm state, View chỉ render.
 
 ```swift
 import Foundation
@@ -101,11 +101,11 @@ struct ProductsView: View {
 }
 ```
 
-Generation chống stale response khi refresh và retry overlap. Cancellation không đảm bảo server dừng xử lý, chỉ không dùng kết quả cũ. Production có thể giữ content khi refresh, thêm pagination và offline cache. Unit test inject fake repository trả success/failure, không cần render UI.
+Generation chống phản hồi cũ không còn phù hợp khi refresh và retry overlap. Cancellation (yêu cầu hủy tác vụ) không đảm bảo server dừng xử lý, chỉ không dùng kết quả cũ. Production có thể giữ content khi refresh, thêm pagination (phân trang dữ liệu) và offline cache (bộ nhớ đệm). Unit test (kiểm thử đơn vị logic) inject fake repository trả success/failure, không cần render UI.
 
 ## Navigation
 
-UIKit pushViewController/popViewController, present/dismiss; Coordinator giữ navigation. SwiftUI NavigationStack (iOS 16+) quản lý stack dựa trên value/path.
+UIKit (framework giao diện truyền thống của iOS) pushViewController/popViewController, present/dismiss; Coordinator (đối tượng điều phối điều hướng) giữ navigation. SwiftUI (framework mô tả giao diện theo state) NavigationStack (iOS 16+) quản lý stack dựa trên value/path.
 
 ```swift
 import SwiftUI
@@ -128,6 +128,24 @@ struct CatalogView: View {
 ```
 
 path.append(id) push bằng code; path.removeAll() pop root. Với app lớn dùng enum Route: Hashable, Coordinator/router quản lý deep link và auth guard. sheet(item:) cho optional identifiable item, tránh hai boolean bất đồng bộ. NavigationView cho OS cũ; kiểm tra availability.
+
+## Một lần request đi qua các lớp thế nào
+
+View gửi intent refresh cho ViewModel, ViewModel chuyển state loading, gọi repository, nhận DTO đã map hoặc lỗi, cập nhật UI trên main actor. Route giữ stable ID của đối tượng để destination tự đọc dữ liệu; không đưa toàn bộ mutable model hoặc ViewController vào path nếu không cần. Mọi thao tác async cần cân nhắc nếu người dùng đổi query, pop hoặc logout trước response.
+
+## Kiểm tra kiến thức
+
+### 1. ViewModel có nên gọi API trong body không?
+
+Không. body có thể đánh giá nhiều lần, nên việc gọi API ở đó tạo request lặp, khó test. Dùng .task(id:) hoặc action explicit, ViewModel/repository kiểm tra state và cancellation. View chỉ render loading, content, empty, error cho mỗi state.
+
+### 2. NavigationStack truyền dữ liệu thế nào?
+
+Dùng kiểu Route Hashable chứa ID cần thiết và navigationDestination map route thành view. Ví dụ case detail(id: String). Khi deep link đến, validate ID, chờ session/navigation sẵn sàng và kiểm tra quyền backend trước khi hiển thị. Tránh lưu View hay managed object trong path để giảm coupling và lỗi vòng đời.
+
+### 3. Response cũ về sau response mới thì làm sao?
+
+Hủy request trước khi bắt đầu request mới và dùng request generation hoặc query ID. Khi response về, chỉ apply nếu generation còn hiện hành. Cancellation có thể không dừng server hoặc publisher ngay; điều kiện apply kết quả là hàng rào cuối bảo vệ state.
 
 ## Bài thực hành
 

@@ -4,7 +4,7 @@ Widget không phải một màn hình trong main app chạy nhỏ lại trên Ho
 
 ## Main app, shared data và Widget extension
 
-Tạo Widget Extension target bằng Xcode. Trong Signing & Capabilities, thêm cùng App Group (ví dụ group.com.example.watchfaces) vào main app và widget extension; App Group identifier thật thuộc team của bạn và phải khớp ở cả hai targets. Kiểm tra provisioning/entitlement, target membership của file dùng chung. Main app và extension có sandbox riêng, nên UserDefaults.standard ở hai bên không phải một kho chung.
+Tạo Widget Extension target (đơn vị sản phẩm build) bằng Xcode. Trong Signing (ký mã hoặc dữ liệu) & Capabilities, thêm cùng App Group (ví dụ group.com.example.watchfaces) vào main app và widget extension; App Group identifier thật thuộc team của bạn và phải khớp ở cả hai targets. Kiểm tra provisioning/entitlement (quyền sử dụng sản phẩm hoặc capability theo ngữ cảnh), target membership của file dùng chung. Main app và extension có sandbox (phạm vi dữ liệu/quyền riêng của app) riêng, nên UserDefaults (kho thiết lập nhỏ dạng key-value).standard ở hai bên không phải một kho chung.
 
 ```text
 Main app --> lưu snapshot vào App Group --> yêu cầu reload WidgetCenter
@@ -16,7 +16,7 @@ Main app --> lưu snapshot vào App Group --> yêu cầu reload WidgetCenter
                          Widget SwiftUI View
 ```
 
-Ví dụ sau lưu một snapshot nhỏ, không chứa credential hoặc dữ liệu riêng tư vượt quá nhu cầu. Hai targets dùng chung model/store. Main app là writer duy nhất của file này; write atomic tránh đọc file dở dang nhưng không giải quyết xung đột nếu có nhiều writer. Với nhiều tiến trình ghi, cần transaction/coordination và conflict policy riêng. Khi chưa có snapshot, widget hiển thị trạng thái chưa có dữ liệu thay vì khẳng định danh sách rỗng.
+Ví dụ sau lưu một snapshot nhỏ, không chứa credential (thông tin chứng thực) hoặc dữ liệu riêng tư vượt quá nhu cầu. Hai targets dùng chung model/store. Main app là writer duy nhất của file này; write atomic tránh đọc file dở dang nhưng không giải quyết xung đột nếu có nhiều writer. Với nhiều tiến trình ghi, cần transaction/coordination và conflict policy (quy tắc xử lý xung đột) riêng. Khi chưa có snapshot, widget hiển thị trạng thái chưa có dữ liệu thay vì khẳng định danh sách rỗng.
 
 ```swift
 import Foundation
@@ -65,7 +65,7 @@ func updateFavoritesWidget(count: Int) throws {
 
 ## Vòng đời TimelineProvider
 
-TimelineProvider đưa nội dung cho hệ thống dưới dạng entry theo thời gian. Các callback không phải UIViewController lifecycle và không có thứ tự cố định kiểu viewDidLoad rồi viewWillAppear.
+TimelineProvider (thành phần tạo dữ liệu và timeline widget) đưa nội dung cho hệ thống dưới dạng entry theo thời gian. Các callback (hàm được gọi lại khi có sự kiện hoặc kết quả) không phải UIViewController lifecycle (vòng đời) và không có thứ tự cố định kiểu viewDidLoad rồi viewWillAppear.
 
 | Callback | Khi nào hệ thống có thể gọi | Phần việc |
 | --- | --- | --- |
@@ -73,9 +73,9 @@ TimelineProvider đưa nội dung cho hệ thống dưới dạng entry theo th�
 | getSnapshot(in:completion:) | Cần một ảnh chụp trạng thái, ví dụ ở widget gallery | Trả một entry nhanh; context.isPreview cho preview |
 | getTimeline(in:completion:) | Cần timeline mới để hiển thị và lên lịch lần sau | Đọc snapshot hoặc fetch có giới hạn, trả timeline và policy |
 
-Mỗi TimelineEntry có date cho biết thời điểm nội dung trở nên phù hợp. Policy .atEnd đề nghị lấy timeline sau entry cuối, .after(date) đề nghị không sớm hơn thời điểm đó, .never không đặt lịch refresh từ timeline (app có thể yêu cầu reload, hệ thống vẫn có thể chạy lại vì điều kiện khác). Không dùng timeline làm timer cập nhật từng giây. System quyết định theo ngân sách refresh, khả năng hiển thị, tài nguyên và các sự kiện khác.
+Mỗi TimelineEntry (mục dữ liệu widget có thời điểm hiển thị) có date cho biết thời điểm nội dung trở nên phù hợp. Policy .atEnd đề nghị lấy timeline sau entry cuối, .after(date) đề nghị không sớm hơn thời điểm đó, .never không đặt lịch refresh từ timeline (app có thể yêu cầu reload, hệ thống vẫn có thể chạy lại vì điều kiện khác). Không dùng timeline làm timer cập nhật từng giây. System quyết định theo ngân sách refresh, khả năng hiển thị, tài nguyên và các sự kiện khác.
 
-Mẫu này cần iOS 14+ cho WidgetKit, dùng .after khoảng 30 phút như một **yêu cầu** chứ không phải cam kết. Thêm file dưới vào Widget Extension có target membership cho WidgetSnapshotStore. Nếu Xcode đã tạo WidgetBundle với @main, đăng ký FavoritesWidget trong bundle đó thay vì tạo @main thứ hai.
+Mẫu này cần iOS 14+ cho WidgetKit (framework quản lý widget), dùng .after khoảng 30 phút như một **yêu cầu** chứ không phải cam kết. Thêm file dưới vào Widget Extension có target membership cho WidgetSnapshotStore. Nếu Xcode đã tạo WidgetBundle với @main, đăng ký FavoritesWidget trong bundle đó thay vì tạo @main thứ hai.
 
 ```swift
 import SwiftUI
@@ -147,9 +147,9 @@ struct FavoritesWidget: Widget {
 
 ## Khi main app bị kill thì widget cập nhật thế nào?
 
-Hệ thống có thể khởi động extension để tạo timeline khi main app không chạy. Widget đọc snapshot lưu từ trước hoặc lấy dữ liệu theo khả năng của extension; không dựa vào biến in-memory, timer hay Task trong main app để giữ widget sống. Nếu app đã bị người dùng force-quit, không dựa vào background execution của app để ghi dữ liệu mới. Timeline có thể vẫn hiển thị entry đã được cung cấp. Khi người dùng mở app và main app ghi snapshot mới, reloadTimelines yêu cầu lên lịch lại; không bảo đảm callback tức thời, cũng không bảo đảm mỗi lần gọi đều sinh một render riêng.
+Hệ thống có thể khởi động extension để tạo timeline khi main app không chạy. Widget đọc snapshot lưu từ trước hoặc lấy dữ liệu theo khả năng của extension; không dựa vào biến in-memory, timer hay Task trong main app để giữ widget sống. Nếu app đã bị người dùng force-quit, không dựa vào background (đang ở hậu cảnh) execution của app để ghi dữ liệu mới. Timeline có thể vẫn hiển thị entry đã được cung cấp. Khi người dùng mở app và main app ghi snapshot mới, reloadTimelines yêu cầu lên lịch lại; không bảo đảm callback tức thời, cũng không bảo đảm mỗi lần gọi đều sinh một render riêng.
 
-Nếu cần cập nhật dữ liệu từ server, thiết kế endpoint nhanh, cache, lỗi offline, thời gian hết hạn và policy phù hợp; không cho extension vòng lặp polling không giới hạn. Không hiển thị dữ liệu nhạy cảm trên Lock Screen khi không cần, dùng redaction/privacySensitive theo ngữ cảnh và kiểm thử lúc thiết bị bị khóa. Live Activities phù hợp tiến trình đang diễn ra có vòng đời riêng, không đồng nhất với timeline widget.
+Nếu cần cập nhật dữ liệu từ server, thiết kế endpoint (địa chỉ hoặc thao tác API) nhanh, cache (bộ nhớ đệm), lỗi offline, thời gian hết hạn và policy phù hợp; không cho extension vòng lặp polling không giới hạn. Không hiển thị dữ liệu nhạy cảm trên Lock Screen khi không cần, dùng redaction/privacySensitive theo ngữ cảnh và kiểm thử lúc thiết bị bị khóa. Live Activities phù hợp tiến trình đang diễn ra có vòng đời riêng, không đồng nhất với timeline widget.
 
 ## App Intents và tương tác trực tiếp
 
@@ -176,6 +176,28 @@ struct MarkWidgetViewedIntent: AppIntent {
 ```
 
 Để hoàn chỉnh thao tác, thêm thuộc tính viewed vào entry, đọc đúng key từ shared defaults trong provider, hiển thị “Viewed” nếu giá trị true, còn lại dùng Button(intent: MarkWidgetViewedIntent()) bên trong widget view có kiểm tra iOS 17. Ví dụ Intent không thay đổi danh sách favorites thực tế và không ghi vào file snapshot của main app, tránh hai writer cùng sửa một file. AppIntentConfiguration dùng cho widget có cấu hình người dùng (chẳng hạn chọn album), là một mục đích khác với intent chạy khi bấm nút.
+
+## Theo dõi một lần cập nhật từ app đến Home Screen
+
+User thêm một Watch Face yêu thích. Main app cập nhật store, ghi snapshot nhỏ thành công vào App Group, gọi WidgetCenter reload đúng kind. WidgetKit có quyền lên lịch lại; khi provider chạy, đọc snapshot và tạo TimelineEntry. System render Widget View khi phù hợp. Nếu app bị kill, snapshot vẫn tồn tại, OS có thể chạy extension theo policy; app không được giả định timer hoặc background Task tiếp tục. App Intent cho tương tác trên widget cần làm việc với dependency sẵn có ở extension, lưu state trước hoàn thành.
+
+## Kiểm tra kiến thức
+
+### 1. placeholder, getSnapshot, getTimeline được gọi khi nào?
+
+placeholder cung cấp hình dạng nội dung mẫu nhanh, không fetch API; getSnapshot cung cấp entry tại một thời điểm, ví dụ gallery preview, xét context.isPreview. getTimeline tạo một hoặc nhiều entry kèm reload policy để hệ thống lên lịch. Hệ thống quyết định khi gọi; không có thứ tự cố định như init/viewDidLoad. Completion phải trả kết quả kể cả khi dùng fallback.
+
+### 2. App bị kill thì widget còn cập nhật không?
+
+Widget extension được hệ thống chạy độc lập với main app khi có điều kiện. Nó có thể đọc app group snapshot đã lưu và dùng timeline entries sẵn có. Nếu main app force-quit, không dựa vào background work của nó để tạo dữ liệu mới. Widget không tự giữ process chạy liên tục; hệ thống quyết định refresh theo budget. ReloadTimelines là yêu cầu, không bảo đảm chạy ngay.
+
+### 3. .atEnd, .after và .never khác nhau thế nào?
+
+atEnd yêu cầu timeline mới sau entry cuối; after(date) đề nghị không sớm hơn date; never không đặt lịch lấy timeline mới từ policy (hệ thống vẫn có thể refresh vì điều kiện khác, app có thể yêu cầu reload). Chọn theo tốc độ thay đổi dữ liệu; không dùng 1 giây để tạo realtime timer.
+
+### 4. App Intent làm gì trong widget?
+
+Từ iOS 17, Button/Toggle có thể invoke AppIntent.perform để thực hiện action mà không bắt buộc mở app. Ví dụ đánh dấu đã xem preview, ghi state vào shared storage rồi trả kết quả/reload. Không dựa vào ViewModel in-memory của main app. AppIntentConfiguration biểu diễn user-configurable widget, khác intent xử lý nút.
 
 ## Bài thực hành
 

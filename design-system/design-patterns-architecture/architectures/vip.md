@@ -1,14 +1,14 @@
 # VIP (Clean Swift): ViewController, Interactor và Presenter
 
-Một screen có thể gửi Request vào Interactor, nhận Response qua Presenter rồi render ViewModel. Luồng một chiều giúp mô tả rõ boundary nghiệp vụ và format UI. Router chịu điều hướng và truyền dữ liệu phù hợp giữa scenes.
+VIP (ViewController, Interactor, Presenter) thường được biết đến trong Clean Swift. Một hành động của người dùng đi từ ViewController tới Interactor để thực hiện nghiệp vụ, qua Presenter để chuẩn bị dữ liệu hiển thị rồi trở lại ViewController. Hãy hiểu nhiệm vụ từng phần thông qua một ví dụ.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Ví dụ LoadFavorites: ViewController gửi Request chứa user intent, Interactor đọc Repository và tạo Response, Presenter format title/count thành ViewModel rồi ViewController display. Navigation là responsibility của Router; Interactor không dùng UIView.
+Ví dụ LoadFavorites: ViewController gửi Request chứa người dùng intent, Interactor đọc Repository (ranh giới truy xuất dữ liệu) và tạo Response, Presenter format title/count thành ViewModel (thành phần xử lý state và intent cho View) rồi ViewController display. Navigation là trách nhiệm của Router; Interactor không dùng UIView.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-VIP = ViewController, Interactor, Presenter. Flow unidirectional: ViewController gửi Request → Interactor xử lý business → Presenter format Response thành ViewModel → ViewController display. Router điều hướng/data passing; Worker hỗ trợ service/API/DB. Clean Swift áp dụng boundary theo scene, không phải tất cả Clean Architecture đều VIP.
+VIP = ViewController, Interactor, Presenter. Flow unidirectional: ViewController gửi Request → Interactor xử lý business → Presenter format Response thành ViewModel → ViewController display. Router điều hướng/data passing; Worker hỗ trợ service/API/DB. Clean Swift áp dụng boundary theo scene (phiên giao diện ứng dụng), không phải tất cả Clean Architecture (tổ chức lớp với quy tắc phụ thuộc hướng vào nghiệp vụ) đều VIP.
 
 ```text
 ViewController -> Interactor -> Presenter -> ViewController
@@ -49,30 +49,35 @@ final class ProfileInteractor {
 }
 ```
 
-Ví dụ cần Foundation; VC conform ProfileDisplay, inject interactor/presenter, gọi load Request. Presenter weak view tránh cycle. Với async API, Interactor gọi Worker/UseCase, Presenter format loading/error/content, UI update main actor. Router quản lý navigation. Không đưa logic UI vào Interactor.
+Ví dụ cần Foundation (framework cung cấp dịch vụ hệ thống cơ bản); VC conform ProfileDisplay, inject interactor/presenter, gọi load Request. Presenter weak view tránh cycle. Với async API (giao diện giao tiếp giữa các thành phần/hệ thống), Interactor gọi Worker/UseCase (đơn vị nghiệp vụ hoặc ca sử dụng), Presenter format loading/error/content, UI update main actor. Router quản lý navigation. Không đưa logic UI vào Interactor.
 
 ### Ưu/nhược điểm
 
-Ưu: separation rõ, test Interactor/Presenter, flow predictable; phù hợp module lớn. Nhược: nhiều file/protocol/model Request/Response/ViewModel, boilerplate cho màn hình nhỏ. MVVM thường nhẹ hơn, ViewModel trực tiếp expose state. VIP Presenter không phải MVP Presenter hoàn toàn; Interactor giữ business.
+Ưu: separation rõ, test Interactor/Presenter, flow predictable; phù hợp module lớn. Nhược: nhiều file/protocol/model Request/Response/ViewModel, boilerplate cho màn hình nhỏ. MVVM (Model–View–ViewModel, kiến trúc lớp trình bày) thường nhẹ hơn, ViewModel trực tiếp expose state. VIP Presenter không phải MVP (Model–View–Presenter, kiến trúc lớp trình bày) Presenter hoàn toàn; Interactor giữ business.
 
+## Theo dõi một vòng Request–Response–ViewModel
+
+Trong VIP (Clean Swift), ViewController gửi Request, Interactor thực thi use case trả Response, Presenter chuyển Response thành ViewModel có dữ liệu hiển thị, ViewController render. ViewModel ở đây thường là DTO presentation chứ không nhất thiết là object MVVM giữ state. Router xử lý navigation/data passing theo thiết kế.
 
 ## Kiểm tra kiến thức
+
+### 1. Request, Response, ViewModel khác nhau?
+
+Request biểu diễn input từ UI, Response là output của interactor theo nghiệp vụ, ViewModel là dữ liệu đã format để render. Ví dụ request favorite ID, response chứa title/isPinned, ViewModel chứa localized label/icon. Tách giúp test interactor không phụ thuộc cách trình bày và presenter không gọi API.
+
+### 2. VIP có tránh retain cycle tự động?
+
+Không. Wiring ViewController → Interactor → Presenter → ViewController có thể tạo strong cycle. Presenter thường dùng weak display logic reference; review router/coordinator closures, tasks và subscriptions. Architecture cho ranh giới, không thay ARC hay vòng đời management.
+
+### Câu hỏi ôn tập bổ sung
 
 **VIP vs VIPER?**
 
 VIP tập trung unidirectional scene cycle; VIPER có View/Interactor/Presenter/Entity/Router, Presenter điều phối View và Interactor theo module.
 
-**Request, Response, ViewModel khác nhau?**
-
-Request input của scene, Response kết quả business, ViewModel format display; boundary giúp test và tránh UIKit dependency.
-
 **Worker và Interactor khác gì?**
 
 Worker thao tác API/DB/service; Interactor điều phối use case/business, không format UI.
-
-**VIP có tránh retain cycle tự động?**
-
-Không, Presenter weak view, Router/VC ownership rõ, cancel async task và observer.
 
 ## Bài thực hành
 

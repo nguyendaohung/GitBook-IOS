@@ -1,6 +1,7 @@
 # Mục lục
 
 * [Giới thiệu giáo trình](README.md)
+* [Tra cứu thuật ngữ iOS và Swift](glossary.md)
 * [Phần 1. Nền tảng Swift](fundamentals/README.md)
   * [Swift Standard Library, Foundation và UIKit](fundamentals/uikit-vs-foundation.md)
   * [Swift căn bản: kiểu dữ liệu, hàm và control flow](fundamentals/swift-basics.md)

@@ -1,12 +1,12 @@
 # UIKit và SwiftUI: Interoperability và Performance
 
-Hai framework tương thích và có thể cùng tồn tại trong một app. Quyết định chuyển đổi không dựa trên mới hay cũ, mà theo SDK, OS target, độ phức tạp và số đo thực tế. Dùng cùng workload để xem chi phí render, identity, layout và memory.
+UIKit (framework giao diện truyền thống của iOS) và SwiftUI (framework mô tả giao diện theo state) là hai framework xây dựng giao diện iOS có thể cùng tồn tại trong một dự án. Câu hỏi không chỉ là framework nào mới hay nhanh hơn, mà là cách mỗi framework tạo, cập nhật, bố trí và hiển thị View. Chúng ta sẽ so sánh cùng một chức năng để hiểu ưu, nhược điểm và cách đo.
 
 ## So sánh cách hai framework cập nhật UI
 
-SwiftUI là framework declarative UI của Apple (iOS 13+). Thay vì trực tiếp thay đổi từng UIView, ta mô tả UI tương ứng với state hiện tại. Khi dependency thay đổi, SwiftUI tính lại body cần thiết, đối chiếu identity và cập nhật UI.
+SwiftUI là framework declarative (mô tả giao diện theo trạng thái) UI của Apple (iOS 13+). Thay vì trực tiếp thay đổi từng UIView, ta mô tả UI tương ứng với state hiện tại. Khi dependency thay đổi, SwiftUI tính lại body cần thiết, đối chiếu identity (định danh để nhận biết cùng một thực thể) và cập nhật UI.
 
-UIKit là imperative UI: tạo UIView/UIViewController, cấu hình constraint, quản lý lifecycle, nhận event rồi gọi code thay đổi view (set text, reloadData...). UIKit vẫn là framework native hiện đại; SwiftUI không thay thế mọi API UIKit.
+UIKit là imperative (điều khiển từng thao tác cập nhật) UI: tạo UIView/UIViewController, cấu hình constraint (ràng buộc bố cục), quản lý lifecycle (vòng đời), nhận event rồi gọi code thay đổi view (set text, reloadData...). UIKit vẫn là framework native hiện đại; SwiftUI không thay thế mọi API (giao diện giao tiếp giữa các thành phần/hệ thống) UIKit.
 
 ```text
 UIKit:   Event → Controller → mutate model → update từng view
@@ -28,9 +28,9 @@ SwiftUI: Event → update state → body(state) → framework update UI
 
 ### Khi nào sử dụng?
 
-* App UIKit lớn, UI tùy chỉnh phức tạp, SDK phụ thuộc UIKit hoặc hỗ trợ OS cũ: giữ UIKit, migrate từng màn hình.
-* Feature mới có UI theo state (settings, paywall, form, gallery): SwiftUI giảm boilerplate, dễ composition.
-* Không kết luận framework nào luôn nhanh hơn. Profile launch, scrolling, memory, layout trên device thật. SwiftUI có thể tốn chi phí nếu identity không ổn định hoặc body làm việc nặng; UIKit có thể lag khi main thread xử lý layout/image decode.
+* App UIKit lớn, UI tùy chỉnh phức tạp, SDK (bộ công cụ và thư viện phát triển) phụ thuộc UIKit hoặc hỗ trợ OS cũ: giữ UIKit, migrate từng màn hình.
+* Feature mới có UI theo state (settings, paywall, form, gallery): SwiftUI giảm boilerplate, dễ composition (ghép các thành phần để tạo hành vi).
+* Không kết luận framework nào luôn nhanh hơn. Profile launch, scrolling, memory, layout trên device thật. SwiftUI có thể tốn chi phí nếu identity không ổn định hoặc body làm việc nặng; UIKit có thể lag khi main thread (luồng thực thi) xử lý layout/image decode.
 
 ## Cùng một màn hình Counter bằng hai framework
 
@@ -96,7 +96,7 @@ struct CounterView: View {
 }
 ```
 
-@State là storage do SwiftUI quản lý theo identity của CounterView. Khi count đổi, body được đánh giá lại; không cần giữ UILabel hay gọi render(). View struct có thể được tạo lại nhiều lần mà state vẫn còn nếu identity không đổi.
+@State (nguồn state cục bộ do SwiftUI quản lý) là storage do SwiftUI quản lý theo identity của CounterView. Khi count đổi, body được đánh giá lại; không cần giữ UILabel hay gọi render(). View struct có thể được tạo lại nhiều lần mà state vẫn còn nếu identity không đổi.
 
 ## UIKit ↔ SwiftUI
 
@@ -163,11 +163,11 @@ struct LegacyTextField: UIViewRepresentable {
 }
 ```
 
-makeUIView tạo view, updateUIView đồng bộ khi state đổi; Coordinator chuyển delegate/event về Binding. Không set state vô điều kiện trong updateUIView, dễ vòng lặp. UIViewControllerRepresentable cho SDK có UIViewController. dismantleUIView để cleanup observer/resource.
+makeUIView tạo view, updateUIView đồng bộ khi state đổi; Coordinator (đối tượng điều phối điều hướng) chuyển delegate/event về Binding. Không set state vô điều kiện trong updateUIView, dễ vòng lặp. UIViewControllerRepresentable cho SDK có UIViewController. dismantleUIView để cleanup observer/resource.
 
 ## Performance: UIKit vs SwiftUI
 
-SwiftUI không mặc định nhanh hơn UIKit vì dùng struct. View value chỉ là mô tả UI; cả hai framework vẫn phải quản lý layout, rendering, bộ nhớ và tài nguyên hệ thống. Chọn framework theo workload, khả năng kiểm soát, deployment target và kết quả profiling.
+SwiftUI không mặc định nhanh hơn UIKit vì dùng struct. View value chỉ là mô tả UI; cả hai framework vẫn phải quản lý layout, rendering, bộ nhớ và tài nguyên hệ thống. Chọn framework theo khối lượng công việc, khả năng kiểm soát, deployment target (phiên bản hệ điều hành tối thiểu) và kết quả profiling (đo và phân tích việc dùng tài nguyên).
 
 | Tiêu chí | UIKit | SwiftUI |
 | --- | --- | --- |
@@ -229,9 +229,9 @@ struct PerformanceCounter: View {
 UIKit có thể thay đúng một property mà không cần tính lại mô tả view; đổi text vẫn có thể trigger layout/display. SwiftUI theo dõi dependency, tính lại body cần thiết và reconcile để cập nhật UI. Phân biệt:
 
 * Body evaluation: tạo mô tả UI mới.
-* Reconciliation: xác định thay đổi dựa trên identity/dependencies.
+* Reconciliation (đối chiếu mô tả cũ và mới để cập nhật): xác định thay đổi dựa trên identity/dependencies.
 * Layout: xác định size/position.
-* Rendering/compositing: tạo và hiển thị frame.
+* Rendering/compositing (ghép các lớp nội dung hiển thị): tạo và hiển thị frame.
 
 Body chạy lại không đồng nghĩa toàn bộ UI render lại. Framework có thể coalesce nhiều state changes; không giả định mỗi assignment tương ứng một frame. UIKit cũng hỗ trợ reactive binding, nên không phải mọi UIKit app đều update bằng tay.
 
@@ -250,11 +250,11 @@ View value #2 ---+          |
                     Layout / Rendering resources
 ```
 
-UIKit giữ class instances và có thể cập nhật/tái sử dụng chúng thay vì tạo mới. Chi phí có thể gồm heap allocation, ARC, hierarchy, layer, constraints.
+UIKit giữ class instances và có thể cập nhật/tái sử dụng chúng thay vì tạo mới. Chi phí có thể gồm heap allocation (cấp phát bộ nhớ), ARC, hierarchy, layer, constraints.
 
 SwiftUI View thường là struct nhẹ; View value có thể tạo lại trong khi state và resource vẫn được giữ theo identity. SwiftUI vẫn sử dụng bộ nhớ cho dependency graph, layout, rendering và reference objects (ViewModel, backing storage, platform views). Không thể suy ra RAM/CPU chỉ từ MemoryLayout<View> hoặc struct vs class.
 
-@StateObject ổn định lifetime của owned model theo identity; @State với @Observable giữ reference theo identity nhưng không nên đặt initialization nặng trong View init. COW collection giúp giảm copy khi chỉ đổi field khác; giữ snapshot lớn và mutate liên tục có thể tăng memory/CPU. Xem [Struct vs Class](../fundamentals/struct-vs-class.md).
+@StateObject ổn định vòng đời của owned model theo identity; @State với @Observable giữ reference theo identity nhưng không nên đặt initialization nặng trong View init. COW collection giúp giảm copy khi chỉ đổi field khác; giữ snapshot lớn và mutate liên tục có thể tăng memory/CPU. Xem [Struct vs Class](../fundamentals/struct-vs-class.md).
 
 ### 3. Danh sách lớn: UITableView/UICollectionView vs List/LazyVStack
 
@@ -314,7 +314,7 @@ List(messages) { MessageRow(message: $0) }
 | List | Framework tối ưu cho danh sách | Framework quản lý row/resources | Danh sách chuẩn, selection/swipe |
 | UITableView/UICollectionView | Tạo/reuse cells khi cần | Explicit reuse, prefetch, layout invalidation | Cần kiểm soát chi tiết |
 
-Lazy không đồng nghĩa cell reuse hoặc giải phóng row ngay khi offscreen. Không dựa vào implementation UIKit bên dưới List vì có thể thay đổi theo OS. Với List/ForEach, ID cần ổn định, tính ID phải rẻ; lọc collection trước ForEach thay vì condition làm số row thay đổi bên trong từng element nếu phù hợp. Tránh AnyView không cần thiết khi nó che cấu trúc view; đo thay vì cấm tuyệt đối.
+Lazy không đồng nghĩa cell reuse hoặc giải phóng row ngay khi offscreen. Không dựa vào phần triển khai UIKit bên dưới List vì có thể thay đổi theo OS. Với List/ForEach, ID cần ổn định, tính ID phải rẻ; lọc collection trước ForEach thay vì condition làm số row thay đổi bên trong từng element nếu phù hợp. Tránh AnyView không cần thiết khi nó che cấu trúc view; đo thay vì cấm tuyệt đối.
 
 UIKit tránh reloadData mỗi event khi có thể update item cụ thể (batch updates, diffable data source, reconfigureItems iOS 15+). Diffable snapshot cũng có chi phí, không apply toàn bộ snapshot liên tục khi không cần.
 
@@ -440,7 +440,7 @@ var body: some View {
 }
 ```
 
-Cách tốt hơn: chuẩn bị dữ liệu khi input thay đổi, chỉ publish kết quả. Với dữ liệu lớn, đưa CPU work ra khỏi main actor, không chỉ chuyển code từ View sang ViewModel.
+Cách tốt hơn: chuẩn bị dữ liệu khi input thay đổi, chỉ publish kết quả. Với dữ liệu lớn, đưa công việc tính toán ra khỏi main actor, không chỉ chuyển code từ View sang ViewModel.
 
 ```swift
 import Foundation
@@ -485,7 +485,7 @@ struct FeedView: View {
 }
 ```
 
-Actor riêng cung cấp isolation ngoài MainActor; không bảo đảm một OS thread cụ thể. Generation tránh stale results, cancellation check tránh publish từ task đã cancel; sort đồng bộ vẫn có thể chạy đến hết, cần cooperative checks/batching nếu workload dài. async/Task không mặc định đồng nghĩa background. Không decode, query DB, gọi API hoặc mutate state trong body.
+Actor riêng cung cấp isolation ngoài MainActor; không bảo đảm một OS thread cụ thể. Generation tránh stale results, cancellation check tránh publish từ task đã cancel; sort đồng bộ vẫn có thể chạy đến hết, cần cooperative checks/batching nếu khối lượng công việc dài. async/Task không mặc định đồng nghĩa background. Không decode, query DB, gọi API hoặc mutate state trong body.
 
 ### 9. Real-time performance: Chat / Livestream / Socket.IO
 
@@ -534,9 +534,9 @@ MainScheduler đưa callback về main queue; khi tích hợp Swift strict concu
 * Viewer count: có thể coalesce/sample latest nếu chỉ cần số mới nhất. Không publish vào mọi ViewModel không liên quan.
 * UIKit: insert/reconfigure rows hoặc apply snapshot theo batch; không reloadData mỗi message.
 * SwiftUI: stable ID, scope dependency theo row/feature, List hoặc LazyVStack, tránh .id đổi liên tục; hạn chế giữ nhiều snapshot Array lớn gây COW.
-* Cả hai: tách ingest/parse/dedup khỏi main actor, image caching/downsampling, auto-scroll chỉ khi user đang ở cuối danh sách; backpressure/bounded queue và persistence nếu cần bảo đảm dữ liệu khi event rate vượt tốc độ xử lý.
+* Cả hai: tách ingest/parse/dedup khỏi main actor, image caching/downsampling, auto-scroll chỉ khi người dùng đang ở cuối danh sách; backpressure/bounded queue và persistence nếu cần bảo đảm dữ liệu khi event rate vượt tốc độ xử lý.
 
-WebSocket dùng chung thuộc session/service owner, không reconnect theo mỗi body/onAppear; room-specific subscription có lifetime riêng (xem mục 4).
+WebSocket dùng chung thuộc session/service owner, không reconnect theo mỗi body/onAppear; room-specific subscription có vòng đời riêng (xem mục 4).
 
 ### 10. Khi nào UIKit hoặc SwiftUI có lợi thế?
 
@@ -568,7 +568,7 @@ Thiết kế hai màn hình cùng dataset (ví dụ 10.000 message, cùng loại
 | Dependency causes | Cause & Effect Graph (Instruments 26) | State nào trigger update? |
 | Energy / production metrics | Energy tools, MetricKit | Workload có ảnh hưởng pin? |
 
-SwiftUI Instrument thế hệ mới trong Instruments 26 có các công cụ phân tích long body updates và cause/effect; tính năng phụ thuộc Xcode/toolchain. Có thể thêm Self._printChanges() trong body khi debug để tìm lý do update, nhưng đây là underscored debug API, không dùng làm production contract. Logging nhiều cũng làm sai benchmark.
+SwiftUI Instrument thế hệ mới trong Instruments 26 có các công cụ phân tích long body updates và cause/effect; tính năng phụ thuộc Xcode/toolchain. Có thể thêm Self._printChanges() trong body khi debug để tìm lý do update, nhưng đây là underscored debug API, không dùng làm production quy ước. Logging nhiều cũng làm sai benchmark.
 
 Quy trình: reproduce hitch -> đo baseline -> tìm hotspot -> thay đổi một yếu tố -> đo lại -> kiểm tra correctness/memory/energy. Không chỉ nhìn FPS trung bình; chú ý hitch count/duration, percentile latency, memory peak và steady state. Chưa có benchmark chạy thực tế trong bài này.
 
@@ -605,15 +605,25 @@ Quy trình: reproduce hitch -> đo baseline -> tìm hotspot -> thay đổi một
 
 Ôn ownership, binding, Observation và layout theo [State và Layout](swiftui-state-layout.md); lifecycle, StateObject và task theo [View Lifecycle](swiftui-lifecycle.md); navigation theo [MVVM, REST API và Navigation](swiftui-feature.md). Những câu dưới tập trung vào hiệu năng và interoperability.
 
+## So sánh bằng cùng một trải nghiệm người dùng
+
+Cùng màn hình 1.000 ảnh Watch Faces, nếu UIKit downsample và reuse còn SwiftUI tải ảnh full-size và dependency toàn màn hình, kết quả chênh lệch không chứng minh framework nào nhanh hơn. Chuẩn hóa data, image pipeline, row height, refresh policy, device và build mode. Xem hitch rate, time to content, peak memory và energy. Số lần body evaluated chỉ là tín hiệu tìm nguyên nhân, không phải thước đo cuối.
+
 ## Kiểm tra kiến thức
 
-**SwiftUI có nhanh hơn UIKit vì dùng struct không?**
+### 1. SwiftUI có nhanh hơn UIKit vì dùng struct không?
 
-Không. Struct giảm một số chi phí của UI description nhưng SwiftUI vẫn có state/dependency/layout/rendering resources. UIKit có explicit control về update/reuse. Phải đo cùng workload.
+Không. View struct là mô tả giá trị nhẹ, nhưng state, reference model, caching, layout, rendering và bridge vẫn tiêu thụ tài nguyên. UIKit có control rõ về cell reuse/layout updates; SwiftUI có automatic dependency tracking và diffing. Năng lực mỗi framework phụ thuộc khối lượng công việc và phần triển khai. Cùng feature phải đo cùng thiết bị và dữ liệu.
 
-**Body chạy lại có render toàn bộ screen không?**
+### 2. Body chạy lại có render toàn bộ screen không?
 
-Không. Body evaluation khác reconciliation, layout và rendering. Framework có thể bỏ qua subtree hoặc gộp updates.
+Không. Body evaluation tạo mô tả view mới. SwiftUI reconcile identity/dependency, quyết định layout/display cần thiết; không đồng nghĩa vẽ lại mọi pixel. Tuy vậy body tốn CPU nếu thực hiện sort/decode nặng. Tách subview, thu hẹp dependency và move work khỏi body; kiểm tra thực tế bằng Instruments.
+
+### 3. Làm sao đo SwiftUI và UIKit công bằng?
+
+Tạo hai bản cùng data, số lượng row và hành vi ảnh/cache/prefetch giống nhau. Chạy Release trên thiết bị thật, warm/cold riêng và nhiều lượt; dùng Time Profiler, Allocations, animation hitches/signposts. So sánh startup, scrolling, memory và latency. Không dựa vào FPS simulator hoặc một lần chạy.
+
+### Câu hỏi ôn tập bổ sung
 
 **Tại sao SwiftUI vẫn dùng nhiều RAM?**
 
@@ -629,11 +639,11 @@ Object-level notification có thể invalidate observer không dùng property đ
 
 **Stable ID giúp gì?**
 
-Giữ identity/state, đối chiếu item khi update/reorder, giảm recreation không cần thiết. Không bảo đảm diff O(1).
+Stable ID cho framework nhận ra item cũ và mới là cùng thực thể khi insert/reorder. State local, diff và async image association theo item ổn định thay vì index. ID không đảm bảo mọi update O(1); đo diff/layout với khối lượng công việc thật.
 
 **Làm sao tối ưu chat/livestream?**
 
-Batch events, dedup/order, pagination, stable IDs, scope dependency, cache ảnh, tránh full reload, xử lý CPU work ngoài main actor, đo latency/hitches/memory.
+Batch events, dedup/order, pagination, stable IDs, scope dependency, cache ảnh, tránh full reload, xử lý công việc tính toán ngoài main actor, đo latency/hitches/memory.
 
 **SwiftUI layout luôn nhanh hơn Auto Layout?**
 
@@ -641,11 +651,7 @@ Không. Cả hai có thể nhiều layout passes; profile constraint solving, la
 
 **async hoặc Task có tự chạy background không?**
 
-Không. Executor/actor isolation quyết định; tránh CPU-heavy work trên MainActor.
-
-**Làm sao đo SwiftUI và UIKit công bằng?**
-
-Cùng device/OS/Release/data/UI/cache, nhiều lần chạy; đo CPU, memory, time to content, hitches và energy.
+Không. Actor context/executor và code cụ thể quyết định nơi thực thi. Task tạo từ MainActor có thể kế thừa isolation; sync công việc tính toán trong đó vẫn làm main bận. API async I/O thường suspend, nên phân biệt offload CPU và chờ network.
 
 **SwiftUI là MVC hay MVVM?**
 
@@ -657,11 +663,11 @@ Không mặc định. Chọn theo deployment target, SDK, chi phí test, complex
 
 **SwiftUI list hiện sai state sau reorder?**
 
-Kiểm tra stable ID, ownership state và ForEach identity.
+Kiểm tra ForEach dùng stable ID hay index/UUID mới, state local có owner đúng item không, async result giữ ID nào. Đừng gắn state theo vị trí nếu server reorder. Dùng ID nghiệp vụ và recheck khi response về sau, test insert/delete/reorder.
 
 **Làm sao test ViewModel SwiftUI?**
 
-Inject fake repository, test state transitions/async cancellation, UI test luồng người dùng; không cần phụ thuộc body.
+Tách ViewModel khỏi View body, inject fake Repository/clock, gọi action load/search/toggle và assert các lần chuyển trạng thái, cancellation/error. State UI @MainActor được test theo actor quy ước. UI test bổ sung navigation, interaction và accessibility, không cố assert số lần body được gọi.
 
 **UIKit representable updateUIView có gọi nhiều lần?**
 

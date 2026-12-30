@@ -1,14 +1,14 @@
 # Realm: Object Database, Query và Migration
 
-Realm là object database bên thứ ba, cung cấp live query và write transaction. So với Core Data/SwiftData, cách quản lý schema, instance và thread khác; khi chọn cần cân nhắc dependency và migration.
+Realm (cơ sở dữ liệu đối tượng) là cơ sở dữ liệu đối tượng bên thứ ba cho phép lưu và truy vấn các model của ứng dụng. Nó hỗ trợ các giao dịch ghi và truy vấn có thể phản ánh thay đổi. Tuy nhiên, cách quản lý object và Thread (luồng thực thi) khác SwiftData/Core Data (framework quản lý object graph và persistence); hãy hiểu cách đọc, ghi và truyền dữ liệu trước khi chọn thư viện.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Object là schema model; Realm instance mở store; write transaction thay đổi dữ liệu; Results là truy vấn có thể cập nhật. Thao tác đọc/ghi cần tuân thủ lifecycle và confinement của phiên bản SDK. Khi truyền sang service khác, ưu tiên DTO hoặc primary key và query tại nơi đích.
+Object là schema (cấu trúc và quy tắc dữ liệu) model; Realm instance mở store; write transaction thay đổi dữ liệu; Results là truy vấn có thể cập nhật. Thao tác đọc/ghi cần tuân thủ lifecycle (vòng đời) và confinement của phiên bản SDK (bộ công cụ và thư viện phát triển). Khi truyền sang service khác, ưu tiên DTO (đối tượng truyền dữ liệu) hoặc primary key và query tại nơi đích.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Realm là object database bên thứ ba, hỗ trợ query, relationship và reactive change notification. Khác Core Data, dùng model Object và transaction write của Realm.
+Realm là object database bên thứ ba, hỗ trợ query, relationship (quan hệ giữa các bản ghi) và reactive change notification. Khác Core Data, dùng model Object và transaction write của Realm.
 
 ```swift
 import RealmSwift
@@ -31,9 +31,9 @@ func saveFavorite(id: String, title: String) throws {
 
 ### Những điểm cần lưu ý khi triển khai
 
-* Managed object và Realm instance có thread/actor confinement; truyền primary key, unmanaged value, frozen object hoặc ThreadSafeReference phù hợp version SDK.
+* Managed object (đối tượng thuộc context quản lý) và Realm instance có thread/actor confinement; truyền primary key, unmanaged value, frozen object hoặc ThreadSafeReference phù hợp version SDK.
 * Write transaction có thể block nếu nhiều writer; batch hợp lý. Live Results tự cập nhật, giữ notification token và invalidate khi không cần.
-* Schema version và migrationBlock; test upgrade với store cũ. Encryption key lưu Keychain, không hardcode.
+* Schema version và migrationBlock; test upgrade với store cũ. Encryption key lưu Keychain (dịch vụ lưu credential an toàn của hệ thống), không ghi cố định.
 * Realm local database không đồng nghĩa cloud sync; chọn giải pháp sync riêng và kiểm tra phiên bản SDK.
 
 Realm là kiến thức nền trong GitBook; CV không ghi dự án nào dùng Realm.
@@ -76,30 +76,35 @@ configuration.migrationBlock = { migration, oldVersion in
 Realm.Configuration.defaultConfiguration = configuration
 ```
 
-Chỉ dùng rename nếu schema v1 thật sự có name và v2 có title; test file cũ trước release. ThreadSafeReference resolve một lần tại Realm đích; frozen object đọc snapshot, không mutate; thaw nếu phù hợp. Prefer chuyển primary key/value DTO qua concurrency boundary.
+Chỉ dùng rename nếu schema v1 thật sự có name và v2 có title; test file cũ trước release. ThreadSafeReference resolve một lần tại Realm đích; frozen object đọc snapshot, không mutate; thaw nếu phù hợp. Prefer chuyển primary key/value DTO qua concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) boundary.
 
+## Đọc managed object theo phiên bản và thread
+
+Realm object được quản lý có liên hệ với Realm instance và phiên bản đọc. Nó không giống value DTO tự do truyền qua queue. Write transaction bảo vệ mutation bền vững; live Results có thể phản ánh update. Khi UI cần giữ snapshot của danh sách, dùng frozen object/value mapping phù hợp, nhưng lưu ý vòng đời và retained version.
 
 ## Kiểm tra kiến thức
+
+### 1. Có truyền object Realm qua background thread không?
+
+Không truyền managed live object trực tiếp trái thread/actor quy ước. Dùng primary key rồi fetch Realm trên nơi nhận; hoặc ThreadSafeReference resolve theo hướng dẫn Realm, frozen object có quy tắc riêng. Với Swift concurrency, DTO Sendable (contract kiểu dữ liệu truyền an toàn qua miền concurrency) giúp tách boundary. Không mặc định frozen object là mutable.
+
+### 2. Realm Results là snapshot?
+
+Results là collection query thường live và có thể tự update theo Realm version/thread phù hợp, không phải mảng value độc lập. Nếu cần kết quả cố định thời điểm, freeze hoặc map sang value DTO. Việc giữ frozen version lâu có thể giữ storage/version, quản lý vòng đời và đo memory.
+
+### Câu hỏi ôn tập bổ sung
 
 **Realm vs CoreData?**
 
 Realm API object database trực tiếp; Core Data tích hợp hệ sinh thái Apple, context, object graph. Chọn theo migration, dependency, team và profiling.
 
-**Có truyền object Realm qua background thread không?**
-
-Không truyền managed live object tùy ý; resolve tại thread/actor đích.
-
 **Realm nhanh hơn Core Data?**
 
-Không mặc định. Benchmark workload, query/index, object graph, writes, migration, memory và dependency maintenance.
-
-**Realm Results là snapshot?**
-
-Live Results cập nhật theo Realm, map sang value array khi cần snapshot/cross-actor; giữ notification token đúng lifetime.
+Không mặc định. Benchmark khối lượng công việc, query/index, object graph, writes, migration, memory và dependency maintenance.
 
 **Write transaction có mutate ngoài transaction?**
 
-Managed object cần write transaction, atomic commit; batch và error handling, tránh blocking main.
+Managed object cần write transaction, atomic commit; batch và xử lý lỗi, tránh blocking main.
 
 **Frozen object vs ThreadSafeReference?**
 

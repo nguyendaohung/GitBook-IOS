@@ -1,10 +1,10 @@
 # SwiftData nâng cao: Concurrency, Migration, CloudKit và Testing
 
-App đã release phải giữ dữ liệu khi schema đổi, import lớn không làm lag UI và xử lý sync/offline. Những vấn đề đó thuộc lớp persistence và data ownership, không phải lựa chọn property wrapper.
+Khi ứng dụng đã phát hành, dữ liệu thật của người dùng phải tiếp tục hoạt động qua các bản cập nhật. Ví dụ, thêm một thuộc tính vào Favorite hoặc đồng bộ hàng nghìn bản ghi từ server không được làm mất các lựa chọn cũ hay khiến giao diện đứng lại. Bài này tập trung vào Migration (nâng cấp cấu trúc dữ liệu), Concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian), CloudKit và kiểm thử.
 
 ## Concurrency và ModelActor
 
-ModelContext có isolation; mainContext thuộc MainActor. Không truyền trực tiếp @Model instance qua actor/context rồi mutate background. Truyền Sendable DTO, business ID hoặc PersistentIdentifier hợp lệ, fetch lại record ở context đích.
+ModelContext (vùng làm việc theo dõi CRUD của SwiftData) có isolation; mainContext thuộc MainActor (actor dùng cho state và công việc UI). Không truyền trực tiếp @Model (macro khai báo model lưu trữ SwiftData) instance qua actor/context rồi mutate background (đang ở hậu cảnh). Truyền Sendable (contract kiểu dữ liệu truyền an toàn qua miền concurrency) DTO (đối tượng truyền dữ liệu), định danh nghiệp vụ hoặc PersistentIdentifier hợp lệ, fetch lại record ở context đích.
 
 ```swift
 import Foundation
@@ -41,7 +41,7 @@ actor FavoritesImporter {
 }
 ```
 
-@ModelActor tạo modelContainer, modelExecutor và modelContext cho actor. Actor serialize access qua executor, không cam kết luôn chạy trên background thread. Khởi tạo importer ở isolation phù hợp, profile main thread; giữ một instance cho writer scope.
+@ModelActor tạo modelContainer (thành phần quản lý schema và store SwiftData), modelExecutor và modelContext cho actor. Actor serialize access qua executor (cơ chế lập lịch thực thi task), không cam kết luôn chạy trên background thread (luồng thực thi). Khởi tạo importer ở isolation phù hợp, profile main thread; giữ một instance cho writer scope.
 
 ```swift
 func importFromAPI(container: ModelContainer,
@@ -51,11 +51,11 @@ func importFromAPI(container: ModelContainer,
 }
 ```
 
-Ví dụ caller async; production giữ importer lâu dài và tránh nhiều writer song song. ModelActor giải quyết isolation, không tự giải quyết logical race giữa nhiều contexts ghi cùng record. Khi background save, test SwiftUI/UIKit refresh trên OS target; fetch lại nếu cần.
+Ví dụ bên gọi async; production giữ importer lâu dài và tránh nhiều writer song song. ModelActor (actor có context SwiftData được cô lập) giải quyết isolation, không tự giải quyết logical race giữa nhiều contexts ghi cùng record. Khi background save, test SwiftUI/UIKit (framework giao diện truyền thống của iOS) refresh trên OS target (đơn vị sản phẩm build); fetch lại nếu cần.
 
 ### Import dữ liệu lớn
 
-Fetch existing IDs theo batch, dictionary lookup thay N+1 fetch; validate/dedup DTO, save theo batch vừa phải, handle cancellation giữa batches. Sync revision/cursor chỉ cập nhật sau commit. Không ghi đè local-only fields khi refresh API. Tách network fetch (DTO) khỏi persistence write, không giữ transaction logic qua await tùy ý.
+Fetch existing IDs theo batch, dictionary lookup thay N+1 fetch; validate/dedup DTO, save theo batch vừa phải, handle cancellation (yêu cầu hủy tác vụ) giữa batches. Sync revision/cursor chỉ cập nhật sau commit. Không ghi đè local-only fields khi refresh API. Tách network fetch (DTO) khỏi persistence write, không giữ transaction logic qua await tùy ý.
 
 ## Migration: VersionedSchema và SchemaMigrationPlan
 
@@ -132,7 +132,7 @@ UI -> Repository -> local fetch -> render cached content
                    -> remote fetch DTO -> validate -> upsert -> render fresh
 ```
 
-Local store có lastUpdated/version/cursor. Offline show cached content + stale status. Online merge theo remoteID và field ownership (giữ isPinned local). Offline mutation cần outbox event/idempotency key, retry theo server contract, conflict policy/revision. Không để UI gọi API và ghi model tại nhiều nơi.
+Local store có lastUpdated/version/cursor. Offline show cached content + stale status. Online merge theo remoteID và field ownership (giữ isPinned local). Offline mutation cần outbox event/idempotency key, retry theo server quy ước, conflict policy/revision. Không để UI gọi API và ghi model tại nhiều nơi.
 
 ### Performance
 
@@ -205,15 +205,25 @@ Test target dùng @testable import app module thực tế. Mỗi test container 
 
 Các khái niệm ModelContainer/ModelContext, @Model, @Query và CRUD được giải thích tại [SwiftData nhập môn](swift-data.md) và [SwiftData CRUD](swift-data-crud.md). Phần này tập trung vào concurrency, sync, migration và production.
 
+## Đưa database vào production mà không mất dữ liệu
+
+ModelActor bảo vệ context của nó theo isolation; operation lớn nên trả value DTO/ID, không trả managed reference cho UI qua actor boundary. Migration mở store bằng schema mới; nếu test chỉ tạo in-memory container với schema mới thì chưa kiểm tra mở store cũ. Sync server cần phân loại field local-owned (pinned) và server-owned (title/catalog) thay vì overwrite toàn bộ record.
+
 ## Kiểm tra kiến thức
 
-**ModelActor có phải background thread?**
+### 1. ModelActor có phải background thread?
 
-Không; isolation/executor, không cam kết thread. Dùng actor-owned context và DTO/ID.
+Không cam kết thread cụ thể. ModelActor cung cấp actor isolation và model executor/context; nơi tạo executor và API sử dụng ảnh hưởng scheduling. Không truyền @Model giữa actor và UI; dùng Sendable DTO hoặc persistent ID phù hợp, refetch trong context đích. Profile import để xác nhận main không bị block.
 
-**Refresh server không mất pinned local?**
+### 2. Refresh server không mất pinned local?
 
-Upsert theo remoteID, merge field ownership/revision, giữ local-only fields.
+Match record bằng stable remote ID; xác định title/catalog do server quản lý, pinned do user/local quản lý hoặc sync policy riêng. Upsert chỉ thay field server-owned, giữ local edit/pending action và revision. Nếu conflict đa thiết bị, backend cần version/merge quy ước. Không delete-all rồi insert lại tùy ý.
+
+### 3. Test migration in-memory đủ không?
+
+Không. In-memory test tốt cho logic CRUD/sort, nhưng cần tạo fixture file store bằng schema V1, đóng rồi mở bằng schema V2, chạy migration và kiểm tra ID, relationships/defaults. Thêm test dữ liệu lớn và failure path. Không xóa store production khi migration fail nếu dữ liệu người dùng còn giá trị.
+
+### Câu hỏi ôn tập bổ sung
 
 **App Core Data có nên chuyển ngay?**
 
@@ -233,15 +243,11 @@ Live edit thay model và autosave có thể commit trước Cancel; dùng @State
 
 **PersistentIdentifier có dùng thay remoteID?**
 
-Không, identifier theo store, business ID dùng sync/backend và stable domain identity; temporary ID chưa persisted cần cẩn thận.
+Không, identifier theo store, định danh nghiệp vụ dùng sync/backend và stable domain identity; temporary ID chưa persisted cần cẩn thận.
 
 **Background import làm @Query không refresh như kỳ vọng?**
 
 Test OS/context behavior, save writer, refresh/reconcile qua repository/UI state; không truyền @Model instance giữa actor.
-
-**Test migration in-memory đủ không?**
-
-Không, cần disk store version cũ, mở bằng schema mới, assert records/relationships/defaults; test failure/rollback.
 
 ## Bài thực hành
 

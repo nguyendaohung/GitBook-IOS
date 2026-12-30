@@ -1,10 +1,10 @@
 # PhotoKit, PhotosUI và Watch Faces
 
-Một app gallery cần cho người dùng chọn ảnh, thu nhỏ preview, rồi tạo trải nghiệm Watch phù hợp khả năng API hệ thống. Không đánh đồng quyền Photo Library, picker và khả năng cài face của watchOS. Cần quan tâm memory ảnh và quyền riêng tư.
+Khi xây dựng ứng dụng Watch Faces, người dùng có thể chọn ảnh, xem ảnh trước và sử dụng những khả năng cài hoặc chia sẻ mặt đồng hồ mà hệ thống hỗ trợ. PhotosUI giúp chọn ảnh, PhotoKit hỗ trợ quản lý thư viện ảnh và các API (giao diện giao tiếp giữa các thành phần/hệ thống) watchOS có giới hạn riêng. Không nên đánh đồng ảnh mặt đồng hồ với giao diện mặt đồng hồ native của hệ thống.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Có ba bước riêng: người dùng chọn ảnh qua picker hoặc cấp quyền truy cập thư viện; app downsample/crop phù hợp và lưu preview; nếu cần chuyển sang Watch, sử dụng API hệ thống hoặc WatchConnectivity đúng khả năng. Không có quyền tạo/mirror tùy ý mặt đồng hồ hệ thống chỉ vì có ảnh.
+Có ba bước riêng: người dùng chọn ảnh qua picker hoặc cấp quyền truy cập thư viện; app downsample/crop phù hợp và lưu preview; nếu cần chuyển sang Watch, sử dụng API hệ thống hoặc WatchConnectivity (framework trao đổi dữ liệu iPhone và Watch) đúng khả năng. Không có quyền tạo/mirror tùy ý mặt đồng hồ hệ thống chỉ vì có ảnh.
 
 ## PhotoKit / PhotosUI
 
@@ -23,7 +23,7 @@ func makePicker(delegate: PHPickerViewControllerDelegate) -> PHPickerViewControl
 }
 ```
 
-Delegate nhận PHPickerResult.itemProvider, loadObject/loadFileRepresentation; copy temporary file trong callback, UI main actor. PhotoKit cần usage description, request permission đúng lúc; limited không phải denied. PHImageManager có thể callback degraded + final, cancel request khi reuse.
+Delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác) nhận PHPickerResult.itemProvider, loadObject/loadFileRepresentation; copy temporary file trong callback (hàm được gọi lại khi có sự kiện hoặc kết quả), UI main actor. PhotoKit cần usage description, request permission đúng lúc; limited không phải denied. PHImageManager có thể callback degraded + final, cancel request khi reuse.
 
 ### Xử lý ảnh
 
@@ -48,14 +48,14 @@ func thumbnail(url: URL, maxPixelSize: Int) -> UIImage? {
 }
 ```
 
-Downsample theo pixel size, orientation/crop phù hợp watch model, tránh decode full-size. Background processing, cache theo ID/version/size, cancel reuse, xóa temp file; không upload ảnh khi không cần.
+Downsample theo pixel size, orientation/crop phù hợp watch model, tránh decode full-size. Background (đang ở hậu cảnh) processing, cache (bộ nhớ đệm) theo ID/version/size, cancel reuse, xóa temp file; không upload ảnh khi không cần.
 
 ### Watch Face Installation
 
 * ClockKit CLKWatchFaceLibrary.addWatchFace(at:completionHandler:) thêm .watchface hợp lệ theo system flow/compatibility; không tự ghi đè active face tùy ý.
-* Photos-based face: hướng dẫn system Photos/watch face sharing flow; không có public API tự tạo third-party native face engine.
-* WidgetKit complications cung cấp timeline/content trong slot hỗ trợ; ClockKit complications là API cũ. Widget khác watch face hoàn chỉnh.
-* Validate file, model/watchOS support, user confirmation, install failure. Cơ chế Watch Faces trong CV cần đối chiếu source/version.
+* Photos-based face: hướng dẫn system Photos/watch face sharing (chia sẻ execution/nguồn đang chạy) flow; không có public API tự tạo third-party native face engine.
+* WidgetKit (framework quản lý widget) complications cung cấp timeline/content trong slot hỗ trợ; ClockKit complications là API cũ. Widget khác watch face hoàn chỉnh.
+* Validate file, model/watchOS support, người dùng confirmation, install failure. Cơ chế Watch Faces trong CV cần đối chiếu source/version.
 
 **Liên hệ:** Watch Faces – photo customization, gallery, preview/install.
 
@@ -78,7 +78,7 @@ func recentPhotos() async -> PHFetchResult<PHAsset>? {
 }
 ```
 
-PhotoKit cần usage description, limited chỉ cho subset user chọn. Nếu chỉ chọn ảnh, PHPicker/PhotosPicker không cần full library access. PHAsset là metadata/reference, không phải UIImage. Asset iCloud có thể chưa local; isNetworkAccessAllowed và progressHandler tùy nhu cầu.
+PhotoKit cần usage description, limited chỉ cho subset người dùng chọn. Nếu chỉ chọn ảnh, PHPicker/PhotosPicker không cần full library access. PHAsset là metadata/reference, không phải UIImage. Asset iCloud có thể chưa local; isNetworkAccessAllowed và progressHandler tùy nhu cầu.
 
 ```swift
 import Photos
@@ -140,26 +140,31 @@ Ví dụ đơn giản cho ảnh nhỏ; production dùng file representation/cust
 | Complication | Nội dung nhỏ trong slot hỗ trợ, WidgetKit timeline |
 | watchOS app | UI app riêng, không phải native system face |
 
-CLKWatchFaceLibrary import file hợp lệ tùy OS/device, user/system kiểm soát cài đặt; không tự ghi đè active face tùy ý. WidgetKit complication timeline entries và reload budget do system quyết định; không update mỗi giây tùy ý. ClockKit legacy và WidgetKit availability khác nhau.
+CLKWatchFaceLibrary import file hợp lệ tùy OS/device, user/system kiểm soát cài đặt; không tự ghi đè active face tùy ý. WidgetKit complication (thông tin nhỏ trên mặt đồng hồ) timeline entries và reload budget do system quyết định; không update mỗi giây tùy ý. ClockKit legacy và WidgetKit availability khác nhau.
 
+## Ảnh nguồn, preview và mặt đồng hồ là ba lớp khác
+
+User chọn ảnh bằng PhotosPicker/PHPicker với phạm vi được cấp; app xử lý thumbnail, lưu asset cần thiết và sync file theo quy ước. Preview image không phải mặt đồng hồ native có logic tùy ý. Hệ thống Apple Watch cung cấp các khả năng import/share/complication giới hạn, cần thiết kế sản phẩm trong API và entitlement (quyền sử dụng sản phẩm hoặc capability theo ngữ cảnh) được hỗ trợ.
 
 ## Kiểm tra kiến thức
 
-**PhotosUI vs PhotoKit?**
+### 1. PhotosUI vs PhotoKit?
 
-Picker quyền tối thiểu, user chọn; PhotoKit quản lý/query library với authorization.
+PhotosUI picker cho người dùng chọn asset/file, thường phù hợp quyền tối thiểu khi chỉ cần một số ảnh. PhotoKit dùng khi cần query/manage library, cần authorization (kiểm tra quyền truy cập) theo phạm vi; limited access có thể không thấy toàn bộ ảnh. Không xin full photo access chỉ để người dùng chọn một ảnh.
+
+### 2. Ảnh 12 megapixel RAM?
+
+Bitmap (ảnh đã biểu diễn theo pixel) RGBA 12 triệu pixel khoảng 48 triệu byte, chưa gồm buffer/texture. File JPEG có thể vài MB vì nén; decode full-size rồi resize vẫn tạo peak memory. Downsample từ source theo pixel target, cache limit và cancel request khi reuse/scroll.
+
+### 3. Có tạo third-party native face hoàn chỉnh?
+
+Không nên hứa khả năng tự tạo native watch face bất kỳ bằng API public. App có thể cung cấp preview, chia sẻ/import face được hệ thống hỗ trợ, complication qua WidgetKit và watch app riêng theo giới hạn API. Phân biệt giao diện watch app với native watch face hệ thống.
+
+### Câu hỏi ôn tập bổ sung
 
 **1000 ảnh?**
 
 Pagination, downsampling, cache limit, bounded prefetch, cancel, stable ID.
-
-**Ảnh 12 megapixel RAM?**
-
-RGBA decode khoảng 48 MB, chưa tính buffers; downsample trước display.
-
-**Có tạo third-party native face hoàn chỉnh?**
-
-Không; chia sẻ/import face hỗ trợ và complication, system giới hạn.
 
 **PHAsset vs UIImage?**
 

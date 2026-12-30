@@ -1,12 +1,12 @@
 # Copy-on-Write và tối ưu chi phí sao chép
 
-Value semantics không bắt buộc phải sao chép toàn bộ bộ nhớ mỗi lần gán. Array có thể chia sẻ backing storage miễn là các bản sao chưa cần mutate độc lập. Quan sát lúc ghi là cách tốt nhất để hiểu cơ chế Copy-on-Write (COW) và các giới hạn của nó.
+Copy-on-Write (COW – sao chép khi ghi) là cơ chế giúp Swift hạn chế việc sao chép một lượng dữ liệu lớn khi chưa thật sự cần. Ví dụ, chúng ta gán một mảng 10.000 phần tử cho biến khác. Nếu chỉ đọc mà không sửa, việc tạo ngay hai vùng nhớ chứa cùng dữ liệu có thể lãng phí. COW giúp trì hoãn chi phí đó nhưng vẫn giữ đặc tính của kiểu giá trị.
 
 ## Copy-on-Write (COW)
 
 COW là kỹ thuật trì hoãn copy backing storage cho đến khi cần mutation trên storage đang chia sẻ. Array, Dictionary, Set, String và Data sử dụng COW hoặc các tối ưu storage tương ứng; chi tiết phụ thuộc implementation (ví dụ small String có thể lưu inline).
 
-### Cơ chế hoạt động
+### Cách hoạt động
 
 ```swift
 var a = [1, 2, 3]
@@ -90,7 +90,7 @@ print(first.value)  // 10
 print(second.value) // 30
 ```
 
-isKnownUniquelyReferenced trả true khi object được biết chỉ có một strong reference; false thì không thể đảm bảo unique. Đây không phải API lấy retain count, cũng không phải synchronization. Storage phải được encapsulate; nếu copy chứa nested mutable references, cần thiết kế copy để giữ đúng value semantics. Counter chỉ minh họa; Int đơn thuần không đáng thêm heap allocation.
+isKnownUniquelyReferenced trả true khi object được biết chỉ có một strong reference (tham chiếu mạnh); false thì không thể đảm bảo unique. Đây không phải API (giao diện giao tiếp giữa các thành phần/hệ thống) lấy retain count, cũng không phải synchronization (đồng bộ truy cập tài nguyên). Storage phải được encapsulate; nếu copy chứa nested mutable references, cần thiết kế copy để giữ đúng value semantics (ngữ nghĩa giá trị). Counter chỉ minh họa; Int đơn thuần không đáng thêm heap allocation (cấp phát bộ nhớ).
 
 ### Array chứa class: COW không phải deep copy
 
@@ -110,7 +110,7 @@ print(a[0].name) // David
 print(b[0].name) // Peter
 ```
 
-Mutation property của User thay đổi object chung, không thay thế Array element. Khi thay reference tại index, Array phải bảo toàn giá trị của a. COW nói về thời điểm copy storage; shallow/deep copy nói về phạm vi copy.
+Mutation property của User thay đổi object chung, không thay thế Array element. Khi thay reference tại index, Array phải bảo toàn giá trị của a. COW nói về thời điểm copy storage; shallow/deep copy (sao chép cả đối tượng con) nói về phạm vi copy.
 
 ### COW performance pitfalls
 
@@ -143,7 +143,7 @@ inout cung cấp quyền truy cập sửa đổi độc quyền tới biến, c�
 
 ### COW và thread safety
 
-COW không thay thế lock, serial queue hay actor. Nhiều task cùng mutate một biến Array/struct có thể data race; struct chứa class mutable cũng có thể chia sẻ state. Swift strict concurrency có thể phát hiện nhiều trường hợp.
+COW không thay thế lock (khóa đồng bộ), serial queue (hàng đợi thực thi từng việc) hay actor. Nhiều task cùng mutate một biến Array/struct có thể data race (truy cập đồng thời không đồng bộ vào dữ liệu có ghi); struct chứa class mutable cũng có thể chia sẻ state. Swift strict concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) có thể phát hiện nhiều trường hợp.
 
 ```swift
 actor MessageStore {
@@ -159,7 +159,7 @@ actor MessageStore {
 }
 ```
 
-Actor bảo vệ mutable state; COW giúp snapshot Array giá trị có thể chia sẻ buffer trước khi mutation. Message ở ví dụ trên conform Sendable.
+Actor bảo vệ mutable state; COW giúp snapshot Array giá trị có thể chia sẻ buffer trước khi mutation. Message ở ví dụ trên conform Sendable (contract kiểu dữ liệu truyền an toàn qua miền concurrency).
 
 ### Quan sát backing storage
 
@@ -179,11 +179,33 @@ printAddress("first", first)
 printAddress("second", second)
 ```
 
-Thông thường địa chỉ trước mutation giống nhau và sau mutation khác nhau. Không lưu pointer ra ngoài closure; địa chỉ chỉ là quan sát implementation, không phải contract của Swift.
+Thông thường địa chỉ trước mutation giống nhau và sau mutation khác nhau. Không lưu pointer ra ngoài closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài); địa chỉ chỉ là quan sát phần triển khai, không phải quy ước của Swift.
 
 COW không thay thế ARC. Nếu struct hoặc Array chứa class, reference bên trong vẫn cần ownership phù hợp. Đọc [ARC, Memory Leak và Retain Cycle](memory-leaks.md) để hiểu đồ thị nhiều object.
 
 [Tham khảo Swift ARC](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/) · [isKnownUniquelyReferenced](https://developer.apple.com/documentation/swift/isknownuniquelyreferenced(_:))
+
+## Hình dung lần mutation đầu tiên sau khi copy
+
+COW (Copy-on-Write, sao chép khi ghi) trì hoãn việc tách backing storage (vùng lưu trữ thực) khi nhiều giá trị đang dùng chung dữ liệu. Giả sử Gallery tải một danh sách 10.000 mặt đồng hồ. Gán list sang biến draft không bắt buộc sao chép ngay toàn bộ buffer. Khi draft thay phần tử trong một buffer đang shared, Array phải bảo toàn giá trị của list gốc nên tách storage trước khi sửa. Nếu storage đã unique (chỉ một chủ sở hữu thích hợp) có thể sửa trực tiếp, nhưng tăng capacity vẫn có thể cấp phát mới.
+
+## Kiểm tra kiến thức
+
+### 1. COW khác phép deep copy ở điểm nào?
+
+COW là chiến lược giữ ngữ nghĩa giá trị với chi phí copy trì hoãn. Deep copy tạo các object con độc lập theo một quy tắc rõ. Khi Array chứa class, COW tách buffer chứa các reference, nhưng object do reference trỏ tới vẫn có thể dùng chung. Vì vậy nếu sửa property của object, cả hai Array có thể thấy thay đổi.
+
+### 2. Có phải mọi struct trong Swift đều tự động COW?
+
+Không. Int hoặc struct vài field thường không cần buffer riêng; Array, Dictionary, String có các tối ưu storage do standard library cung cấp. Với custom struct chứa class Storage, phải tự đảm bảo người sửa có storage riêng (thường dùng isKnownUniquelyReferenced) trước mutation. Nếu quên kiểm tra uniqueness, hai giá trị struct có thể cùng thay mutable storage.
+
+### 3. COW có khiến collection thread-safe không?
+
+Không mặc định. Hai task cùng sửa một biến Array shared là concurrent mutable access và cần isolation. Nếu truyền giá trị Sendable phù hợp sang hai task và mỗi task sở hữu bản riêng, value semantics hữu ích nhưng không thay actor/lock khi có shared storage tùy biến. Uniqueness check không phải cơ chế synchronization.
+
+### 4. Khi nào COW vẫn tốn bộ nhớ lớn?
+
+Khi giữ nhiều bản sao của collection lớn rồi mutate liên tục, mỗi bản có thể tách buffer và tăng peak RAM. Append nhiều phần tử cũng có thể phải tăng capacity. Đo cả lúc copy lẫn mutation, giới hạn vòng đời của snapshot và tránh clone dữ liệu quá mức. reserveCapacity chỉ giảm một số reallocation, không loại bỏ COW khi storage đang shared.
 
 ## Bài thực hành
 

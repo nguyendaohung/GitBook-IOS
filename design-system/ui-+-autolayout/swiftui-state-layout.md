@@ -1,10 +1,12 @@
 # SwiftUI: State, Binding, Observation và Layout
 
-Khi màn hình Edit cập nhật tiêu đề, UI phải phản ánh nguồn state thật sự. Cần biết ai owns state, ai chỉ đọc/ghi qua Binding, và framework đề xuất kích thước cho child như thế nào. Đây là nền tảng để tránh state reset, cập nhật thừa và layout khó hiểu.
+Trong SwiftUI (framework mô tả giao diện theo state), giao diện thay đổi khi dữ liệu mà nó phụ thuộc thay đổi. State (trạng thái) là dữ liệu hiện tại, Binding là cách một View đọc và thay đổi dữ liệu thuộc về View khác. Bài học này làm rõ ai quản lý dữ liệu, cách truyền dữ liệu giữa các View và cách SwiftUI bố trí giao diện.
 
 ## State và Data Flow
 
-Hãy xác định owner của một giá trị trước khi chọn property wrapper. Khi parent có @State và truyền $value vào child, Binding là đường đọc/ghi vào state của parent chứ không tạo storage thứ hai. Mỗi thao tác của child làm state owner đổi, framework cập nhật những view đọc state đó.
+Trước hết, chúng ta cần xác định View nào chịu trách nhiệm lưu trạng thái. Ví dụ, GalleryView giữ `@State var isFavorite` và truyền `$isFavorite` vào FavoriteButton. Nút FavoriteButton nhận `@Binding` (liên kết tới state của owner khác), có thể đọc và thay đổi giá trị do GalleryView sở hữu, nhưng không tạo thêm một biến độc lập. Khi người dùng bấm nút, giá trị tại GalleryView thay đổi và SwiftUI cập nhật những View đang sử dụng giá trị đó.
+
+Hãy đọc sơ đồ theo chiều từ View cha xuống View con; khi View con sửa Binding, thay đổi được truyền về nguồn dữ liệu ban đầu.
 
 ```text
 Parent @State  ── value / Binding ──> Child View
@@ -45,7 +47,7 @@ struct NotificationToggle: View {
 }
 ```
 
-$notificationsEnabled là projected value kiểu Binding<Bool>. Child không copy giá trị sang @State vì sẽ tạo hai nguồn sự thật khác nhau. Binding không tự lưu vào server/UserDefaults; persistence là trách nhiệm model/service.
+$notificationsEnabled là projected value kiểu Binding<Bool>. Child không copy giá trị sang @State (nguồn state cục bộ do SwiftUI quản lý) vì sẽ tạo hai nguồn sự thật khác nhau. Binding không tự lưu vào server/UserDefaults (kho thiết lập nhỏ dạng key-value); persistence (lưu dữ liệu bền qua vòng đời tiến trình) là trách nhiệm model/service.
 
 ### ObservableObject (iOS 13+), @StateObject (iOS 14+) và Observation (iOS 17+)
 
@@ -80,7 +82,7 @@ struct LegacyProfileView: View {
 }
 ```
 
-Nếu parent đã sở hữu model, child dùng @ObservedObject var model: LegacyProfileModel. Không tạo @ObservedObject inline rồi kỳ vọng lifetime ổn định.
+Nếu parent đã sở hữu model, child dùng @ObservedObject (wrapper quan sát model được cung cấp) var model: LegacyProfileModel. Không tạo @ObservedObject inline rồi kỳ vọng vòng đời ổn định.
 
 ```swift
 import SwiftUI
@@ -113,11 +115,11 @@ struct ProfileForm: View {
 }
 ```
 
-Observation theo dõi property được đọc trong body; không cần @Published. @Bindable tạo binding, không tạo ownership. Cả hai mô hình cần main actor cho UI state; Observation không tự đảm bảo thread safety.
+Observation (cơ chế quan sát thay đổi) theo dõi property được đọc trong body; không cần @Published. @Bindable (tạo binding tới thuộc tính observable) tạo binding, không tạo ownership (quyền sở hữu và quản lý vòng đời). Cả hai mô hình cần main actor cho UI state; Observation không tự đảm bảo thread safety (tính an toàn khi truy cập đa luồng).
 
 ## Layout: Parent đề xuất, Child chọn, Parent đặt
 
-UIKit giải hệ constraint theo priority/intrinsic size. SwiftUI dùng size proposal: parent đề xuất kích thước, child chọn size, parent đặt child. Modifier tạo view mới bao quanh view cũ, thứ tự quan trọng.
+UIKit (framework giao diện truyền thống của iOS) giải hệ constraint (ràng buộc bố cục) theo priority/intrinsic size. SwiftUI dùng size proposal: parent đề xuất kích thước, child chọn size, parent đặt child. Modifier tạo view mới bao quanh view cũ, thứ tự quan trọng.
 
 ```swift
 Text("Hello")
@@ -178,6 +180,28 @@ Với FaceCard(name: "Ocean"), UI gồm icon đồng hồ 56 × 56, tên và cap
 ```
 
 Sơ đồ là minh họa layout, không phải screenshot từ simulator. Stack phù hợp cho bố cục hàng/cột; ZStack dùng overlay, LazyVGrid cho Gallery nhiều item và ScrollView cho nội dung vượt viewport. Chọn List khi cần hành vi danh sách hệ thống.
+
+## Xác định ai là owner của từng nguồn dữ liệu
+
+Một Gallery screen có query (UI local), danh sách faces từ API (feature state) và session (app-wide dependency). query có thể @State; feature model được owner giữ và child quan sát; session inject qua Environment hoặc dependency. Mỗi giá trị có một source of truth, không tạo bản @State khác từ input rồi mong chúng tự đồng bộ. Layout cũng đi theo quan hệ cha–con: parent propose kích thước, child chọn giá trị phù hợp, parent đặt vị trí; frame có thể giới hạn hoặc mở rộng vùng bố trí chứ không ép mọi child vẽ giống kích thước đề xuất.
+
+## Kiểm tra kiến thức
+
+### 1. @StateObject và @ObservedObject khác gì?
+
+Khi dùng ObservableObject, @StateObject dành cho view chịu trách nhiệm tạo và duy trì model theo identity; @ObservedObject quan sát model được owner khác inject. Nếu child tự tạo ObservedObject, lần rebuild có thể tạo model mới. Nếu dùng Observation iOS 17+, owner thường giữ @Observable model qua @State và child dùng giá trị/ @Bindable khi cần binding.
+
+### 2. @Binding có phải biến riêng của child?
+
+Không. Binding là một getter/setter hoặc quyền truy cập tới state owner. Parent @State isPinned, child @Binding isPinned; toggle ở child ghi vào nguồn parent. Nếu child muốn Save/Cancel, dùng draft @State riêng rồi commit qua callback; binding trực tiếp sẽ thay đổi dữ liệu ngay.
+
+### 3. @Environment khác @EnvironmentObject?
+
+Environment truyền giá trị hoặc dependency theo view tree qua key, ví dụ colorScheme/dismiss hoặc observable model theo API mới. EnvironmentObject là cách inject ObservableObject theo type ở view tree cũ. Thiếu EnvironmentObject mà child yêu cầu có thể lỗi runtime. Inject ở ancestor phù hợp, tránh dùng environment như kho global cho mọi dependency.
+
+### 4. Vì sao Spacer và .frame(maxWidth: .infinity) cho kết quả khác mong đợi?
+
+Spacer nhận không gian dư theo stack và priority; frame tạo view wrapper có đề xuất riêng. Nếu parent chỉ đề xuất kích thước nhỏ hoặc layout scroll không giới hạn trên trục, không có chiều rộng vô hạn thực tế. Kiểm tra parent proposal, intrinsic content và modifier order bằng border/debug preview.
 
 ## Bài thực hành
 

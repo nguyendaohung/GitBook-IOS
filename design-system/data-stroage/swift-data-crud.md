@@ -1,10 +1,10 @@
 # SwiftData: CRUD, SwiftUI, UIKit và Relationships
 
-Một danh sách yêu thích cần thêm, sửa, xóa, tìm kiếm và quan hệ với category. Với cùng store, SwiftUI có thể quan sát query còn UIKit tự cập nhật UI theo snapshot. Business rule và Save/Cancel vẫn cần được thiết kế riêng.
+CRUD (tạo, đọc, cập nhật, xóa dữ liệu) là viết tắt của Create, Read, Update và Delete: tạo, đọc, cập nhật và xóa dữ liệu. Trong bài này, chúng ta xây dựng tính năng danh sách yêu thích bằng SwiftData (framework lưu trữ dùng model Swift), từ model cho tới thao tác trong SwiftUI (framework mô tả giao diện theo state) hoặc UIKit (framework giao diện truyền thống của iOS). Cần đặc biệt phân biệt chỉnh sửa trực tiếp trên model với chỉ lưu khi người dùng bấm Save.
 
 ## Ví dụ Model và CRUD
 
-Ví dụ app Favorites, target iOS 17+. Các ví dụ CRUD và concurrency tiếp theo sử dụng model Favorite này; không cần dependency bên thứ ba.
+Ví dụ app Favorites, target (đơn vị sản phẩm build) iOS 17+. Các ví dụ CRUD và concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) tiếp theo sử dụng model Favorite này; không cần dependency bên thứ ba.
 
 ```swift
 import Foundation
@@ -27,7 +27,7 @@ final class Favorite {
 }
 ```
 
-@Attribute(.unique) yêu cầu uniqueness trên attribute trong schema hỗ trợ; insert trùng có thể dẫn đến upsert. Không thay business merge/conflict policy. Model này dành cho local-only store; CloudKit-backed schema không hỗ trợ unique constraints như trên.
+@Attribute(.unique) yêu cầu uniqueness trên attribute trong schema (cấu trúc và quy tắc dữ liệu) hỗ trợ; insert trùng có thể dẫn đến upsert (thêm mới hoặc cập nhật theo ID). Không thay business merge/conflict policy (quy tắc xử lý xung đột). Model này dành cho local-only store; CloudKit-backed schema không hỗ trợ unique constraints như trên.
 
 ### Khởi tạo container
 
@@ -46,7 +46,7 @@ func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
 }
 ```
 
-App root tạo và giữ container, inject vào repository/UI. Nếu lỗi mở store hoặc migration, hiển thị recovery/error, log đã redact; không tự xóa database người dùng. Preview/test dùng inMemory: true để không ghi store thật.
+App root tạo và giữ container, inject vào repository/UI. Nếu lỗi mở store hoặc migration (nâng cấp cấu trúc dữ liệu), hiển thị recovery/error, log đã redact; không tự xóa database người dùng. Preview/test dùng inMemory: true để không ghi store thật.
 
 ### CRUD qua ModelContext
 
@@ -99,7 +99,7 @@ final class FavoritesStore {
 }
 ```
 
-SwiftData theo dõi property mutation trên model thuộc context, không cần update() riêng. Upsert tìm theo remoteID để refresh title mà không ghi đè isPinned local. Khi save fail, xử lý error/retry/rollback theo nghiệp vụ; context.rollback() hoàn tác tất cả unsaved changes trong context, không chỉ một operation. Nếu cần isolation cho transaction, dùng context riêng và không rollback main context bừa bãi.
+SwiftData theo dõi property mutation trên model thuộc context, không cần update() riêng. Upsert tìm theo remoteID để refresh title mà không ghi đè isPinned local. Khi save fail, xử lý error/retry/rollback (hoàn tác thay đổi chưa commit theo phạm vi) theo nghiệp vụ; context.rollback() hoàn tác tất cả unsaved changes trong context, không chỉ một operation. Nếu cần isolation cho transaction, dùng context riêng và không rollback main context bừa bãi.
 
 ## SwiftUI + SwiftData: Favorites List
 
@@ -199,9 +199,9 @@ struct FavoriteEditor: View {
 
 Giải thích:
 
-1. .modelContainer(for:) cung cấp container/context cho view tree. Production có thể inject container tạo bằng makeContainer để kiểm soát configuration và migration.
-2. @Query theo dõi collection; insert/delete/edit cập nhật SwiftUI theo dependency, không gọi reloadData().
-3. @Bindable tạo binding tới property @Model để TextField/Toggle chỉnh trực tiếp.
+1. .modelContainer(for:) cung cấp container/context cho view tree. Production có thể inject container tạo bằng makeContainer để kiểm soát configuration (tập tham số cấu hình) và migration.
+2. @Query (wrapper truy vấn SwiftData tích hợp SwiftUI) theo dõi collection; insert/delete/edit cập nhật SwiftUI theo dependency, không gọi reloadData().
+3. @Bindable (tạo binding tới thuộc tính observable) tạo binding tới property @Model (macro khai báo model lưu trữ SwiftData) để TextField/Toggle chỉnh trực tiếp.
 4. Editor là live editing, dùng autosave. Nếu cần Save/Cancel, dùng @State draft rồi validate và ghi khi Save; không bind trực tiếp model rồi kỳ vọng Cancel tự hoàn tác.
 5. Add/Delete hiển thị lỗi save; production phải quyết định giữ pending changes để retry, undo/rollback riêng operation hoặc reload theo nghiệp vụ.
 6. ForEach dùng model identity; remoteID dùng mapping backend. Không dùng index khi list reorder.
@@ -399,6 +399,24 @@ Cascade phù hợp child thuộc ownership của parent. Nếu xóa category ch�
 * @Transient: property không persist, ví dụ UI state tạm thời; có default phù hợp.
 * @Attribute(originalName: "oldName"): hỗ trợ rename attribute khi migration tương thích.
 * #Index và #Unique (compound uniqueness) từ iOS 18; kiểm tra deployment target. Index giảm query cost phù hợp nhưng tăng write/storage cost.
+
+## Tách thao tác edit, save và undo
+
+Khi người dùng sửa mặt đồng hồ trong FavoriteEditor thông qua @Bindable, mutation tác động trực tiếp model đang thuộc context. Nếu app có nút Cancel, không thể giả định Cancel sẽ khôi phục vì autosave có thể đã ghi. Tạo draft value type, validate rồi áp dụng khi Save; nếu save thất bại xử lý rollback/retry đúng scope, không rollback shared context nếu có pending changes không liên quan.
+
+## Kiểm tra kiến thức
+
+### 1. @Query và FetchDescriptor khác gì?
+
+@Query tích hợp SwiftUI để fetch và phản ánh dữ liệu theo query trong view. FetchDescriptor mô tả predicate/sort/limit cho context.fetch, phù hợp repository hoặc UIKit cần điều khiển thời điểm fetch. Không dùng @Query ngoài view tùy ý; với UIKit, load và apply snapshot khi cần refresh theo context/OS.
+
+### 2. Có phải gọi save sau mọi mutation?
+
+Main context được SwiftData thiết lập autosave trong một số integration, nhưng thời điểm autosave không phải cam kết transaction nghiệp vụ. Nếu người dùng bấm Save, thanh toán/đồng bộ cần durability hoặc phải báo lỗi, gọi try context.save rõ ràng, xử lý lỗi và batch hợp lý. Không save từng item trong import lớn nếu transaction/batch tốt hơn.
+
+### 3. Cascade và nullify khác nhau?
+
+Cascade xóa các đối tượng liên quan theo relationship khi owner bị delete; nullify gỡ liên kết nếu schema cho phép, giữ object liên quan. Ví dụ xóa category không nhất thiết nên xóa từng favorite nếu favorite có tồn tại độc lập. Chọn delete rule theo nghiệp vụ, thiết lập inverse và test bằng store thật.
 
 ## Bài thực hành
 

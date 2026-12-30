@@ -1,6 +1,6 @@
 # MVVM: Model, View và ViewModel
 
-Thay vì ViewModel điều khiển từng UILabel, ta để nó cung cấp state cho View. Input như tap/search dẫn tới state idle/loading/content/empty/error; View render theo state. Binding hai chiều có thể có nhưng không phải điều kiện bắt buộc của MVVM.
+MVVM (Model–View–ViewModel, kiến trúc lớp trình bày) là viết tắt của Model, View và ViewModel (thành phần xử lý state và intent cho View). ViewModel chuẩn bị dữ liệu và trạng thái để View hiển thị, đồng thời nhận các thao tác của người dùng và phối hợp với lớp nghiệp vụ. Ví dụ, khi bấm tải lại Gallery, ViewModel chuyển từ loading sang content hoặc error và View cập nhật theo kết quả.
 
 ## Ai giữ state và ai render?
 
@@ -12,15 +12,15 @@ ViewModel → UseCase/Repository → data
 View render loading/content/empty/error
 ```
 
-Trong UIKit, UIViewController có thể đóng vai trò View, nhận event và bind state qua closure, delegate, notification, Combine hay RxSwift. Trong SwiftUI, View đọc state observable trực tiếp; không nhất thiết phải có controller trung gian. Two-way binding chỉ dùng nếu thật sự cần đọc/ghi và không phải định nghĩa bắt buộc của MVVM.
+Trong UIKit (framework giao diện truyền thống của iOS), UIViewController có thể đóng vai trò View, nhận event và bind state qua closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài), delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác), notification, Combine hay RxSwift. Trong SwiftUI (framework mô tả giao diện theo state), View đọc state observable (luồng sự kiện có thể subscribe) trực tiếp; không nhất thiết phải có controller trung gian. Two-way binding chỉ dùng nếu thật sự cần đọc/ghi và không phải định nghĩa bắt buộc của MVVM.
 
-ViewModel quản lý presentation state và điều phối use case, không trực tiếp giữ UILabel hoặc UIViewController. Model có thể mang rule/invariant; không chỉ là dữ liệu thụ động. Điều hướng có thể qua Coordinator/Router. Khi reuse ViewModel giữa màn hình, cần đảm bảo state/lifetime và dependency thật sự phù hợp.
+ViewModel quản lý presentation state và điều phối use case, không trực tiếp giữ UILabel hoặc UIViewController. Model có thể mang rule/invariant (điều kiện phải luôn được bảo toàn); không chỉ là dữ liệu thụ động. Điều hướng có thể qua Coordinator/Router. Khi reuse ViewModel giữa màn hình, cần đảm bảo state/lifetime (khoảng thời gian tồn tại) và dependency thật sự phù hợp.
 
-Ưu điểm là logic state dễ test và UI ít coupling; nhược điểm là có thêm binding, lifetime và state management. MVVM không tự ngăn ViewModel phình to, vì vậy giới hạn responsibility và dùng UseCase/Repository cho nghiệp vụ phức tạp.
+Ưu điểm là logic state dễ test và UI ít coupling (mức độ phụ thuộc giữa các thành phần); nhược điểm là có thêm binding, vòng đời và state management. MVVM không tự ngăn ViewModel phình to, vì vậy giới hạn trách nhiệm và dùng UseCase/Repository (ranh giới truy xuất dữ liệu) cho nghiệp vụ phức tạp.
 
 ## MVVM chuyên sâu: State, Binding và testability
 
-MVVM không bắt buộc two-way binding. UIKit có thể dùng closure, delegate, RxSwift/Combine; SwiftUI có state observation. ViewModel nhận user action, gọi UseCase/Repository, trả UI state; View render. Business rule phức tạp nằm ở Domain, không dồn toàn bộ vào ViewModel. ViewModel không phụ thuộc UIViewController/UIView.
+MVVM không bắt buộc two-way binding. UIKit có thể dùng closure, delegate, RxSwift/Combine; SwiftUI có state observation (cơ chế quan sát thay đổi). ViewModel nhận thao tác người dùng, gọi UseCase/Repository, trả UI state; View render. Business rule phức tạp nằm ở Domain, không dồn toàn bộ vào ViewModel. ViewModel không phụ thuộc UIViewController/UIView.
 
 ```text
 View action -> ViewModel -> UseCase/Repository -> Result
@@ -85,32 +85,37 @@ MVC controller xử lý event/render và điều phối; MVP presenter gọi pas
 
 State có latest value (loading/content/error), event một lần (navigate/toast). Không replay navigation khi view subscribe lại. Rx Driver/Signal, Combine subject hoặc event handler tùy architecture. Pagination giữ cursor/isLoading/hasMore và generation; refresh giữ content nếu UX cần. Error state phân biệt empty/no connection/permission.
 
+## ViewModel là owner state của feature
+
+GalleryView gửi retry/search/select; ViewModel quyết định state và gọi use case/repository; View chỉ quan sát state để render. UI state là dữ liệu hiện tại có thể render lại (loading/content/empty/failure); navigation/toast là one-shot effect cần delivery policy. Không đưa button/UIView vào ViewModel nếu không cần phụ thuộc UI.
 
 ## Kiểm tra kiến thức
 
-**Massive ViewModel giải quyết thế nào?**
+### 1. Massive ViewModel giải quyết thế nào?
 
-Tách use cases, validation, mapper, pagination/session state, coordinator; không tạo layer chỉ forward.
+Xem các lý do thay đổi: download ảnh, auth refresh, DB mapping, entitlement, navigation. Đưa logic chia sẻ hoặc nghiệp vụ vào dependency/use case, đưa route handling vào coordinator nếu phức tạp. ViewModel giữ orchestration/UI state; không tạo nhiều lớp chỉ để giảm số dòng. Test chuyển đổi trạng thái với fake repository.
+
+### 2. MVVM + Clean có trùng nhau?
+
+Không. MVVM tổ chức presentation; Clean quy định boundary và dependency direction. ViewModel gọi UseCase thuộc domain, domain phụ thuộc Repository abstraction, data implement. Nếu feature đơn giản, có thể ViewModel gọi repository trực tiếp mà vẫn giữ separation; đừng sao chép logic giữa ViewModel và UseCase.
+
+### 3. ViewModel emit navigation thế nào?
+
+Có thể phát route intent qua callback, stream event hoặc state path tùy UI framework. Coordinator/router sở hữu transition nếu dùng; ViewModel không giữ VC strong. Phân biệt route durable (deep link cần reconcile) với toast một lần. Test không phát trùng khi state repeat/subscribe lại.
+
+### Câu hỏi ôn tập bổ sung
 
 **ViewModel nên import UIKit?**
 
 Ưu tiên không phụ thuộc UIKit nếu muốn reuse/test; UI-specific presentation model có thể giữ types hợp lý, không cần dogmatic.
 
-**MVVM + Clean có trùng nhau?**
-
-Không, MVVM là presentation pattern; Clean là boundary/dependency architecture.
-
 **Two-way binding có bắt buộc?**
 
-Không. Input actions -> state one-way dễ kiểm soát; Binding chỉ dùng khi thật sự cần two-way editing.
-
-**ViewModel emit navigation thế nào?**
-
-Route intent/event một lần cho Coordinator/View; không replay navigation như state. Auth check/business rule ở domain.
+Không. Input action → ViewModel → state → View thường dễ theo dõi một chiều. Binding hai chiều hữu ích với text field/toggle khi owner cho phép chỉnh trực tiếp. Nếu cần Save/Cancel, dùng draft và commit explicit; đừng bind thẳng persistent model khi người dùng chưa xác nhận.
 
 **ViewModel test loading state async?**
 
-Inject controllable fake repository/scheduler, assert state transition và stale/cancellation, không sleep thực.
+Inject fake repository điều khiển thời điểm trả kết quả. Bắt đầu load, chờ signal request start rồi assert loading; cho fake trả success/error, assert state cuối; test cancellation và query cũ. Không sleep một số mili giây rồi mong timing ổn định.
 
 ## Bài thực hành
 

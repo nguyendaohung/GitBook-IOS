@@ -1,14 +1,23 @@
 # RxSwift Traits, Subjects, Relays và RxCocoa
 
-Kiểu stream là một phần contract: API một kết quả khác state UI liên tục, event toast khác một giá trị phải replay. Trait giúp thể hiện contract; Subject/Relay nhận input và phát event, nhưng ownership vẫn cần rõ.
+Observable (luồng sự kiện có thể subscribe) có thể phát nhiều giá trị, hoàn thành hoặc lỗi. Tuy nhiên, một API (giao diện giao tiếp giữa các thành phần/hệ thống) tải chi tiết thường chỉ cần trả một kết quả, trong khi trạng thái màn hình có thể thay đổi liên tục. Trait (kiểu stream với contract cụ thể) giúp mô tả rõ quy tắc phát sự kiện; Subject (đối tượng vừa nhận vừa phát sự kiện) và Relay (nguồn Rx không phát terminal error/completed) vừa nhận vừa phát dữ liệu theo khả năng riêng.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Single mô tả đúng một kết quả hoặc error; Maybe có thể complete rỗng; Completable không có value. UI state có thể cần replay latest, UI event không replay. Driver/Signal cung cấp contract UI rõ hơn Observable thông thường; Subject/Relay là nguồn input mutable cần owner.
+Đầu tiên, hãy phân biệt các luồng dựa vào số lượng kết quả mà chúng có thể phát:
+
+- **Single:** khi kết thúc, có một kết quả thành công hoặc một lỗi. Thích hợp với một yêu cầu tải dữ liệu.
+- **Maybe:** có thể trả một kết quả, kết thúc không có dữ liệu hoặc trả lỗi. Ví dụ tìm một bản ghi không chắc tồn tại.
+- **Completable:** chỉ báo công việc hoàn thành hoặc thất bại, không trả dữ liệu.
+- **Driver và Signal:** có những quy tắc phù hợp với giao diện. Driver (trait RxCocoa cho UI state) phù hợp trạng thái hiện tại; Signal (trait RxCocoa cho event không replay) phù hợp sự kiện một lần.
+
+Subject và Relay vừa nhận vừa phát dữ liệu, vì vậy phải xác định thành phần nào được quyền đưa giá trị mới vào luồng.
 
 ## 1. Trait là gì?
 
-Trait là abstraction có contract cụ thể hơn Observable. API signature cho caller biết sequence có bao nhiêu giá trị, có thể lỗi không, và (với UI traits) scheduler/sharing behavior. Không phải tất cả trait đều có replay, main-thread delivery hoặc tự share. Trait cũng không đảm bảo tác vụ chắc chắn hoàn tất: network có thể pending, subscription có thể bị dispose.
+Trait có thể hiểu là một loại luồng đã được quy định rõ về cách phát dữ liệu. Khi đọc kiểu trả về của một hàm, lập trình viên có thể biết luồng đó cho phép bao nhiêu giá trị và có thể trả lỗi hay không. Với các Trait của RxCocoa, chúng ta còn biết quy tắc đưa kết quả về giao diện và chia sẻ luồng.
+
+Lưu ý: mỗi Trait có quy tắc riêng. Không phải cứ dùng Trait là tự chạy trên luồng chính, phát lại giá trị trước hoặc dùng chung yêu cầu API. Một Single (trait một success hoặc failure khi kết thúc) cũng có thể chưa kết thúc vì yêu cầu mạng còn đang chờ; việc hủy và giới hạn thời gian chờ vẫn cần thiết.
 
 ```text
 Observable<T> (0...n next, optional terminal)
@@ -21,7 +30,7 @@ Observable<T> (0...n next, optional terminal)
        └─ Signal<T>  (main, no error, no replay)
 ```
 
-PrimitiveSequence<Trait, Element> là abstraction chung của Single/Maybe/Completable. Completable có Element = Never. ControlProperty và ControlEvent là UI traits khác, không phải PrimitiveSequence. RxRelay types là subject-like wrappers không có terminal events, không phải SharedSequence.
+PrimitiveSequence<Trait, Element> là abstraction (trừu tượng hóa) chung của Single/Maybe/Completable (trait chỉ báo completed hoặc error). Completable có Element = Never. ControlProperty và ControlEvent là UI traits khác, không phải PrimitiveSequence. RxRelay types là subject-like wrappers không có terminal events, không phải SharedSequence.
 
 | Kiểu | Contract khi terminate | Scheduler / sharing mặc định | Use case |
 | --- | --- | --- | --- |
@@ -35,7 +44,7 @@ PrimitiveSequence<Trait, Element> là abstraction chung của Single/Maybe/Compl
 | ControlProperty<T> | Initial/current + UI changes, completed khi control dealloc | Main, latest behavior | TextField, Switch |
 | ControlEvent<T> | UI events, không initial, completed khi control dealloc | Main | Button tap, selection |
 
-Single success khác Observable next: success là terminal event của trait; asObservable() biểu diễn nó thành next rồi completed. Dispose không phát completed cho observer. Không ép mọi Observable thành Single chỉ vì muốn một kết quả: phải có finite contract.
+Single success khác Observable next: success là terminal event của trait; asObservable() biểu diễn nó thành next rồi completed. Dispose (hủy đăng ký tài nguyên Rx) không phát completed cho observer (bên nhận sự kiện). Không ép mọi Observable thành Single chỉ vì muốn một kết quả: phải có finite quy ước.
 
 ## 2. Single – API request một kết quả
 
@@ -98,7 +107,7 @@ fetchProduct(url: url)
     .disposed(by: bag)
 ```
 
-Endpoint minh họa, không phải API thực. Mỗi subscription tạo URLSessionTask; dispose cancel underlying task. Không log response chứa PII/token. Single không tự share hoặc main; hai subscribe có thể tạo hai requests. HTTP transport success không đồng nghĩa 2xx/business success. Nếu server trả 204, chọn Completable hoặc response contract phù hợp thay decode Product.
+Endpoint (địa chỉ hoặc thao tác API) minh họa, không phải API thực. Mỗi subscription tạo URLSessionTask; dispose cancel underlying task. Không log response chứa PII/token. Single không tự share hoặc main; hai subscribe có thể tạo hai requests. HTTP (giao thức trao đổi request và response) transport (tầng vận chuyển dữ liệu) success không đồng nghĩa 2xx/business success. Nếu server trả 204, chọn Completable hoặc response quy ước phù hợp thay decode Product.
 
 ### Single operators
 
@@ -117,11 +126,11 @@ func priceForProduct(repo: any ProductRepository, id: Int) -> Single<Decimal> {
 }
 ```
 
-map vẫn giữ Single vì mỗi success chuyển thành đúng một success. flatMap nối Single phụ thuộc (product ID trước, price sau). Single.zip cho nhiều request độc lập; nếu một lỗi, result lỗi. retry tạo subscription mới, chỉ retry transient/idempotent theo policy. Single.catch có thể fallback sang Single khác.
+map vẫn giữ Single vì mỗi success chuyển thành đúng một success. flatMap nối Single phụ thuộc (product ID trước, price sau). Single.zip cho nhiều request độc lập; nếu một lỗi, result lỗi. retry tạo subscription mới, chỉ retry transient/idempotent (không phát sinh hiệu ứng lặp ngoài ý muốn) theo policy. Single.catch có thể fallback (phương án dự phòng) sang Single khác.
 
 ## 3. Maybe – Có hoặc không có kết quả
 
-Local cache lookup có thể miss bình thường, không phải error.
+Local cache (bộ nhớ đệm) lookup có thể miss bình thường, không phải error.
 
 ```swift
 import RxSwift
@@ -140,7 +149,7 @@ cachedProduct(id: 1, cache: [:])
     .disposed(by: bag)
 ```
 
-Dictionary snapshot immutable trong ví dụ; real disk/DB lookup có thể throw. Maybe.empty() là complete không value; Maybe.error(error) là lỗi thực sự. Single<Product?> có một success kể cả nil; Maybe<Product> có thể không next. Hai contract khác nhau khi kết hợp operators.
+Dictionary snapshot immutable trong ví dụ; real disk/DB lookup có thể throw. Maybe.empty() là complete không value; Maybe.error(error) là lỗi thực sự. Single<Product?> có một success kể cả nil; Maybe<Product> có thể không next. Hai quy ước khác nhau khi kết hợp operators.
 
 ### Cache-first với Maybe
 
@@ -194,7 +203,7 @@ let titles = selectedIDs.map { "Item \($0)" }
 titles.subscribe(onNext: { print($0) }).disposed(by: bag)
 ```
 
-Infallible giữ contract no-error nhưng không tự chuyển main, không tự share/replay. Một số operators nhận throwing closure sẽ có overload/return type khác; kiểm tra signature, không force-cast. Dùng cho stream pure value hoặc đã map lỗi thành typed state. Không thay Single ở API có thể fail.
+Infallible giữ quy ước no-error nhưng không tự chuyển main, không tự share/replay. Một số operators nhận throwing closure sẽ có overload/return type khác; kiểm tra signature, không force-cast. Dùng cho stream pure value hoặc đã map lỗi thành typed state. Không thay Single ở API có thể fail.
 
 ```swift
 enum CatalogState {
@@ -238,7 +247,7 @@ Observable.of(1, 2).take(1).asSingle() // success(1)
 Observable<Int>.empty().asMaybe() // completed
 ```
 
-Không nhầm asSingle với take(1): asSingle cần biết stream có phát thêm hay không nên thường chờ completion nếu có một value; take(1) complete sau next đầu. Một hot stream có thể không complete, asSingle sẽ pending. Dùng timeout hoặc snapshot operator đúng contract. Không dùng asDriver(onErrorJustReturn: []) để che lỗi nghiệp vụ thành empty UI.
+Không nhầm asSingle với take(1): asSingle cần biết stream có phát thêm hay không nên thường chờ completion nếu có một value; take(1) complete sau next đầu. Một hot stream có thể không complete, asSingle sẽ pending. Dùng timeout hoặc snapshot operator đúng quy ước. Không dùng asDriver(onErrorJustReturn: []) để che lỗi nghiệp vụ thành empty UI.
 
 ## 7. Driver vs Signal – UIKit ViewModel
 
@@ -313,7 +322,7 @@ output.enabled.drive(loginButton.rx.isEnabled).disposed(by: bag)
 output.route.emit(onNext: { [weak self] in self?.showHome() }).disposed(by: bag)
 ```
 
-Ví dụ contract minh họa email-only login; auth thật cần credential/challenge/token/session. Attach bindings một lần trước user input; result share replay 0 tránh navigation replay khi rebind. State Driver replay 1 cho UI trong active connection; route derive từ non-replay result để không navigate từ old state khi subscriber đến muộn. Nếu navigation phải survive view absence, dùng durable state/coordinator acknowledgment thay Signal đơn thuần. Runtime main scheduler khác Swift 6 compiler actor isolation, kiểm tra SDK annotations.
+Ví dụ quy ước minh họa email-only login; auth thật cần credential/challenge/token/session. Attach bindings một lần trước đầu vào người dùng; result share replay 0 tránh navigation replay khi rebind. State Driver replay 1 cho UI trong active connection; route derive từ non-replay result để không navigate từ old state khi subscriber đến muộn. Nếu navigation phải survive view absence, dùng durable state/coordinator acknowledgment thay Signal đơn thuần. Runtime main scheduler khác Swift 6 compiler actor isolation, kiểm tra SDK annotations.
 
 ## 8. ControlProperty, ControlEvent và Binder
 
@@ -330,7 +339,7 @@ text.orEmpty
 tap.subscribe(onNext: { print("Tapped") }).disposed(by: bag)
 ```
 
-ControlProperty biểu diễn UI property initial/current + user changes, có value sink để bind vào control. Programmatic assignment (textField.text = ...) không mặc định phát control event; nếu cần nguồn state chung, update owner rồi bind UI, không dựa event giả. ControlEvent không initial value, completed khi control dealloc. Binder là observer hướng binding, giữ target weak, mặc định main scheduler, không nhận error hợp lệ; không phải Observable/trait stream, không subscribe Binder.
+ControlProperty biểu diễn UI property initial/current + người dùng changes, có value sink để bind vào control. Programmatic assignment (textField.text = ...) không mặc định phát control event; nếu cần nguồn state chung, update owner rồi bind UI, không dựa event giả. ControlEvent không initial value, completed khi control dealloc. Binder là observer hướng binding, giữ target weak, mặc định main scheduler, không nhận error hợp lệ; không phải Observable/trait stream, không subscribe Binder.
 
 ### Custom Binder
 
@@ -345,7 +354,7 @@ extension Reactive where Base: UILabel {
 }
 ```
 
-Sử dụng observable state map sang optional message rồi bind(to: label.rx.errorMessage). Không tạo custom ControlProperty nếu không đảm bảo contract UI/main/no-error/dealloc; Binder đủ cho write-only rendering.
+Sử dụng observable state map sang optional message rồi bind(to: label.rx.errorMessage). Không tạo custom ControlProperty nếu không đảm bảo quy ước UI/main/no-error/dealloc; Binder đủ cho write-only rendering.
 
 ## 9. Subjects & Relays
 
@@ -395,36 +404,45 @@ BehaviorSubject terminal: late subscriber nhận terminal chứ không phải lu
 * [RxSwift Reference](https://docs.rxswift.org/)
 * [Higher-order functions](higher-order-functions.md) · [Advanced operators](operators-advanced.md) · [RxSwift thực tế](practical-patterns.md)
 
+## Chọn contract phát dữ liệu trước khi chọn type
+
+Single biểu diễn một success hoặc error nếu kết thúc, Maybe có thể complete không có value, Completable chỉ complete/error; Infallible không phát error theo type quy ước. Subject vừa là Observer vừa Observable, Relay không phát terminal error/completed. Driver hợp UI state với sharing/scheduler, Signal hợp event không replay. Không cho View tùy ý onNext vào state owner nếu chỉ cần read-only output.
 
 ## Kiểm tra kiến thức
 
-**Single có chắc sẽ emit không?**
+### 1. Single có chắc sẽ emit không?
 
-Contract nếu terminate là success hoặc failure; never/pending/dispose vẫn có thể không có terminal cho observer. Timeout/cancellation policy cần riêng.
+Single mô tả quy ước nếu kết thúc: một success hoặc một failure, không phải nhiều next. Nó có thể không kết thúc nếu wrapper callback sai hoặc server không phản hồi mà không timeout/cancel. Vì vậy test timeout, disposal và API error, không coi Single là bảo đảm thời gian hoàn tất.
+
+### 2. Driver replay có vĩnh viễn không?
+
+Driver có sharing strategy replay latest trong phạm vi connection theo quy ước RxCocoa, không phải cache bền vững. Khi không còn subscriber và reconnect, upstream có thể chạy lại. Nếu cần trạng thái qua screen/app restart, owner/repository giữ state/persist; không dựa vào replay như database.
+
+### 3. Navigation dùng Driver hay Signal?
+
+Navigation thường là one-shot event; Signal không replay latest giúp tránh view subscribe lại rồi điều hướng lần nữa. State path durable là trường hợp khác và có thể biểu diễn state. Chọn theo delivery semantics, quản lý dedup/lifetime; không chỉ theo thói quen.
+
+### 4. RxRelay có thread-safe cho counter value += 1?
+
+Read-modify-write gồm nhiều bước; dù API relay có synchronization nội bộ, hai bên gọi đọc cùng value rồi accept có thể làm mất increment. Serialize toàn bộ mutation qua owner/actor/serial scheduler hoặc reducer, không coi atomic mỗi access là atomic transaction.
+
+### Câu hỏi ôn tập bổ sung
 
 **Single vs Maybe?**
 
-Single success có đúng một payload; Maybe cho phép empty completion. Cache miss là Maybe.empty, DB failure là error.
+Single khi kết thúc phải success một value hoặc error; Maybe có thêm trường hợp completed không value. Ví dụ API lấy detail theo ID thường Single nếu quy ước thiếu là error; cache lookup có thể Maybe.empty khi miss. DB read lỗi không biến thành empty nếu cần báo lỗi/đo chất lượng dữ liệu.
 
 **Completable vs Single<Void>?**
 
-Completable không next, completed/error; Single<Void> success chứa () hoặc failure.
+Completable biểu diễn một thao tác hoàn thành hoặc lỗi, không có next success value; Single<Void> có success với giá trị () hoặc failure. Cả hai dùng được cho save không trả data, chọn theo API quy ước và composition. Không coi completion khi dispose là đã lưu thành công.
 
 **Trait nào tự main thread?**
 
-RxCocoa Driver/Signal/ControlProperty/ControlEvent có main contract; Single/Maybe/Completable/Infallible không.
+RxCocoa Driver/Signal/ControlProperty/ControlEvent có quy ước scheduler UI riêng. Single, Maybe, Completable và Infallible không tự chuyển UI delivery sang main. Khi bind UI từ source tùy ý, dùng trait/binding phù hợp và nhớ main scheduler không đồng nghĩa compiler actor isolation.
 
 **Infallible vs Driver?**
 
-Cùng không error, nhưng Infallible không mặc định main/share/replay, Driver có UI scheduler và replay while connected.
-
-**Driver replay có vĩnh viễn không?**
-
-Không, .whileConnected theo active subscriptions; persistent state/repository cache riêng.
-
-**Navigation dùng Driver hay Signal?**
-
-Signal cho transient one-shot event; Driver state replay dễ navigate lại. Durable route cần state/acknowledgment.
+Infallible cam kết không phát error trong type quy ước nhưng không tự share/replay hoặc main scheduler. Driver bổ sung UI-specific sharing/replay và main delivery. Chọn Infallible cho stream không lỗi không ràng buộc UI, Driver cho state UI; vẫn quản lý subscription vòng đời.
 
 **ControlProperty có phản ánh textField.text = value không?**
 
@@ -432,27 +450,23 @@ Không mặc định, UI property source phát initial và user-triggered contro
 
 **Binder khác Observer?**
 
-Binder là observer chuyên UI binding, weak target, scheduler, không xử lý error như normal observer; không có source stream.
+Observer là quy ước nhận event chung; Binder của RxCocoa dùng để bind giá trị tới target theo scheduler và không bind error như một next. Nó hỗ trợ tránh giữ target theo quy ước. Bên ViewModel công bố output state, View bind qua Binder/Driver phù hợp thay expose subject mutable tùy ý.
 
 **BehaviorSubject vs BehaviorRelay?**
 
-Cả hai latest, Subject terminal error/completed được, Relay không terminal; phù hợp long-lived UI state.
+Cả hai giữ latest value cho subscriber nhận theo quy ước. BehaviorSubject có thể terminal error/completed; BehaviorRelay bọc behavior subject nhưng accept value và không terminal qua API relay. Với UI state dài sống, Relay tiện vì lỗi được biểu diễn bằng state, không terminate stream; vẫn cần owner/isolation.
 
 **AsyncSubject vs Single?**
 
-AsyncSubject multicast giữ last next đến complete, Single contract one success/error nhưng không tự share; khác ownership/producer.
+AsyncSubject multicast giữ last next đến complete, Single quy ước one success/error nhưng không tự share; khác ownership/producer.
 
 **Vì sao asSingle() trên BehaviorRelay không trả ngay?**
 
-Relay không complete, asSingle phải đảm bảo không có element thứ hai; dùng first/take(1) nếu snapshot.
+asSingle kiểm tra sequence có đúng một element và hoàn tất theo quy ước; relay không complete, dù có latest value ngay nó vẫn không biết có thêm event hay không. Nếu muốn lấy đúng một giá trị hiện tại, dùng value theo quy ước hoặc take(1).asSingle() phù hợp; không coi toàn relay là Single.
 
 **asDriver fallback có giữ search chạy sau lỗi?**
 
-Fallback ngoài outer pipeline có thể complete; catch inner mỗi request để query sau vẫn xử lý.
-
-**RxRelay có thread-safe cho counter value += 1?**
-
-Compound read-modify-write không atomic, serialize mutation.
+Nếu error thoát đến asDriver và fallback thay stream đã lỗi rồi complete, outer search có thể không tiếp tục. Bắt lỗi trong inner request, map thành SearchState.failed, outer query vẫn sống; asDriver dùng như boundary UI. Test query thứ hai sau lỗi query đầu.
 
 ## Bài thực hành
 

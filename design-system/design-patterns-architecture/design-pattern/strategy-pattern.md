@@ -1,14 +1,14 @@
 # Strategy Pattern: thay đổi thuật toán qua contract
 
-Gallery có cách resize thumbnail cho list, detail hay watch. Strategy đóng gói nhiều thuật toán cùng interface để caller không cần biết loại ảnh hay implementation cụ thể. Chọn strategy ở composition root hoặc theo rule rõ ràng.
+Strategy (mẫu thay đổi thuật toán qua contract) là mẫu thiết kế cho phép thay đổi cách thực hiện một công việc thông qua cùng một giao diện. Ví dụ, xử lý ảnh cho thumbnail, màn hình chi tiết và Apple Watch cần kích thước khác nhau. Thay vì để mọi màn hình chứa cùng chuỗi if–else, chúng ta có thể cung cấp thuật toán thích hợp.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Caller giữ ImageResizeStrategy abstraction, chọn implementation khi tạo hoặc theo rule. Khi request resize, caller gọi contract chung. Thêm strategy mới không cần sửa caller nếu contract và composition đã đúng.
+Caller giữ ImageResizeStrategy abstraction (trừu tượng hóa), chọn phần triển khai khi tạo hoặc theo rule. Khi request resize, bên gọi gọi quy ước chung. Thêm strategy mới không cần sửa bên gọi nếu quy ước và composition (ghép các thành phần để tạo hành vi) đã đúng.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Strategy là behavioral pattern: đóng gói các thuật toán có cùng contract, thay đổi implementation khi runtime/composition mà caller không cần biết chi tiết. Khác State pattern: State thay behavior theo trạng thái nội bộ; Strategy chọn phương án xử lý. Không cần inheritance, dùng protocol + composition.
+Strategy là behavioral pattern: đóng gói các thuật toán có cùng quy ước, thay đổi phần triển khai khi runtime/composition mà bên gọi không cần biết chi tiết. Khác State pattern: State thay behavior theo trạng thái nội bộ; Strategy chọn phương án xử lý. Không cần inheritance (kế thừa từ lớp cha), dùng protocol + composition.
 
 ### Ví dụ image processing
 
@@ -47,18 +47,27 @@ struct ImageProcessor {
 }
 ```
 
-Fit giữ aspect ratio; Stretch thay đổi ratio. Validate size > 0 trước call; production ảnh lớn dùng ImageIO downsample thay decode/draw full UIImage. Caller inject strategy theo feature, test bằng fake. Strategy cũng dùng cho cache policy, retry policy, sort, payment provider adapter (không tự xử lý card secret).
+Fit giữ aspect ratio; Stretch thay đổi ratio. Validate size > 0 trước call; production ảnh lớn dùng ImageIO downsample thay decode/draw full UIImage. Caller inject strategy theo feature, test bằng fake. Strategy cũng dùng cho cache (bộ nhớ đệm) policy, retry policy, sort, payment provider adapter (không tự xử lý card secret).
 
 ### Ưu và nhược điểm
 
-Ưu: OCP, tách algorithm khỏi caller, test và thay implementation dễ. Nhược: nhiều types/indirection, caller/composition root phải chọn strategy đúng; không over-engineer nếu chỉ một if đơn giản. DI cung cấp strategy; Factory tạo strategy, không đồng nghĩa Strategy.
+Ưu: OCP (nguyên tắc mở rộng mà hạn chế sửa code có sẵn), tách algorithm khỏi bên gọi, test và thay phần triển khai dễ. Nhược: nhiều types/indirection, caller/composition root (nơi tạo và lắp ghép dependency) phải chọn strategy đúng; không over-engineer nếu chỉ một if đơn giản. DI (cơ chế cấp dependency từ bên ngoài) cung cấp strategy; Factory (mẫu tạo đối tượng) tạo strategy, không đồng nghĩa Strategy.
 
+## Thay chính sách mà không sửa caller
+
+Strategy đóng gói lựa chọn thuật toán dưới một quy ước. Ví dụ ImageProcessor chọn downsample thumbnail hoặc full-size export; Gallery gọi process không biết chi tiết. Khi chỉ có hai trường hợp cố định, switch có thể đơn giản hơn; strategy hữu ích khi chính sách mới thường thêm hoặc cần inject/test độc lập.
 
 ## Kiểm tra kiến thức
 
-**Strategy vs Factory?**
+### 1. Strategy vs Factory?
 
-Strategy chọn behavior; Factory tạo object.
+Strategy biểu diễn cách thực hiện behavior, ví dụ RetryPolicy tính có retry và delay. Factory chịu trách nhiệm tạo object phù hợp, có thể tạo strategy theo environment. Hai pattern phối hợp nhưng không đồng nhất: Factory chọn phần triển khai, Strategy chạy thuật toán qua quy ước.
+
+### 2. Strategy có state không?
+
+Có thể có nếu quy ước cho phép, ví dụ rate limiter giữ số lần retry. Nhưng phải quản lý scope và concurrency; shared strategy mutable giữa request có thể làm policy sai. Với thuật toán thuần, struct immutable dễ test và truyền an toàn hơn.
+
+### Câu hỏi ôn tập bổ sung
 
 **Strategy vs State?**
 
@@ -68,10 +77,6 @@ Strategy là thuật toán thay thế; State phản ánh lifecycle và transitio
 
 Nhiều thuật toán thay đổi độc lập, cần test/extension; switch nhỏ exhaustive enum có thể đơn giản hơn.
 
-**Strategy có state không?**
-
-Có thể, nhưng contract rõ và ownership/thread safety đúng; immutable strategy dễ reuse.
-
 **Ví dụ retry policy?**
 
 Strategy chọn retry/backoff theo method/status/idempotency, API client inject policy, test 401/429/5xx.
@@ -79,7 +84,7 @@ Strategy chọn retry/backoff theo method/status/idempotency, API client inject 
 ## Bài thực hành
 
 - Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
-- Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code caller.
+- Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code bên gọi.
 
 **Bài trước:** [Observer Pattern: đăng ký và nhận sự kiện](observer-pattern.md)
 

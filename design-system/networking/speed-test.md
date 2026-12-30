@@ -1,22 +1,22 @@
 # Speed Test: Download, Upload và Latency
 
-Speed Test phải định nghĩa đang đo throughput hay latency. Nếu đơn vị, payload, thời gian và network path không được kiểm soát, con số hiển thị có thể sai. Hãy xây state machine đo thử trước khi tối ưu thuật toán.
+Speed Test đo tốc độ truyền dữ liệu và độ trễ của kết nối mạng. Ví dụ, tải 10 MB trong 2 giây cho kết quả bao nhiêu Mbps? Trước khi viết code, cần hiểu đơn vị, thời gian được tính từ đâu, dữ liệu nào thực sự được truyền và những yếu tố khiến kết quả thay đổi.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Quy trình đo gồm chọn endpoint, warm-up, đếm byte thực nhận/gửi, đo elapsed bằng thời gian monotonic, tính Mbps và cập nhật UI theo sample. Network path, server capacity, caching và payload ảnh hưởng kết quả. Latency cần nêu rõ HTTP timing hay loại phép đo khác.
+Quy trình đo gồm chọn endpoint (địa chỉ hoặc thao tác API), warm-up, đếm byte thực nhận/gửi, đo elapsed bằng thời gian monotonic, tính Mbps và cập nhật UI theo sample. Network path, server capacity, caching và payload ảnh hưởng kết quả. Latency cần nêu rõ HTTP (giao thức trao đổi request và response) timing hay loại phép đo khác.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Throughput là lượng dữ liệu thực truyền mỗi giây; bandwidth là năng lực đường truyền. Mbps = bytes * 8 / elapsedSeconds / 1_000_000. MB/s khác Mbps (8 lần). Latency là thời gian khứ hồi; ICMP RTT khác TCP connect time/HTTP latency/TTFB. Jitter là biến thiên latency; packet loss là tỷ lệ packet mất.
+Throughput (lượng dữ liệu thực truyền mỗi đơn vị thời gian) là lượng dữ liệu thực truyền mỗi giây; bandwidth (năng lực truyền dữ liệu) là năng lực đường truyền. Mbps = bytes * 8 / elapsedSeconds / 1_000_000. MB/s khác Mbps (8 lần). Latency là thời gian khứ hồi; ICMP RTT khác TCP (giao thức truyền byte stream tin cậy) connect time/HTTP latency/TTFB. Jitter (độ biến thiên độ trễ) là biến thiên latency; packet loss (tỷ lệ gói tin bị mất) là tỷ lệ packet mất.
 
 ### Cơ chế đo
 
-1. Chọn endpoint đủ năng lực, khu vực phù hợp, ghi interface/path, warm-up và cache policy; không đo dữ liệu cache.
-2. Download: URLSession data delegate đếm bytes và monotonic time, đo riêng warm-up; có thể nhiều stream giới hạn để saturate link; không giữ cả payload trong RAM.
+1. Chọn endpoint đủ năng lực, khu vực phù hợp, ghi interface/path, warm-up và cache (bộ nhớ đệm) policy; không đo dữ liệu cache.
+2. Download: URLSession (API Apple để thực hiện network transfer) data delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác) đếm bytes và monotonic time, đo riêng warm-up; có thể nhiều stream giới hạn để saturate link; không giữ cả payload trong RAM.
 3. Upload: uploadTask gửi payload không dễ nén, đếm progress và xác nhận server thực nhận.
-4. Latency: nhiều request nhỏ, median/p95; ghi rõ HTTP RTT hay ICMP. URLSessionTaskMetrics tách DNS/TCP/TLS, chú ý reuse connection.
-5. Kết thúc theo duration/byte cap, cancel task/session, báo error; VPN trước/sau cùng endpoint nhưng không khẳng định chỉ VPN gây chênh lệch.
+4. Latency: nhiều request nhỏ, median/p95; ghi rõ HTTP RTT hay ICMP. URLSessionTaskMetrics tách DNS/TCP/TLS (giao thức bảo vệ dữ liệu khi truyền), chú ý reuse connection.
+5. Kết thúc theo duration/byte cap, cancel task/session, báo error; VPN (mạng riêng ảo) trước/sau cùng endpoint nhưng không khẳng định chỉ VPN gây chênh lệch.
 
 ```swift
 import Foundation
@@ -60,7 +60,7 @@ Một counter cho một lần đo, dùng URLSession riêng với delegate queue 
 
 ### Edge cases
 
-* Wi-Fi/cellular handover hoặc VPN đổi trạng thái: đánh dấu kết quả không đồng nhất, cancel/restart theo lựa chọn user.
+* Wi-Fi/cellular handover hoặc VPN đổi trạng thái: đánh dấu kết quả không đồng nhất, cancel/restart theo lựa chọn người dùng.
 * Run ID tránh kết quả cũ ghi đè test mới; timeout, captive portal, no network, low data mode.
 * Speed test tốn data/pin, thông báo trước cellular, giới hạn duration/bytes.
 * Test math với fake clock/transport, 0 duration, interrupted transfer; đo device thật.
@@ -139,16 +139,25 @@ Endpoint phải hỗ trợ HEAD. HTTP elapsed có thể gồm DNS/TCP/TLS/server
 
 Idle → latency → download → upload → result; error/cancel bất kỳ bước. Run ID chặn callback cũ ghi đè run mới; throttle progress, UI main actor. Path/VPN đổi giữa test: báo mixed hoặc restart theo policy. Cảnh báo data usage, giới hạn duration/bytes, xử lý Low Data Mode. Test fake clock/transport, interrupted connection, zero duration, stale callback.
 
+## Định nghĩa phép đo trước khi tính Mbps
+
+Nếu download 10 MB trong 2 giây, với MB thập phân là 10 triệu byte, kết quả 40 Mbps vì một byte 8 bit. Đây là application throughput theo bytes nhận và khoảng thời gian đã định nghĩa; không nhất thiết bằng bandwidth đường truyền hay số byte thực trên wire. Đo có warm-up, cache disabled và endpoint đủ khả năng; ghi rõ có gồm DNS/TLS hay không.
 
 ## Kiểm tra kiến thức
 
-**Download 10 MB trong 2 giây?**
+### 1. Download 10 MB trong 2 giây?
 
-40 Mbps (MB thập phân).
+Công thức Mbps = byte × 8 / giây / 1.000.000. Với 10.000.000 byte trong 2 s là 40 Mbps. Nếu dùng MiB (1.048.576 byte), kết quả khác; phải thống nhất đơn vị. Nếu elapsed bằng 0 hoặc transfer lỗi, không hiển thị 0 Mbps như kết quả thành công.
 
-**HTTP ping giống ICMP?**
+### 2. Average samples có duration khác nhau?
 
-Không, HTTP gồm overhead protocol/server tùy phương pháp.
+Không lấy trung bình cộng các Mbps nếu mỗi sample dài khác nhau. Tổng bytes chia tổng elapsed cho các khoảng nối tiếp; với nhiều stream song song, cộng bytes rồi chia cùng wall-clock duration, không cộng thời lượng từng stream. Loại warm-up theo quy tắc công bố và không tính error body.
+
+### 3. HTTP ping giống ICMP?
+
+Không. HEAD request đo HTTP elapsed có thể bao gồm DNS, TCP, TLS, server processing và network; ICMP echo đo một loại round-trip ở tầng khác. Dùng URLSessionTaskMetrics để tách các phase khi có thể và gọi tên đúng phép đo, ví dụ HTTP latency median/p95.
+
+### Câu hỏi ôn tập bổ sung
 
 **Tại sao speed không ổn định?**
 
@@ -156,7 +165,7 @@ Endpoint, radio, congestion, TCP ramp-up, TLS, VPN route và sampling. Đo nhi�
 
 **5 stream truyền tổng 100 MB trong 10s?**
 
-80 Mbps nếu MB thập phân, không chia cho 50s.
+Nếu tổng cả 5 stream thực nhận 100.000.000 byte trong cùng 10 giây wall-clock thì aggregate throughput = 100.000.000 × 8 / 10 / 1.000.000 = 80 Mbps. Không chia cho tổng 50 giây vì các stream chạy đồng thời. Nếu đo nối tiếp thì tổng duration mới phù hợp.
 
 **Tại sao kết quả đo không bằng tốc độ gói mạng?**
 
@@ -166,13 +175,9 @@ Radio, congestion, TCP ramp-up, endpoint capacity, protocol overhead, VPN route 
 
 Delegate nhận payload bytes, wire có headers/TLS/compression/retransmission; báo rõ phương pháp.
 
-**Average samples có duration khác nhau?**
-
-Tổng bytes/tổng duration cho sequential; parallel dùng tổng bytes/chung wall time, không trung bình speed đơn giản.
-
 **Latency p95 và median dùng khi nào?**
 
-Median typical, p95 tail latency; nhiều samples cùng endpoint/path, ghi rõ HTTP/TCP/ICMP phương pháp.
+Median là giá trị giữa, mô tả latency điển hình; p95 là ngưỡng khoảng 95% mẫu không vượt, cho thấy tail latency khi một số request chậm. Với người dùng experience, p95 giúp phát hiện hitches/slow requests bị che bởi average. Đo đủ samples và cùng endpoint/path/method, coi timeout riêng.
 
 ## Bài thực hành
 

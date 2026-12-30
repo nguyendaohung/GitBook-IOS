@@ -1,6 +1,6 @@
 # Any, AnyObject, any Protocol và some Protocol
 
-Ta thường gặp Any khi đọc JSON hoặc AnyObject khi khai báo delegate. Tuy nhiên, dùng kiểu quá rộng làm mất thông tin mà compiler có thể kiểm tra. Generic, existential và opaque type là những cách khác nhau để cân bằng tính linh hoạt với type safety.
+Khi khai báo biến hoặc tham số mà chưa biết chính xác kiểu dữ liệu, Swift cung cấp Any, AnyObject, generic (tham số hóa kiểu dữ liệu) và các dạng protocol khác nhau. Không phải những kiểu này dùng thay thế cho nhau. Chúng ta sẽ xét từng trường hợp để biết khi nào nên cho phép kiểu linh hoạt và khi nào cần giới hạn để compiler kiểm tra lỗi.
 
 ## Chọn đúng mức độ trừu tượng
 
@@ -12,11 +12,11 @@ Ta thường gặp Any khi đọc JSON hoặc AnyObject khi khai báo delegate. 
 | some P | Một concrete type ẩn nhưng nhất quán | Return type SwiftUI, factory che implementation |
 | T: P | Generic giữ type relationship | Thuật toán type-safe |
 
-Ví dụ delegate được đánh dấu AnyObject để có thể giữ weak reference. Đừng dùng Any cho mọi model chỉ vì linh hoạt; caller sẽ phải cast runtime và có thể sai kiểu.
+Ví dụ delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác) được đánh dấu AnyObject để có thể giữ weak reference (tham chiếu yếu). Đừng dùng Any cho mọi model chỉ vì linh hoạt; bên gọi sẽ phải cast runtime (thời điểm chương trình thực thi) và có thể sai kiểu.
 
 ## Any, AnyObject, any Protocol và some Protocol
 
-Any chứa giá trị bất kỳ (struct, class, enum, function); AnyObject là class-bound existential, có Objective-C bridging khi tương tác Foundation. any Protocol chứa conforming value, có thể là struct/class nếu protocol không class-bound. some Protocol che một concrete type cố định; generic giữ type relationship.
+Any chứa giá trị bất kỳ (struct, class, enum, function); AnyObject là class-bound existential (kiểu bao gói một giá trị tuân protocol), có Objective-C bridging khi tương tác Foundation (framework cung cấp dịch vụ hệ thống cơ bản). any Protocol chứa conforming value, có thể là struct/class nếu protocol không class-bound. some Protocol che một kiểu cụ thể cố định; generic giữ type relationship (quan hệ giữa các bản ghi).
 
 ```swift
 protocol EventHandler: AnyObject {
@@ -33,23 +33,29 @@ for value in values {
 }
 ```
 
+## Giữ kiểu dữ liệu cụ thể lâu nhất có thể
+
+Bạn muốn inject nguồn FavoritesRepository mà không phụ thuộc API (giao diện giao tiếp giữa các thành phần/hệ thống) hay local database. `any FavoritesRepository` giữ một giá trị thực thi protocol, giúp thay phần triển khai lúc chạy. Không nên dùng Any rồi cast trong ViewModel (thành phần xử lý state và intent cho View), vì compiler không còn biết các method hợp lệ; lỗi sẽ dồn về runtime. Dùng generics hoặc protocol theo quy ước; dùng Any khi thực sự phải nhận dữ liệu không đồng nhất như payload bridge.
+
 ## Kiểm tra kiến thức
 
-**Tại sao delegate thường AnyObject?**
+### 1. Any vs any Protocol?
 
-Cho phép weak reference để tránh retain cycle, chỉ class instance conform.
+Any có thể chứa bất kỳ giá trị Swift nào và không cam kết interface. any Protocol là existential type (kiểu bao gói một implementation tuân protocol), bên gọi chỉ gọi các requirement của protocol. Ví dụ any ImageLoader đảm bảo có hàm load, Any buộc cast lại mới biết có hàm gì. Dùng protocol existential khi muốn thay phần triển khai mà không đánh mất quy ước.
+
+### 2. Tại sao delegate thường AnyObject?
+
+Class-bound protocol bằng AnyObject giới hạn phần triển khai là reference type, nên property delegate có thể khai báo weak (weak cần tham chiếu đối tượng). Điều này phù hợp quan hệ màn hình gọi callback về owner mà không muốn giữ owner sống. Không phải mọi protocol đều cần AnyObject; nếu mô tả behavior thuần như Formatter, struct có thể conform.
+
+### Câu hỏi ôn tập bổ sung
 
 **as? vs as!?**
 
-as? trả optional khi cast fail; as! trap nếu type sai. Ưu tiên type-safe generic/protocol.
+as? thử cast và trả Optional, nil nếu không phù hợp; as! ép cast và trap/crash nếu sai. Với JSON/NSObject hoặc API runtime input, xử lý cast fail rõ ràng. Nếu có thể, dùng typed generic/protocol để tránh cast. Chỉ force cast khi invariant đã được bảo đảm và hiểu rủi ro.
 
 **AnyObject có phải mọi Swift type?**
 
 Không, chỉ class reference trong type system; một số value có thể bridge sang Foundation object.
-
-**Any vs any Protocol?**
-
-Any không đảm bảo method; existential protocol giữ contract có thể gọi, tùy associated type constraints.
 
 ## Bài thực hành
 

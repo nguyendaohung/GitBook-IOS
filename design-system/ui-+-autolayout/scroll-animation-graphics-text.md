@@ -1,10 +1,10 @@
 # Scroll View, Core Animation, Core Graphics và Text
 
-Một màn hình có ảnh, nội dung dài và animation đòi hỏi nhiều kỹ thuật: viewport quản lý cuộn, layer quản lý hiển thị, Core Graphics vẽ hình và attributed string thể hiện style text. Mỗi kỹ thuật có một vai trò; không dùng chúng thay thế nhau.
+Để xây dựng một màn hình cuộn có hình ảnh, chữ và hiệu ứng chuyển động, chúng ta cần nhiều công cụ khác nhau. UIScrollView hỗ trợ cuộn nội dung; Core Animation điều khiển các lớp hiển thị; Core Graphics hỗ trợ vẽ; Attributed String cho phép định dạng chữ. Bài học lần lượt giải thích nhiệm vụ của từng thành phần.
 
 ## 1. UIScrollView: contentSize, contentInset, contentOffset
 
-UIScrollView hiển thị một viewport nhỏ hơn content. bounds.size là kích thước viewport; contentSize là kích thước vùng nội dung; contentOffset là vị trí cuộn trong hệ tọa độ content; contentInset là khoảng đệm bổ sung quanh content. adjustedContentInset gồm contentInset và system adjustment (safe area/bar) theo configuration.
+UIScrollView hiển thị một viewport (vùng nội dung đang hiển thị) nhỏ hơn content. bounds.size là kích thước viewport; contentSize là kích thước vùng nội dung; contentOffset (độ dịch nội dung cuộn) là vị trí cuộn trong hệ tọa độ content; contentInset (khoảng chèn quanh nội dung cuộn) là khoảng đệm bổ sung quanh content. adjustedContentInset gồm contentInset và system adjustment (safe area/bar) theo configuration (tập tham số cấu hình).
 
 ```swift
 import UIKit
@@ -52,15 +52,15 @@ final class ScrollExample: UIViewController {
 }
 ```
 
-contentLayoutGuide định nghĩa content geometry; frameLayoutGuide định nghĩa viewport. Pin content width bằng frame width để vertical scroll. Content height cần đủ constraints từ top tới bottom; stack intrinsic size từ arrangedSubviews. Không vừa set contentSize thủ công vừa dùng Auto Layout không nhất quán. Table/Collection đã kế thừa scroll view, có data source/reuse/prefetch; không tạo hàng nghìn UIView trong stack nếu list lớn.
+contentLayoutGuide định nghĩa content geometry; frameLayoutGuide định nghĩa viewport. Pin content width bằng frame width để vertical scroll. Content height cần đủ constraints từ top tới bottom; stack intrinsic size từ arrangedSubviews. Không vừa set contentSize thủ công vừa dùng Auto Layout không nhất quán. Table/Collection đã kế thừa scroll view, có data source/reuse/prefetch (tải trước); không tạo hàng nghìn UIView trong stack nếu list lớn.
 
 ### Thực tế: keyboard, pagination và scroll indicator
 
-Keyboard avoidance: keyboardLayoutGuide (iOS 15+) hoặc keyboard notification + coordinate conversion; điều chỉnh bottom constraint/inset và scroll active field, tránh cộng safe area hai lần. contentInsetAdjustmentBehavior quyết định automatic adjustment. scrollIndicatorInsets điều chỉnh indicator, không thay content position. scrollViewDidScroll có tần suất cao; throttle/sample metrics, không call API mỗi pixel. Pagination theo stable cursor/isLoading/hasMore và threshold, tránh duplicate trigger.
+Keyboard avoidance: keyboardLayoutGuide (iOS 15+) hoặc keyboard notification + coordinate conversion; điều chỉnh bottom constraint/inset và scroll active field, tránh cộng safe area (vùng bố trí tránh phần bị che của hệ thống) hai lần. contentInsetAdjustmentBehavior quyết định automatic adjustment. scrollIndicatorInsets điều chỉnh indicator, không thay content position. scrollViewDidScroll có tần suất cao; throttle/sample metrics, không call API (giao diện giao tiếp giữa các thành phần/hệ thống) mỗi pixel. Pagination (phân trang dữ liệu) theo stable cursor/isLoading/hasMore và threshold, tránh duplicate trigger.
 
 ## 2. CGRect, CGPoint, CGSize và CGAffineTransform
 
-CGRect gồm origin CGPoint và size CGSize, đơn vị point với UIKit. frame trong superview, bounds local, center trong superview. CGAffineTransform là affine transform 2D (translation/rotation/scale/shear); thứ tự concatenation quan trọng. Khi transform không identity, tránh đặt frame trực tiếp vì frame là bounding rectangle.
+CGRect gồm origin CGPoint và size CGSize, đơn vị point với UIKit (framework giao diện truyền thống của iOS). frame trong superview, bounds local, center trong superview. CGAffineTransform là affine transform (phép biến đổi hình học) 2D (translation/rotation/scale/shear); thứ tự concatenation quan trọng. Khi transform không identity (định danh để nhận biết cùng một thực thể), tránh đặt frame trực tiếp vì frame là bounding rectangle.
 
 ```swift
 import UIKit
@@ -77,7 +77,7 @@ Point conversion dùng convert(_:to:) / convert(_:from:) giữa coordinate space
 
 ## 3. Core Animation: CALayer, animation và rendering
 
-UIView có backing CALayer. UIKit quản lý event/layout; Core Animation compositing/rendering và animatable properties (opacity, position, transform, bounds...). Model layer chứa giá trị đích, presentation layer phản ánh giá trị đang animate, render server thực thi compositing. Không mutate presentation layer. UIView.animate thay model properties trong transaction, animation interpolation do system.
+UIView có backing CALayer. UIKit quản lý event/layout; Core Animation compositing/rendering và animatable properties (opacity, position, transform, bounds...). Model layer chứa giá trị đích, presentation layer phản ánh giá trị đang animate, render server thực thi compositing (ghép các lớp nội dung hiển thị). Không mutate presentation layer. UIView.animate thay model properties trong transaction, animation interpolation do system.
 
 ```swift
 import UIKit
@@ -93,7 +93,7 @@ func showPanel(_ panel: UIView) {
 }
 ```
 
-Animate constraint: set constant mới rồi UIView.animate { ancestor.layoutIfNeeded() }; layoutIfNeeded trước khi đổi nếu cần baseline. UIViewPropertyAnimator cho interactive/interruptible animation (fractionComplete, pause/continue). Core Animation explicit CABasicAnimation:
+Animate constraint (ràng buộc bố cục): set constant mới rồi UIView.animate { ancestor.layoutIfNeeded() }; layoutIfNeeded trước khi đổi nếu cần baseline. UIViewPropertyAnimator cho interactive/interruptible animation (fractionComplete, pause/continue). Core Animation explicit CABasicAnimation:
 
 ```swift
 import QuartzCore
@@ -112,7 +112,7 @@ Ví dụ pulse quay về model opacity mặc định 1; explicit animation khôn
 
 ### Performance
 
-Offscreen rendering có thể xảy ra với masking/shadow/compositing tùy layer configuration; không mặc định cornerRadius luôn offscreen. Dùng Instruments Animation Hitches/Core Animation để đo. shadowPath có thể giúp shadow geometry ổn định, tránh rasterize mọi view (cache invalidation/scale/memory). Không làm CPU-heavy layout/drawing mỗi frame. Tôn trọng Reduce Motion và accessibility.
+Offscreen rendering có thể xảy ra với masking/shadow/compositing tùy layer configuration; không mặc định cornerRadius luôn offscreen. Dùng Instruments (bộ công cụ phân tích hiệu năng của Apple) Animation Hitches/Core Animation để đo. shadowPath có thể giúp shadow geometry ổn định, tránh rasterize mọi view (cache invalidation/scale/memory). Không làm CPU-heavy layout/drawing mỗi frame. Tôn trọng Reduce Motion và accessibility (khả năng tiếp cận của người dùng).
 
 ## 4. Core Graphics và custom drawing
 
@@ -165,7 +165,7 @@ label.attributedText = attributed
 label.numberOfLines = 0
 ```
 
-NSAttributedString immutable, NSMutableAttributedString mutate attributes/ranges. Swift AttributedString (iOS 15+) value type, SwiftUI Text có thể render attributes được hỗ trợ; bridge theo attribute scope, không giả định mọi UIKit attribute render giống SwiftUI. Dùng localized string catalog và semantic text, không hardcode substring tiếng Anh trong mọi locale. Dynamic Type, line break/paragraph style và accessibility.
+NSAttributedString immutable, NSMutableAttributedString mutate attributes/ranges. Swift AttributedString (iOS 15+) value type, SwiftUI Text có thể render attributes được hỗ trợ; bridge theo attribute scope, không giả định mọi UIKit attribute render giống SwiftUI. Dùng localized string catalog và semantic text, không ghi cố định substring tiếng Anh trong mọi locale. Dynamic Type, line break/paragraph style và accessibility.
 
 ```swift
 import SwiftUI
@@ -190,7 +190,25 @@ String operations: isEmpty, trimmingCharacters(in:), split, contains/range(of:),
 4. Attributed text có emoji/tiếng Việt, test NSRange đúng và Dynamic Type/RTL.
 5. List pagination: scroll threshold + state gate, test duplicate trigger và refresh.
 
+## Hiểu chi phí cuộn, vẽ và animation
+
+Một màn hình gallery cuộn mượt cần phân biệt layout (tính vị trí/kích thước), drawing (vẽ nội dung) và compositing (ghép layer thành khung hình). Khi người dùng cuộn, update cell và decode ảnh có thể làm main thread bận; layout thay đổi liên tục hoặc layer có hiệu ứng nặng có thể làm frame trễ. Chẩn đoán bằng Instruments trước khi chuyển sang custom drawing.
+
 ## Kiểm tra kiến thức
+
+### 1. Model layer vs presentation layer?
+
+Model layer giữ giá trị đích của thuộc tính layer; presentation layer phản ánh giá trị đang hiển thị trong animation đang chạy, nếu có. Ví dụ animate position đến điểm B, model có thể đã là B trong khi presentation nằm giữa A và B. Đọc presentation để lấy vị trí tức thời khi cần tiếp nối animation, không dùng nó làm state nghiệp vụ.
+
+### 2. ScrollView content không cuộn dù nhiều subviews?
+
+Scroll view cần contentSize đủ lớn trên trục cuộn. Với Auto Layout, constraint phải xác định được toàn bộ content layout guide, và frame layout guide xác định viewport; ví dụ vertical scroll, content width bằng frame width và top-bottom constraints khép kín. Kiểm tra constraints/insets thay vì gán contentSize tùy ý khi dùng Auto Layout.
+
+### 3. 60Hz vs 120Hz?
+
+60 Hz cho khoảng 16,7 ms giữa hai frame, 120 Hz khoảng 8,3 ms. Đây là frame interval, không phải toàn bộ thời gian CPU riêng app được sử dụng. Thiết bị có refresh rate thay đổi. Nếu layout/decode/update quá nặng thì frame bị trễ; đo hitches trên thiết bị và tối ưu bottleneck.
+
+### Câu hỏi ôn tập bổ sung
 
 **contentOffset khi ở đầu scroll có luôn 0?**
 
@@ -200,17 +218,9 @@ Không, y thường là -adjustedContentInset.top khi có inset.
 
 contentInset là developer-set, adjusted thêm system adjustment theo behavior.
 
-**ScrollView content không cuộn dù nhiều subviews?**
-
-Thiếu content constraints/contentSize hoặc content không vượt viewport; kiểm tra contentLayoutGuide/frameLayoutGuide.
-
 **Pagination gọi lặp nhiều lần?**
 
 Gate isLoading/hasMore, stable cursor, dedup và generation khi refresh, không chỉ dựa didScroll.
-
-**Model layer vs presentation layer?**
-
-Model đích, presentation giá trị đang interpolate; dùng presentation để đọc current visual state khi interrupt, không mutate trực tiếp.
 
 **UIView.animate vs CABasicAnimation?**
 
@@ -219,10 +229,6 @@ UIKit API cập nhật model properties và animate; explicit CA animation cần
 **Animation constraint không chạy?**
 
 Cần layout baseline, update constraint constant và layoutIfNeeded trong animation trên ancestor đúng.
-
-**60Hz vs 120Hz?**
-
-Tổng frame budget ~16.7ms/~8.3ms, app chỉ một phần; profile hitches và main/GPU work.
 
 **Core Graphics vs Core Animation?**
 

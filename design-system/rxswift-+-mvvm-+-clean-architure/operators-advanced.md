@@ -1,14 +1,14 @@
 # RxSwift nâng cao: Batching, Resource Lifetime và Testing
 
-Một pipeline thực tế còn phải xử lý completion rỗng, nguồn lỗi, nhiều producer, cleanup và giới hạn công việc. Học advanced operator sau khi thành thạo operator cơ bản; dùng RxTest để chứng minh edge case thay vì đoán.
+Sau khi nắm các Operator cơ bản, chúng ta sẽ gặp những yêu cầu như gom nhiều sự kiện thành một nhóm, chọn nguồn trả kết quả trước hoặc chia dữ liệu theo từng khóa. Các Operator nâng cao hỗ trợ những tình huống này, nhưng cần chú ý điều kiện hoàn thành, lỗi và tài nguyên còn được giữ.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Khi có nhiều event nhanh, xác định cần batching, sampling hay bỏ bớt trigger; quyết định khi nào completion/error kết thúc pipeline. Với resource, việc dispose phải thực sự ngắt observer/task tương ứng. RxTest cho phép assert các sequence theo virtual time.
+Khi có nhiều event nhanh, xác định cần batching, sampling hay bỏ bớt trigger; quyết định khi nào completion/error kết thúc pipeline (chuỗi bước xử lý). Với resource, việc dispose (hủy đăng ký tài nguyên Rx) phải thực sự ngắt observer/task tương ứng. RxTest cho phép assert các sequence theo virtual time (thời gian giả lập trong kiểm thử).
 
 ## 1. Bản đồ chọn toán tử
 
-Bài này bổ sung các nhóm chưa có ví dụ đầy đủ ở [Foundation](operators-foundation.md) và [Composition](operators-composition.md). Đọc input/output type và contract trước khi chọn.
+Bài này bổ sung các nhóm chưa có ví dụ đầy đủ ở [Foundation](operators-foundation.md) và [Composition](operators-composition.md). Đọc đầu vào và đầu ra type và quy ước trước khi chọn.
 
 | Yêu cầu | Operator | Điều cần nhớ |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Observable<String>.repeatElement("retry marker")
 // marker x3
 ```
 
-repeatElement lặp một value, không phải retry side effect hoặc periodic timer. Không subscribe vô hạn trên synchronous scheduler nếu không có take/termination: có thể chiếm thread. Dùng interval/timer cho tick có thời gian, retry(when:) cho resubscription khi lỗi, deferred cho factory mới. generate condition/iterate có thể throw; overflow/loop condition cần kiểm tra.
+repeatElement lặp một value, không phải retry side effect hoặc periodic timer. Không subscribe vô hạn trên synchronous (đồng bộ, caller phải chờ) scheduler (cơ chế lập lịch thao tác hoặc delivery) nếu không có take/termination (kết thúc tiến trình): có thể chiếm thread (luồng thực thi). Dùng interval/timer cho tick có thời gian, retry(when:) cho resubscription khi lỗi, deferred cho factory (mẫu tạo đối tượng) mới. generate condition/iterate có thể throw; overflow/loop condition cần kiểm tra.
 
 ## 3. takeLast, custom droppingLast, take/skip until, inclusive behavior
 
@@ -87,11 +87,11 @@ stop.onNext(()) // Done
 events.onNext(4) // bỏ
 ```
 
-Use case: chỉ thu metrics khi test session bắt đầu, dừng khi user cancel. Notifier completion không tương đương next; notifier error có thể terminate với error. Lifecycle take(until: rx.deallocated) hữu ích nhưng không tự sửa strong capture cycle khiến owner không dealloc.
+Use case: chỉ thu metrics khi test session bắt đầu, dừng khi người dùng cancel. Notifier completion không tương đương next; notifier error có thể terminate với error. Lifecycle (vòng đời) take(until: rx.deallocated) hữu ích nhưng không tự sửa strong capture cycle khiến owner không dealloc.
 
 ### Custom droppingLast: bỏ N event cuối
 
-RxSwift ObservableType không cung cấp skipLast trong API được đối chiếu; có thể compose bằng scan và flatMap. Ví dụ đơn giản cho N nhỏ, giữ buffer N elements.
+RxSwift ObservableType không cung cấp skipLast trong API (giao diện giao tiếp giữa các thành phần/hệ thống) được đối chiếu; có thể compose bằng scan và flatMap. Ví dụ đơn giản cho N nhỏ, giữ buffer N elements.
 
 ```swift
 extension ObservableType {
@@ -127,7 +127,7 @@ fast.amb(slow)
 // fast
 ```
 
-amb chọn source có event đầu tiên, dispose nguồn thua; event đầu có thể error hoặc completed, không phải first successful response. Không dùng amb cho duplicate payment/request mutation. Với redundant read muốn first success, thiết kế error handling, timeout và cancellation riêng; race nhiều endpoint tăng data usage/server load, cần policy. merge + take(1) cũng có thể fail nếu một inner error sớm; không mặc định an toàn hơn.
+amb chọn source có event đầu tiên, dispose nguồn thua; event đầu có thể error hoặc completed, không phải first successful response. Không dùng amb cho duplicate payment/request mutation. Với redundant read muốn first success, thiết kế xử lý lỗi, timeout và cancellation (yêu cầu hủy tác vụ) riêng; race nhiều endpoint (địa chỉ hoặc thao tác API) tăng data usage/server load, cần policy. merge (gộp lịch sử nhánh) + take(1) cũng có thể fail nếu một inner error sớm; không mặc định an toàn hơn.
 
 ## 5. groupBy – phân luồng theo key
 
@@ -153,9 +153,9 @@ metrics.groupBy(keySelector: { $0.category })
 // (download,10), (upload,3), (download,30)
 ```
 
-groupBy trả Observable<GroupedObservable<Key, Element>>; group.key là identity, group là stream theo key. Subscribe group ngay (flatMap) để không bỏ các event đã phát; nhóm thường sống theo source, không tự expire theo key inactivity. Với key vô hạn (user IDs, URLs), memory tăng; dùng bounded categories, explicit window/session reset hoặc dictionary reducer có eviction policy.
+groupBy trả Observable (luồng sự kiện có thể subscribe)<GroupedObservable<Key, Element>>; group.key là identity (định danh để nhận biết cùng một thực thể), group là stream theo key. Subscribe group ngay (flatMap) để không bỏ các event đã phát; nhóm thường sống theo source, không tự expire theo key inactivity. Với key vô hạn (user IDs, URLs), memory tăng; dùng bounded categories, explicit window/session reset hoặc dictionary reducer có eviction policy.
 
-**Thực tế:** Tổng bytes theo direction của speed test, analytics category counters. Nếu chỉ cần dictionary state toàn bộ, scan dictionary có thể đơn giản hơn groupBy; nếu mỗi key cần pipeline riêng, groupBy hữu ích.
+**Thực tế:** Tổng bytes theo direction của speed test, analytics (thu thập và phân tích sự kiện sử dụng) category counters. Nếu chỉ cần dictionary state toàn bộ, scan dictionary có thể đơn giản hơn groupBy; nếu mỗi key cần pipeline riêng, groupBy hữu ích.
 
 ## 6. buffer, window và sample – batching/metrics
 
@@ -191,7 +191,7 @@ source.sample(tick)
     .disposed(by: bag)
 ```
 
-sample lấy latest mới khi sampler emit, không phải timer tự tạo value và không nhất thiết repeat last value nếu không có dữ liệu mới. Dùng cho tốc độ tải, scroll progress, map camera updates; không drop business-critical events. buffer/window giới hạn batch riêng nhưng không tự backpressure toàn hệ thống: downstream chậm hoặc pending inner queue vẫn tăng. Store event critical trong durable queue, bounded retry, dedup.
+sample lấy latest mới khi sampler emit, không phải timer tự tạo value và không nhất thiết repeat last value nếu không có dữ liệu mới. Dùng cho tốc độ tải, scroll progress, map camera updates; không drop business-critical events. buffer/window giới hạn batch riêng nhưng không tự backpressure (điều tiết lượng dữ liệu nguồn phát theo khả năng xử lý) toàn hệ thống: downstream chậm hoặc pending inner queue vẫn tăng. Store event critical trong durable queue, bounded retry, dedup.
 
 ## 7. switchLatest, concat và merge – outer/inner lifetime
 
@@ -225,7 +225,7 @@ Observable.from([1,2,3,4,5])
     .disposed(by: bag)
 ```
 
-Ví dụ synchronous chỉ minh họa lazy work, không chứng minh concurrency thực. Trong async upload, tối đa 2 active inner subscriptions; queued IDs có thể nhiều, giới hạn input pages/batches. concatMap cho thứ tự, merge(maxConcurrent:1) serialize subscription; nếu selector có eager work, việc map trước vẫn thực thi trước subscription. Không giữ unbounded pending queue. Nếu một inner error, merge mặc định terminate và dispose active others; nếu cần best-effort batch, map mỗi inner thành Result/id state và catch trong inner.
+Ví dụ synchronous chỉ minh họa lazy work, không chứng minh concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) thực. Trong async upload, tối đa 2 active inner subscriptions; queued IDs có thể nhiều, giới hạn input pages/batches. concatMap cho thứ tự, merge(maxConcurrent:1) serialize subscription; nếu selector có eager work, việc map trước vẫn thực thi trước subscription. Không giữ unbounded pending queue. Nếu một inner error, merge mặc định terminate và dispose active others; nếu cần best-effort batch, map mỗi inner thành Result/id state và catch trong inner.
 
 ## 8. Empty, error, completion và disposal
 
@@ -249,7 +249,7 @@ sequence.ignoreElements().asCompletable()
     .disposed(by: bag)
 ```
 
-do hook theo lifecycle, không thay source event type; onDispose chạy khi terminal hoặc dispose, không dùng như success signal. ignoreElements trả Observable<Never>, bỏ next giữ error/completed; chuyển asCompletable để diễn tả completion-only contract. onCompleted không được gọi chỉ vì dispose. Cancellation producer phải cleanup handle.
+do hook theo lifecycle, không thay source event type; onDispose chạy khi terminal hoặc dispose, không dùng như success signal. ignoreElements trả Observable<Never>, bỏ next giữ error/completed; chuyển asCompletable để diễn tả completion-only quy ước. onCompleted không được gọi chỉ vì dispose. Cancellation producer phải cleanup handle.
 
 ### materialize để giữ lỗi trong data
 
@@ -280,7 +280,7 @@ let work = Observable<Int>.using({
 work.subscribe(onNext: { print($0) }).disposed(by: bag)
 ```
 
-using tạo resource theo subscription, dispose cùng sequence lifetime; phù hợp resource cần close/unregister. Với URLSession create trả disposable cancel task thường đủ. Không reuse disposed resource hoặc giữ reference global ngoài lifetime.
+using tạo resource theo subscription, dispose cùng sequence vòng đời; phù hợp resource cần close/unregister. Với URLSession create trả disposable cancel task thường đủ. Không reuse disposed resource hoặc giữ reference global ngoài vòng đời.
 
 ```swift
 final class Screen {
@@ -294,7 +294,7 @@ final class Screen {
 }
 ```
 
-subscribe(with:) weakly associates object; callback chỉ chạy nếu owner còn tồn tại, không thay lifecycle disposal. withUnretained(owner) tạo tuple owner,value; đặt trước share(replay:) có thể khiến buffer giữ owner mạnh. Không dùng unowned nếu callback có thể sau dealloc. DisposeBag deinit, CompositeDisposable/SerialDisposable tùy owner lifetime.
+subscribe(with:) weakly associates object; callback chỉ chạy nếu owner còn tồn tại, không thay lifecycle disposal. withUnretained(owner) tạo tuple owner,value; đặt trước share(replay:) có thể khiến buffer giữ owner mạnh. Không dùng unowned nếu callback có thể sau dealloc. DisposeBag deinit, CompositeDisposable/SerialDisposable tùy owner vòng đời.
 
 ## 10. Custom operator bằng composition
 
@@ -310,7 +310,7 @@ extension ObservableType where Element == String {
 }
 ```
 
-Ưu tiên compose operators thay tự viết Observable.create: dễ đảm bảo terminal/disposal/scheduler contract, test dễ. Operator không subscribe bên trong trừ khi implement lifecycle đúng; không return stream đã subscribe. Không hardcode scheduler khi operator cần test virtual time.
+Ưu tiên compose operators thay tự viết Observable.create: dễ đảm bảo terminal/disposal/scheduler quy ước, test dễ. Operator không subscribe bên trong trừ khi implement lifecycle đúng; không return stream đã subscribe. Không ghi cố định scheduler khi operator cần test virtual time.
 
 ```swift
 extension ObservableType {
@@ -346,7 +346,7 @@ func observeUpdates(_ updates: Observable<String>) async throws {
 }
 ```
 
-Khi tạo Task từ VC, giữ handle/cancel theo lifetime; UI update MainActor. Bridge custom Task -> Single cần disposable cancel Task và terminal exactly-once, isolation/Sendable phù hợp Swift 6; không dùng blocking wait để convert async thành sync.
+Khi tạo Task từ VC, giữ handle/cancel theo vòng đời; UI update MainActor. Bridge custom Task -> Single cần disposable cancel Task và terminal exactly-once, isolation/Sendable phù hợp Swift 6; không dùng blocking wait để convert async thành sync.
 
 ## 12. RxTest: đọc output và edge cases
 
@@ -393,56 +393,61 @@ Test virtual time không sleep; assert events và subscriptions. Thêm tests amb
 * [RxSwift Getting Started](https://github.com/ReactiveX/RxSwift/blob/main/Documentation/GettingStarted.md)
 * [Traits](traits-subjects-relays.md) · [Higher-order functions](higher-order-functions.md) · [RxTest thực tế](practical-patterns.md)
 
+## Nhìn rõ completion, buffering và resource lifetime
+
+Operator như takeLast/reduce cần source complete; source sống dài như Relay không tự complete. buffer gom event thành batch nhưng có giới hạn thời gian/kích thước; window phát stream con. amb chọn nguồn phát event đầu tiên, kể cả error; không mặc định chọn request thành công đầu tiên. Đo timeline hỗ trợ tránh hiểu sai những operator có race hoặc lifecycle.
 
 ## Kiểm tra kiến thức
 
-**amb có chọn request success đầu tiên?**
+### 1. amb có chọn request success đầu tiên?
 
-Không, source có first event thắng, kể cả error/completed.
+Không. amb chọn source phát event cạnh tranh đầu tiên theo quy ước, có thể error/completion; dispose các source còn lại. Nếu muốn thành công đầu tiên, thiết kế riêng việc xử lý lỗi từng source và điều kiện khi tất cả fail; không biến lỗi thành empty mà không có fallback.
+
+### 2. buffer vs window?
+
+buffer gom event thành collection và emit theo size/time/trigger quy ước. window tạo Observable con cho từng khoảng, subscriber có thể xử lý event trong window trước khi window kết thúc. Chọn buffer cho batch update analytics/list; window cho pipeline theo phiên. Cần giới hạn resource, tránh group/window không được consume.
+
+### 3. onDispose có đồng nghĩa thành công?
+
+Không. Disposal có thể do completion, error, cancellation hoặc owner mất. Dùng onSuccess/onCompleted cho kết quả thành công theo trait và onError cho lỗi. onDispose phù hợp dọn resource, không dùng để cấp premium hoặc đánh dấu request thành công.
+
+### Câu hỏi ôn tập bổ sung
 
 **takeLast(2) trên PublishRelay không complete?**
 
-Không emit vì chờ completion; dùng scan/replay nếu cần latest history live.
+takeLast cần biết hai event cuối cùng khi source hoàn thành. PublishRelay không phát terminal completed, nên takeLast(2) có thể không emit trong vòng đời thường dùng. Nếu muốn rolling last-two values, dùng scan giữ buffer có giới hạn; nếu muốn kết quả cuối, xác định điểm kết thúc bằng takeUntil hoặc stream hữu hạn.
 
 **filter và take(while:) khác gì?**
 
-filter tiếp tục xét event sau false, take terminate tại boundary.
+filter đánh giá từng event; event không thỏa bị bỏ nhưng stream tiếp tục. take(while:) tiếp tục phát cho tới điều kiện đầu tiên không thỏa rồi complete theo quy ước. Ví dụ 1, 3, 2 với điều kiện số lẻ: filter có thể tiếp tục nhận số lẻ sau 2; take(while:) đã kết thúc.
 
 **groupBy có bao nhiêu stream con?**
 
-Một theo key xuất hiện trong source lifetime; bounded key space/cleanup cần thiết.
-
-**buffer vs window?**
-
-buffer array batch, window inner observable; cả hai không tự tạo demand-based backpressure.
+groupBy tạo group dựa trên các key khác nhau xuất hiện theo vòng đời source. Số key có thể tăng theo dữ liệu, không có mặc định giới hạn nhỏ. Với userID/chatID không giới hạn, group có thể giữ resource; cần bounded policy, subscribe/cleanup và test memory.
 
 **sample vs throttle?**
 
-sample trigger bởi sampler lấy latest mới, throttle giới hạn tần suất theo thời gian nguồn; semantics khác.
+sample lấy giá trị mới nhất của source tại các lần sampler tick theo quy ước; throttle giới hạn phát event theo khoảng thời gian và cấu hình latest. Ví dụ progress UI sample mỗi 100ms, tap button throttle để giảm trigger. Không dùng throttle thay single-flight nếu request có thể kéo dài hơn window.
 
 **switchLatest khi outer complete nhưng inner chưa complete?**
 
-Chờ latest inner hoàn tất; error terminate theo contract.
+Latest inner còn active có thể tiếp tục emit cho đến khi hoàn thành theo quy ước switchLatest, trừ khi error/dispose kết thúc. Outer hoàn tất không mặc định hủy công việc mới nhất ngay. Test timeline cho cả outer/inner completion và cancellation owner.
 
 **repeatElement vs retry?**
 
-repeatElement phát cùng value lặp, retry resubscribe source khi error; không phải periodic timer.
+repeatElement tạo source phát lặp lại cùng element theo API, không phải chạy lại network request do failure. retry resubscribe khi source error, số lần attempt theo tham số và source cold/hot quy ước. Với network, dùng factory/deferred nếu cần work mới, giới hạn retry và tránh repeat vô hạn.
 
 **defaultIfEmpty xử lý lỗi không?**
 
-Không, chỉ successful completion không value. catch cho error.
-
-**onDispose có đồng nghĩa thành công?**
-
-Không, terminal success/error hoặc cancel đều có disposal.
+Không. defaultIfEmpty phát giá trị mặc định khi stream complete mà chưa emit value. Error vẫn là terminal error nếu không catch. Ví dụ cache lookup complete rỗng có thể fallback, decode fail nên map error riêng thay vì coi là empty.
 
 **Custom operator có nên subscribe bên trong?**
 
-Ưu tiên compose; nếu tự subscribe cần cleanup/terminal/scheduler/serialization đúng.
+Ưu tiên compose operator sẵn để giữ quy ước disposal/error/scheduler. Nếu dùng Observable.create và subscribe nguồn, phải trả Disposable liên kết toàn bộ upstream, chuyển terminal event đúng một lần và bảo đảm thread safety. Không tạo nested subscribe bị bỏ handle, khó hủy và làm leak.
 
 **Single.value có block thread?**
 
-Async await có thể suspend, không dùng semaphore; cancellation/underlying cleanup phụ thuộc producer.
+Bridge async của RxSwift cho phép `try await single.value` ở phiên bản hỗ trợ; task suspend để đợi event thay vì block thread bằng semaphore. Kiểm tra version API và cancellation propagation của source. Nếu single không hoàn thành, task vẫn pending; cần timeout/cancel theo quy ước.
 
 ## Bài thực hành
 
