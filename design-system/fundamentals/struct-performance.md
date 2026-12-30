@@ -232,6 +232,6 @@ final ngăn subclass thay đổi phần triển khai nên compiler có thêm cơ
 
 So sánh một mảng value nhỏ với mảng object cùng dữ liệu trên thiết bị thật, Release build; đo thời gian, allocation và memory peak.
 
-**Bài trước:** [Struct vs Class](struct-vs-class.md)
+**Bài trước:** [Initialization, Inheritance và Deinitialization](initialization-inheritance.md)
 
 **Bài tiếp theo:** [Copy-on-Write và tối ưu chi phí sao chép](copy-on-write.md)

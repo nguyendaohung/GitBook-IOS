@@ -141,3 +141,17 @@ print(secondLargest as Any) // Optional(3)
 ```
 
 Các câu hỏi về từng chủ đề đã được đặt ngay trong bài gốc, giúp học theo bài thay vì lặp lại toàn bộ lý thuyết ở đây.
+
+## Ôn tập Swift Fundamentals
+
+Câu hỏi đã được đặt trong từng bài để không lặp lời giải nhiều nơi. Hãy thử tự trả lời trước rồi xem phần Kiểm tra kiến thức:
+
+* [Enum](fundamentals/enums.md): raw value, associated value, case trạng thái, exhaustive switch.
+* [Protocol](fundamentals/protocols.md): requirement, default implementation, AnyObject, DI và test.
+* [Extension](fundamentals/extensions.md): stored/computed property, protocol conformance và phân biệt kế thừa.
+* [Properties, Methods và Subscript](fundamentals/properties-methods-subscripts.md): lazy, willSet/didSet, static, mutating.
+* [Initialization](fundamentals/initialization-inheritance.md): convenience/designated/required init, deinit.
+* [Optional và Type Casting](fundamentals/optionals-type-casting.md): optional chaining, force unwrap, as?/as!.
+* [Error Handling](fundamentals/error-handling.md): phân biệt throw/throws và try/try?/try!, lỗi API, cancellation.
+* [Collections và thuật toán](fundamentals/collections-algorithms.md): map/flatMap/compactMap, Hashable, Big-O và loại trùng.
+* [Swift nâng cao](fundamentals/advanced-swift.md): exclusivity, #available, typealias và macro.
