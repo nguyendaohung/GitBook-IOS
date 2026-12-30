@@ -2,7 +2,7 @@
 
 Nếu deployment target hỗ trợ iOS 17+, SwiftData mô tả model bằng Swift macro và quản lý persistence qua container/context. Trước khi áp dụng @Query, hãy hiểu lifecycle dữ liệu, save và giới hạn giữa model persistent với DTO.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 SwiftData là framework persistence của Apple, giới thiệu tại WWDC 2023 (iOS 17+, macOS 14+, watchOS 10+). SwiftData xây dựng trên nền tảng công nghệ Core Data, kết hợp Swift macro và Observation để mô tả model bằng Swift code. Một app SwiftData mới không cần tạo file .xcdatamodeld như cách dùng Core Data truyền thống.
 

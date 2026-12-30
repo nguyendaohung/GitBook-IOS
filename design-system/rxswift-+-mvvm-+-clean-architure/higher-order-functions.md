@@ -2,7 +2,7 @@
 
 map trên Array xử lý collection, map trên Observable xử lý từng event theo thời gian. Tên giống nhau nhưng lifetime và input/output khác. Hãy đọc type signature và phân biệt map, filter, compactMap, flatMap, reduce và scan trước khi ghép pipeline.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Lấy một Array<FaceDTO>, map biến từng DTO thành model, filter chọn favorites, compactMap bỏ nil, reduce tính tổng. Với Observable, operator được áp dụng theo các event nhận được trong subscription; scan phát kết quả trung gian còn reduce thường đợi hoàn tất. Nhìn vào chữ ký kiểu trước.
 

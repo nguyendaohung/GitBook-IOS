@@ -2,11 +2,11 @@
 
 Khi session thay đổi, nhiều màn hình cần cập nhật mà service session không nên biết từng controller. Observer phân phối event theo subscription, khác với delegate 1-1. Cần xác định state nào có replay và event nào chỉ được xử lý một lần.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Mỗi observation có ba giai đoạn: đăng ký, nhận event và hủy. NotificationCenter broadcast khi có notification, KVO/Combine/Rx có contract khác về dữ liệu và lifetime. Hãy xem callback được gọi ở đâu và ai giữ token/subscription.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Observer là behavioral pattern: subject phát thay đổi tới một hoặc nhiều observer mà không cần biết concrete implementation. Ví dụ notification, KVO, Combine publisher, Rx observable. One-to-many khác Delegate thường one-to-one; callback đơn giản phù hợp một consumer. NotificationCenter broadcast trong process, không đồng nghĩa APNs.
 
@@ -56,9 +56,6 @@ Post: NotificationCenter.default.post(name: .sessionDidChange, object: nil). Kh�
 | Combine/Rx | Stream có operators/lifecycle | cancel/dispose, scheduler |
 | SwiftUI Observation | UI property dependencies | identity và main actor |
 
-## Bài tập trong bài
-
-- Post logout event, observer refresh UI, remove observer; so sánh với Combine subject.
 
 ## Kiểm tra kiến thức
 
@@ -80,7 +77,8 @@ Thường đồng bộ trên posting thread; UI consumer chuyển MainActor/main
 
 ## Bài thực hành
 
-Tạo observer nghe session change, teardown khi owner không còn; phân biệt NotificationCenter và reactive stream.
+- Post logout event, observer refresh UI, remove observer; so sánh với Combine subject.
+- Tạo observer nghe session change, teardown khi owner không còn; phân biệt NotificationCenter và reactive stream.
 
 **Bài trước:** [Singleton: một instance và vấn đề Global State](singleton.md)
 

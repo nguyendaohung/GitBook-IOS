@@ -2,11 +2,11 @@
 
 Power Apps ưu tiên các quy trình nghiệp vụ và CRUD low-code, khác dự án consumer iOS tùy biến sâu. Canvas và Model-driven phục vụ mục tiêu khác nhau; quy mô dữ liệu và connector permission quyết định giới hạn.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Trước khi kéo thả UI, xác định data source và role truy cập. Canvas app liên kết control với formula (Power Fx), còn Model-driven dựa nhiều vào Dataverse model. Với dữ liệu lớn, kiểm tra công thức có delegation tới source không; client-side filtering có thể không nhìn thấy toàn bộ dữ liệu.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Power Apps là low-code platform. Canvas App thiết kế giao diện/control và formula linh hoạt; Model-driven App dựa trên Dataverse data model/process. Data source có thể Dataverse, SharePoint, SQL hoặc connector khác; CV không xác định loại app/source.
 
@@ -66,9 +66,6 @@ Power Apps có delegation: connector thực thi query server-side nếu hỗ tr�
 
 Dataverse security role/record access hoặc connector permission theo source, không dùng hidden control thay authorization. Connection credentials do platform quản lý, không hardcode secret. Environment dev/test/prod, solution, connection reference/environment variables, export/import, UAT và versioning. Backup/restore và migration schema theo source. Power Automate có thể orchestrate workflow/approval nếu dự án dùng; không mặc định.
 
-## Bài tập trong bài
-
-- Material gallery + search delegable, create/edit form, validation, test permission/duplicate/large dataset; viết sơ đồ data model và UAT cases.
 
 ## Kiểm tra kiến thức
 
@@ -106,7 +103,8 @@ Không, data source/Dataverse roles/connector authorization mới enforce. UI vi
 
 ## Bài thực hành
 
-Tạo form nhập kho minh họa với validation, filter/delegation và role truy cập, không dùng dữ liệu thật.
+- Material gallery + search delegable, create/edit form, validation, test permission/duplicate/large dataset; viết sơ đồ data model và UAT cases.
+- Tạo form nhập kho minh họa với validation, filter/delegation và role truy cập, không dùng dữ liệu thật.
 
 **Bài trước:** [React Native, JavaScript và Axios](react-native.md)
 

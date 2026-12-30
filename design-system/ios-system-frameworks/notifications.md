@@ -2,11 +2,11 @@
 
 Thông báo remote đi từ backend tới APNs rồi hệ điều hành quyết định delivery; local notification không cần server. Deep link là điều hướng theo route đã validate, không phải bản thân notification. Cần tách device token, permission, payload và UI routing.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Remote push: app xin quyền hiển thị theo ngữ cảnh, đăng ký remote notifications và gửi device token hiện tại lên backend; server gửi payload đến APNs, hệ điều hành xử lý delivery. Tapping notification hoặc deep link tạo route đã validate; nếu session chưa sẵn sàng, điều hướng sau xác thực phù hợp.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 NotificationCenter là in-process event broadcast, khác UserNotifications (system local/remote notification). Local schedule trên thiết bị; remote gửi qua APNs từ server. FCM có thể làm trung gian APNs nhưng CV không xác nhận SDK.
 
@@ -115,9 +115,6 @@ func route(from userInfo: [AnyHashable: Any]) -> NotificationRoute? {
 
 Parse không đồng nghĩa authorize. Router chờ session/navigation ready, backend check voucher ownership; idempotent tap và cold launch. Universal Link AASA host/path, Associated Domains, test install/redirect; custom scheme tránh chứa token. Local trigger calendar/time interval/location, repeating interval tối thiểu theo API; identifier dùng cancel/reschedule.
 
-## Bài tập trong bài
-
-- Schedule reminder, cancel theo ID, test foreground/cold launch route, payload thiếu field và permission denied.
 
 ## Kiểm tra kiến thức
 
@@ -137,10 +134,6 @@ Parse route, chờ navigation/auth sẵn sàng, xử lý idempotent.
 
 Có, luôn cập nhật từ callback, không coi token là user ID.
 
-**App foreground không thấy banner?**
-
-Kiểm tra willPresent, notification settings và OS focus.
-
 **APNs sandbox vs production token?**
 
 Token/environment/topic cần đúng signing/backend, token opaque có thể đổi; unlink khi logout và handle invalid token.
@@ -159,7 +152,8 @@ Phải cung cấp fallback content, gọi contentHandler đúng contract, không
 
 ## Bài thực hành
 
-Vẽ flow xin quyền, đăng ký APNs, upload token, nhận tap, kiểm tra authentication rồi mở đúng detail.
+- Schedule reminder, cancel theo ID, test foreground/cold launch route, payload thiếu field và permission denied.
+- Vẽ flow xin quyền, đăng ký APNs, upload token, nhận tap, kiểm tra authentication rồi mở đúng detail.
 
 **Đề cương phần:** [Phần 8. Tính năng hệ thống iOS](README.md)
 

@@ -56,9 +56,6 @@ Mọi access qua cùng custom concurrent queue. barrier exclusive chỉ trong qu
 
 DispatchWorkItem.cancel đánh dấu cancellation, work đang chạy phải check flag/cooperate. asyncAfter(deadline:) schedule delayed work, không đảm bảo chính xác khi system bận. QoS mô tả importance/latency/energy, không phải chỉ định thread; userInitiated cho user chờ, utility dài có progress, background maintenance. Không dùng QoS để thực hiện UIKit off main.
 
-## Bài tập trong bài
-
-- Cache concurrent read/write, test state consistency; mô phỏng deadlock bằng lý thuyết, không chạy main.sync trên main.
 
 ## Kiểm tra kiến thức
 
@@ -80,7 +77,8 @@ GCD manual synchronization, Actor compiler isolation/structured concurrency inte
 
 ## Bài thực hành
 
-Đưa công việc CPU nặng vào queue phù hợp, cập nhật UI qua main; tạo private concurrent queue và thử barrier với tài nguyên chia sẻ.
+- Cache concurrent read/write, test state consistency; mô phỏng deadlock bằng lý thuyết, không chạy main.sync trên main.
+- Đưa công việc CPU nặng vào queue phù hợp, cập nhật UI qua main; tạo private concurrent queue và thử barrier với tài nguyên chia sẻ.
 
 **Bài trước:** [Serial Queue và Concurrent Queue](serial-vs-concurency-queue.md)
 

@@ -192,14 +192,6 @@ Test target dùng @testable import app module thực tế. Mỗi test container 
 | Xóa parent mất children | Cascade sai ownership; chọn delete rule đúng |
 | CloudKit không sync | Entitlement/schema/account/config sai; kiểm tra requirements |
 
-### Bài tập thực hành
-
-1. Favorites SwiftUI add/edit/delete/search/pinned, kiểm tra persistence qua restart.
-2. Cùng store xây UIKit UITableView, so sánh @Query và snapshot.
-3. Category relationship, cascade/nullify và draft Save/Cancel.
-4. Import 1.000 DTO qua ModelActor, dedup và giữ pinned; đo main-thread time/memory.
-5. Note V1→V2, assert dữ liệu cũ; viết in-memory CRUD test và disk migration test.
-6. Offline-first repository có local edits, server revision, retry/idempotency.
 
 ## Tài liệu tham khảo
 
@@ -211,43 +203,17 @@ Test target dùng @testable import app module thực tế. Mỗi test container 
 * [Preserving your app’s model data across launches](https://developer.apple.com/documentation/swiftdata/preserving-your-apps-model-data-across-launches)
 * [Core Data](core-data.md) · [Realm](realm.md) · [SwiftUI](../ui-+-autolayout/swiftui.md)
 
+Các khái niệm ModelContainer/ModelContext, @Model, @Query và CRUD được giải thích tại [SwiftData nhập môn](swift-data.md) và [SwiftData CRUD](swift-data-crud.md). Phần này tập trung vào concurrency, sync, migration và production.
+
 ## Kiểm tra kiến thức
-
-**SwiftData khác Core Data ở bản chất?**
-
-SwiftData dùng Swift macros, container/context và Observation trên nền persistence Apple; Core Data dùng NSManagedObject/schema/context queue, tooling/API trưởng thành. Chọn theo target, schema, migration.
-
-**@Model là struct được không?**
-
-Không, persistent model dùng class. DTO/domain value dùng struct Sendable.
-
-**ModelContainer vs ModelContext?**
-
-Container quản lý schema/store/config/migration; context fetch, track unsaved changes và save.
-
-**@Query vs FetchDescriptor?**
-
-@Query tích hợp SwiftUI và phản ánh thay đổi; FetchDescriptor mô tả query để context.fetch, caller quản lý kết quả/refresh.
-
-**Có cần save sau mọi mutation?**
-
-Main context có autosave nhưng explicit save khi cần durability/error handling, batch hợp lý.
 
 **ModelActor có phải background thread?**
 
 Không; isolation/executor, không cam kết thread. Dùng actor-owned context và DTO/ID.
 
-**SwiftData dùng UIKit được không?**
-
-Có. Inject context/container, fetch và render table/diffable snapshot; không cần SwiftUI.
-
 **Refresh server không mất pinned local?**
 
 Upsert theo remoteID, merge field ownership/revision, giữ local-only fields.
-
-**SwiftData vs UserDefaults?**
-
-SwiftData cho records/query/relationship/migration, UserDefaults settings nhỏ, Keychain secret.
 
 **App Core Data có nên chuyển ngay?**
 
@@ -278,6 +244,13 @@ Test OS/context behavior, save writer, refresh/reconcile qua repository/UI state
 Không, cần disk store version cũ, mở bằng schema mới, assert records/relationships/defaults; test failure/rollback.
 
 ## Bài thực hành
+
+1. Favorites SwiftUI add/edit/delete/search/pinned, kiểm tra persistence qua restart.
+2. Cùng store xây UIKit UITableView, so sánh @Query và snapshot.
+3. Category relationship, cascade/nullify và draft Save/Cancel.
+4. Import 1.000 DTO qua ModelActor, dedup và giữ pinned; đo main-thread time/memory.
+5. Note V1→V2, assert dữ liệu cũ; viết in-memory CRUD test và disk migration test.
+6. Offline-first repository có local edits, server revision, retry/idempotency.
 
 Test migration store V1 → V2 và import DTO trong ModelActor; đo UI và kiểm tra xung đột sync.
 

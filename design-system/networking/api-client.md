@@ -2,11 +2,11 @@
 
 Từ một URLRequest, app nhận bytes và response, kiểm tra HTTP status, decode DTO rồi chuyển sang Domain Model. Client phải phân biệt lỗi vận chuyển, HTTP, decode và business; thư viện chỉ giúp tổ chức pipeline, không tự giải quyết mọi edge case.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Pipeline cần rõ ràng: build URLRequest → send → nhận (Data, URLResponse) hoặc transport error → kiểm tra HTTP status → decode DTO → mapping Domain → update state. 200 không bảo đảm JSON đúng schema, transport callback không tự coi mọi HTTP error là lỗi. Các thư viện khác nhau chỉ tổ chức pipeline ở mức abstraction.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 URLSession là native API HTTP; Alamofire bổ sung request/validation/interceptor; Moya xây abstraction TargetType trên Alamofire để mô tả endpoint, stub và plugin.
 
@@ -49,6 +49,7 @@ struct APIClient {
 ### Ví dụ Moya (cần dependency Moya)
 
 ```swift
+import Foundation
 import Moya
 
 enum ProductAPI: TargetType {
@@ -108,6 +109,11 @@ Idempotency-Key chỉ có ý nghĩa nếu backend hỗ trợ; giữ cùng key kh
 ```swift
 import Alamofire
 
+struct Product: Decodable {
+    let id: Int
+    let name: String
+}
+
 func loadProducts(url: URL) async throws -> [Product] {
     try await AF.request(url, method: .get)
         .validate(statusCode: 200..<300)
@@ -116,7 +122,7 @@ func loadProducts(url: URL) async throws -> [Product] {
 }
 ```
 
-Product là Decodable model trong ví dụ. Session tùy chỉnh giữ configuration/interceptor; RequestInterceptor.adapt gắn header, retry nhận response/error và gọi completion với retry/delay/doNotRetry. Authenticator/AuthenticationInterceptor có thể quản lý refresh theo SDK; xác minh version. Không gọi refresh thông qua cùng interceptor bị 401 lặp vô hạn. Dùng single-flight gate ở bài Swift Concurrency.
+Product là model Decodable theo response JSON giả định có `id` và `name`; đổi cho phù hợp API contract. Session tùy chỉnh giữ configuration/interceptor; RequestInterceptor.adapt gắn header, retry nhận response/error và gọi completion với retry/delay/doNotRetry. Authenticator/AuthenticationInterceptor có thể quản lý refresh theo SDK; xác minh version. Không gọi refresh thông qua cùng interceptor bị 401 lặp vô hạn. Dùng single-flight gate ở bài Swift Concurrency.
 
 ### Moya: Provider, plugin và stub
 
@@ -154,9 +160,8 @@ New query -> reset items + generation, cancel old request
 
 Cursor ổn định hơn offset khi data thay đổi, nhưng backend quyết định contract. Tránh load next nhiều lần khi cell onAppear lặp; giữ isLoading/hasMore. Cache-Control/ETag/If-None-Match và 304 khác cache local nghiệp vụ; URLCache tuân theo HTTP policy. Offline-first cần version/TTL/refresh, phân biệt stale content và fresh.
 
-## Bài tập trong bài
+Luồng login, 401/refresh đồng thời và logout được giải thích đầy đủ ở [Authentication và Security](../ios-system-frameworks/authentication-security.md).
 
-- Stub 200, 204, 401, 429, malformed JSON bằng URLProtocol; test mapping và retry count.
 
 ## Kiểm tra kiến thức
 
@@ -198,7 +203,8 @@ Query status/idempotency key, không retry POST charge tùy ý. Client timeout k
 
 ## Bài thực hành
 
-Dùng fake URLProtocol trả 200, 401 và JSON sai kiểu. Kiểm tra error mapping và request cancellation.
+- Stub 200, 204, 401, 429, malformed JSON bằng URLProtocol; test mapping và retry count.
+- Dùng fake URLProtocol trả 200, 401 và JSON sai kiểu. Kiểm tra error mapping và request cancellation.
 
 **Bài trước:** [HTTP Method, Status Code và Idempotency](http-method.md)
 

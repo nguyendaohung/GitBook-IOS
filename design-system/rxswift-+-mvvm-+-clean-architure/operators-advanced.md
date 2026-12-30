@@ -2,7 +2,7 @@
 
 Một pipeline thực tế còn phải xử lý completion rỗng, nguồn lỗi, nhiều producer, cleanup và giới hạn công việc. Học advanced operator sau khi thành thạo operator cơ bản; dùng RxTest để chứng minh edge case thay vì đoán.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Khi có nhiều event nhanh, xác định cần batching, sampling hay bỏ bớt trigger; quyết định khi nào completion/error kết thúc pipeline. Với resource, việc dispose phải thực sự ngắt observer/task tương ứng. RxTest cho phép assert các sequence theo virtual time.
 
@@ -393,9 +393,6 @@ Test virtual time không sleep; assert events và subscriptions. Thêm tests amb
 * [RxSwift Getting Started](https://github.com/ReactiveX/RxSwift/blob/main/Documentation/GettingStarted.md)
 * [Traits](traits-subjects-relays.md) · [Higher-order functions](higher-order-functions.md) · [RxTest thực tế](practical-patterns.md)
 
-## Bài tập trong bài
-
-- Build metrics pipeline groupBy direction + buffer/sample, test bounded uploads, implement normalizedQueries, test first error amb và takeLast completion; giải thích từng operator lựa chọn.
 
 ## Kiểm tra kiến thức
 
@@ -449,7 +446,8 @@ Async await có thể suspend, không dùng semaphore; cancellation/underlying c
 
 ## Bài thực hành
 
-Viết test với virtual time cho buffer/window, dispose và terminal event, không dùng sleep.
+- Build metrics pipeline groupBy direction + buffer/sample, test bounded uploads, implement normalizedQueries, test first error amb và takeLast completion; giải thích từng operator lựa chọn.
+- Viết test với virtual time cho buffer/window, dispose và terminal event, không dùng sleep.
 
 **Bài trước:** [RxSwift Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md)
 

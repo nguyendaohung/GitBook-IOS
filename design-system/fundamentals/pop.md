@@ -49,9 +49,6 @@ let item: any Drawable = Circle()
 item.draw() // Circle
 ```
 
-## Bài tập trong bài
-
-- Tạo Cache protocol với fake và disk implementation, test service không phụ thuộc concrete cache.
 
 ## Kiểm tra kiến thức
 
@@ -73,7 +70,8 @@ Không; UIKit/identity/shared lifetime vẫn dùng class, protocol composition g
 
 ## Bài thực hành
 
-Tạo protocol FaceImageLoading và hai implementation: memory cache và fake. Dùng chung một caller, không ép hai implementation kế thừa cùng class.
+- Tạo Cache protocol với fake và disk implementation, test service không phụ thuộc concrete cache.
+- Tạo protocol FaceImageLoading và hai implementation: memory cache và fake. Dùng chung một caller, không ép hai implementation kế thừa cùng class.
 
 **Bài trước:** [OOP: bốn tính chất và cách dùng trong Swift](oop.md)
 

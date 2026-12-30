@@ -2,11 +2,11 @@
 
 React Native chia sẻ phần logic JavaScript/TypeScript và component UI đa nền tảng, nhưng native iOS runtime, permission, SDK và signing vẫn tồn tại. Hiểu props/state/hooks và lifecycle trước khi chọn tích hợp native module.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Khi người dùng đổi input, React state thay đổi và component render description mới. Network request qua Axios đi đến backend, dữ liệu quay lại state; native renderer cập nhật UI theo kiến trúc React Native. Gọi iOS SDK đặc thù qua native module, không giả định mọi Swift API đều có bản JS tương đương.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 React Native dùng JavaScript/TypeScript và React để dựng native UI. Component nhận props (input) và state (dữ liệu thay đổi); Hooks quản lý state/effect; Flexbox layout. JS thread xử lý logic, UI native main thread; kiến trúc cũ Bridge, New Architecture dùng JSI/Fabric/TurboModules (tùy version dự án).
 
@@ -125,9 +125,6 @@ Endpoint illustrative; production validate item schema, pagination, retry/error 
 
 iOS permissions, APNs device token, location manager, foreground/background event qua native module/library. Không giả định push SDK; configure signing/APNs environment theo scheme. Dev/staging/prod baseURL và bundle ID riêng nếu cần; .env public config không giữ secret. Metro bundler debug JS, Xcode native crash, source maps/dSYM đúng build; profile JS thread/native main thread. Native SDK version compatibility với React Native architecture.
 
-## Bài tập trong bài
-
-- Store list loading/empty/error/pagination, Axios cancel, test staging config và permission denied.
 
 ## Kiểm tra kiến thức
 
@@ -169,7 +166,8 @@ Event handling/render scheduling lag, native animation có thể khác; profile 
 
 ## Bài thực hành
 
-Tạo list fetch qua Axios, thể hiện loading/error/cancellation và nêu điểm cần Swift native code.
+- Store list loading/empty/error/pagination, Axios cancel, test staging config và permission denied.
+- Tạo list fetch qua Axios, thể hiện loading/error/cancellation và nêu điểm cần Swift native code.
 
 **Đề cương phần:** [Phần 12. Mở rộng: Cross-platform](README.md)
 

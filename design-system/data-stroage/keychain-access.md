@@ -2,11 +2,11 @@
 
 Sau khi đăng nhập, app cần duy trì session mà không lưu password trong UserDefaults. Keychain cung cấp cơ chế hệ thống giữ credential theo accessibility/access control; Face ID có thể authorise local access chứ không thay server xác thực quyền.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Luồng thường gặp: app nhận credential sau backend login, lưu credential cần thiết vào Keychain với access control phù hợp khi feature yêu cầu, khi mở lại đọc credential rồi kiểm tra/refresh với hệ thống xác thực. Trạng thái biometric không chứng minh user có quyền nghiệp vụ; backend vẫn xác minh session. Logout xóa local credential và thực hiện revocation theo contract.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Keychain Services lưu credential/token dưới cơ chế bảo vệ hệ thống. UserDefaults không dùng cho password/access token. Keychain access group cần entitlement để chia sẻ giữa app/extension; khác App Groups dùng shared container.
 
@@ -109,9 +109,8 @@ func authenticate() async throws -> Bool {
 
 deviceOwnerAuthentication cho phép passcode fallback; deviceOwnerAuthenticationWithBiometrics chỉ biometric. Cần NSFaceIDUsageDescription khi dùng Face ID. Để bảo vệ secret thật sự, dùng SecAccessControl với flags userPresence/biometryCurrentSet khi tạo item, không chỉ set boolean sau evaluatePolicy. Keychain item có access control có thể prompt khi đọc. BiometryCurrentSet thay đổi enrollment có thể làm item không còn truy cập, thiết kế fallback login.
 
-## Bài tập trong bài
+Để hiểu credential được cấp, refresh và revoke ra sao, đọc [Authentication và Security](../ios-system-frameworks/authentication-security.md).
 
-- Tạo token store protocol, in-memory fake, test login/read/logout và refresh race. Test device locked/Face ID denied trên thiết bị thật.
 
 ## Kiểm tra kiến thức
 
@@ -145,7 +144,8 @@ Invalidate session generation, cancel in-flight refresh, revoke server và delet
 
 ## Bài thực hành
 
-Mô tả luồng login, lưu refresh credential, mở lại app, refresh và logout. Kiểm tra lỗi không có credential và biometric bị từ chối.
+- Tạo token store protocol, in-memory fake, test login/read/logout và refresh race. Test device locked/Face ID denied trên thiết bị thật.
+- Mô tả luồng login, lưu refresh credential, mở lại app, refresh và logout. Kiểm tra lỗi không có credential và biometric bị từ chối.
 
 **Bài trước:** [UserDefaults, FileManager, Cache và App Groups](file-cache.md)
 

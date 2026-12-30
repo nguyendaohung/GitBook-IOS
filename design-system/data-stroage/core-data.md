@@ -2,11 +2,11 @@
 
 Core Data không chỉ là cách gọi SQLite. Model và context quản lý object graph, thay đổi và quan hệ; store lưu dữ liệu. Chọn đúng context và merge giúp tránh lỗi khi import dữ liệu lớn trong background.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Hãy hình dung Model → Container → Context → Persistent Store. Context là unit of work; insert/update chỉ thay object graph trong context cho đến khi save phù hợp. Fetch/query đọc qua context; sau background save, UI context cần merge hoặc refresh theo policy. Không đưa managed object sang thread khác tùy tiện.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Core Data là framework quản lý object graph và persistence, không chỉ là SQLite wrapper. NSPersistentContainer dựng stack gồm managed object model, persistent store coordinator và context.
 
@@ -69,10 +69,13 @@ final class Persistence {
 
     func load(completion: @escaping (Error?) -> Void) {
         container.loadPersistentStores { _, error in
-            if error == nil {
-                self.container.viewContext.automaticallyMergesChangesFromParent = true
+            let context = self.container.viewContext
+            context.perform {
+                if error == nil {
+                    context.automaticallyMergesChangesFromParent = true
+                }
+                completion(error)
             }
-            completion(error)
         }
     }
 }
@@ -118,9 +121,6 @@ Predicate parameterized tránh format injection; DTO String trả qua queue boun
 
 SwiftData (iOS 17+) là lựa chọn Swift-native persistence với @Model, ModelContainer, ModelContext và @Query. Core Data vẫn phù hợp app hỗ trợ OS cũ hoặc cần API/tooling hiện có. Xem [SwiftData](swift-data.md) để so sánh CRUD, UIKit/SwiftUI, ModelActor và migration; không migrate production store khi chưa kiểm tra schema/dữ liệu thực tế.
 
-## Bài tập trong bài
-
-- Tạo Place model, import background 100 records, fetch sorted/search, test in-memory và migration từ model v1.
 
 ## Kiểm tra kiến thức
 
@@ -158,7 +158,8 @@ Không với user data; log/recovery/backup, test versioned model từ store th�
 
 ## Bài thực hành
 
-Tạo model Favorite có ID, insert/fetch/update/delete trong context; truyền objectID giữa hai context, test save và migration.
+- Tạo Place model, import background 100 records, fetch sorted/search, test in-memory và migration từ model v1.
+- Tạo model Favorite có ID, insert/fetch/update/delete trong context; truyền objectID giữa hai context, test save và migration.
 
 **Bài trước:** [Keychain, LocalAuthentication và vòng đời credential](keychain-access.md)
 

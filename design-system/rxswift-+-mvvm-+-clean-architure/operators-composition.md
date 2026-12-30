@@ -2,7 +2,7 @@
 
 Khi mỗi query tạo một API stream, ta phải chọn chạy song song, tuần tự, giữ latest hay bỏ trigger mới. Ngoài ra kết hợp nhiều nguồn có quy tắc khác nhau về việc chờ và phát. Chọn theo nghiệp vụ, không chỉ vì flatMapLatest phổ biến.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Hãy đặt lựa chọn theo ba câu hỏi: inner request có được chạy song song không, event mới có hủy/bỏ/đợi request hiện tại không, và hai nguồn được kết hợp từ event mới nhất hay theo cặp. Sau đó đặt error handling đúng tầng và share nơi cần dùng chung execution.
 
@@ -289,9 +289,6 @@ observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler c
 * [Advanced Operators](operators-advanced.md): edge cases, batching, groupBy, amb, custom operators, async/await bridge.
 * [Traits và Subjects](traits-subjects-relays.md): chọn Single/Maybe/Completable/Driver/Signal, conversion và binding.
 
-## Bài tập trong bài
-
-- Search có lỗi rồi query tiếp, upload 10 file max 3 concurrent, login double tap, hai subscribers cùng API và test share reconnect.
 
 ## Kiểm tra kiến thức
 
@@ -333,7 +330,8 @@ Downstream delivery vs subscription/unsubscription; callback của producer có 
 
 ## Bài thực hành
 
-Gõ A, AB, ABC với response delay khác nhau, đối chiếu flatMapLatest và concatMap; mô phỏng lỗi rồi tiếp tục search.
+- Search có lỗi rồi query tiếp, upload 10 file max 3 concurrent, login double tap, hai subscribers cùng API và test share reconnect.
+- Gõ A, AB, ABC với response delay khác nhau, đối chiếu flatMapLatest và concatMap; mô phỏng lỗi rồi tiếp tục search.
 
 **Bài trước:** [RxSwift: Creation, Transformation, Filtering và Time](operators-foundation.md)
 

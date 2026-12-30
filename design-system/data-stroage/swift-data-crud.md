@@ -167,6 +167,7 @@ struct FavoritesView: View {
             try context.save()
             title = ""
         } catch {
+            context.rollback() // Demo: không có thao tác khác cần giữ lại.
             errorMessage = "Could not save favorite"
         }
     }
@@ -177,11 +178,13 @@ struct FavoritesView: View {
         do {
             try context.save()
         } catch {
+            context.rollback()
             errorMessage = "Could not delete favorite"
         }
     }
 }
 
+// Đây là editor chỉnh trực tiếp model, không phải form Save/Cancel.
 struct FavoriteEditor: View {
     @Bindable var item: Favorite
 
@@ -202,6 +205,8 @@ Giải thích:
 4. Editor là live editing, dùng autosave. Nếu cần Save/Cancel, dùng @State draft rồi validate và ghi khi Save; không bind trực tiếp model rồi kỳ vọng Cancel tự hoàn tác.
 5. Add/Delete hiển thị lỗi save; production phải quyết định giữ pending changes để retry, undo/rollback riêng operation hoặc reload theo nghiệp vụ.
 6. ForEach dùng model identity; remoteID dùng mapping backend. Không dùng index khi list reorder.
+
+Khi save thất bại, `rollback()` đưa mọi thay đổi chưa lưu trong context về trạng thái đã lưu. Demo giả định không có thao tác đang chờ từ màn hình khác. Trong app thật có nhiều editor, tách context hoặc dùng bản sao draft và chỉ ghi model khi người dùng chọn Save; không rollback toàn bộ shared context một cách tùy tiện.
 
 ### @Query search/filter động
 

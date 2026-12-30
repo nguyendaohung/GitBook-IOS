@@ -2,7 +2,7 @@
 
 Một ViewModel không chỉ phát list, nó cần diễn đạt loading, empty, lỗi và event điều hướng rõ ràng. Các tính năng search, login và pagination có chính sách khác nhau về cancellation, serialize và deduplicate. Bài này ghép các operator thành feature có thể test.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Thiết kế từng feature từ Input → UseCase/Repository → Output State/Event, xác định policy search (latest), submit (first/idempotent), pagination (serialized). Dùng fake source và scheduler inject để test timeline loading/error/empty, không test bằng delay thực.
 
@@ -164,11 +164,12 @@ import RxCocoa
 struct LoginCredentials {
     let email: String
     let password: String
-    var isValid: Bool { email.contains("@") && password.count >= 8 }
+    var isValid: Bool { email.contains("@") && !password.isEmpty }
 }
 
 protocol LoginRepository {
-    func login(_ credentials: LoginCredentials) -> Single<String>
+    // Chỉ emit success sau khi session được thiết lập và lưu an toàn.
+    func login(_ credentials: LoginCredentials) -> Single<Void>
 }
 
 enum LoginState {
@@ -404,9 +405,6 @@ Test share bằng cold source + hai observers subscribe overlap, assert upstream
 * [Higher-order Functions](higher-order-functions.md): DTO mapping thuần Swift và Rx.
 * [Advanced Operators](operators-advanced.md): thêm RxTest edge cases, groupBy, batching, custom operator.
 
-## Bài tập trong bài
-
-- Build search + retry/empty/error, login double tap, pagination reset, cache-then-network; viết RxTest test latest, error recovery, sharing và bounded upload. Giải thích mỗi operator lựa chọn.
 
 ## Kiểm tra kiến thức
 
@@ -448,7 +446,8 @@ Async/await rõ với one-shot/structured tasks; Rx compose event stream/operato
 
 ## Bài thực hành
 
-Tạo pipeline search/loading/error rồi test query mới hủy query cũ; test spam nút submit và trigger load-more.
+- Build search + retry/empty/error, login double tap, pagination reset, cache-then-network; viết RxTest test latest, error recovery, sharing và bounded upload. Giải thích mỗi operator lựa chọn.
+- Tạo pipeline search/loading/error rồi test query mới hủy query cũ; test spam nút submit và trigger load-more.
 
 **Bài trước:** [RxSwift nâng cao: Batching, Resource Lifetime và Testing](operators-advanced.md)
 

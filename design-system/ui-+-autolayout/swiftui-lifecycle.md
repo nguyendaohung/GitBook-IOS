@@ -454,9 +454,6 @@ struct SceneLifecycleView: View {
 * [Apple — StateObject](https://developer.apple.com/documentation/swiftui/stateobject)
 * [Apple — ScenePhase](https://developer.apple.com/documentation/swiftui/scenephase)
 
-## Bài tập trong bài
-
-- Chạy LifecycleDemo, tăng count, push/pop, đổi tab, present sheet và đưa app background; đối chiếu log với state còn hay mất. Thử đổi .id và kiểm tra model deinit. Thử đổi productID trong lúc fetch để kiểm tra cancellation.
 
 ## Kiểm tra kiến thức
 
@@ -506,7 +503,8 @@ Identity đổi liên tục có thể reset state, tạo lại model/task và g�
 
 ## Bài thực hành
 
-Log init, body, onAppear, onDisappear, .task khi push/pop và thay id; giải thích lúc state được giữ hay khởi tạo lại.
+- Chạy LifecycleDemo, tăng count, push/pop, đổi tab, present sheet và đưa app background; đối chiếu log với state còn hay mất. Thử đổi .id và kiểm tra model deinit. Thử đổi productID trong lúc fetch để kiểm tra cancellation.
+- Log init, body, onAppear, onDisappear, .task khi push/pop và thay id; giải thích lúc state được giữ hay khởi tạo lại.
 
 **Bài trước:** [SwiftUI: State, Binding, Observation và Layout](swiftui-state-layout.md)
 

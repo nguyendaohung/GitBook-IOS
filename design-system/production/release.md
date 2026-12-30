@@ -2,7 +2,7 @@
 
 Build chạy trên máy developer không bằng một bản release tái tạo được. Dependency phải được khóa, target/signing đúng, CI chạy test và archive trên toolchain cố định, TestFlight/Review/monitoring khép kín vòng release.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Commit vào PR chạy kiểm tra dependency và build/test; nhánh release dùng shared scheme, signing phù hợp để archive/export; upload TestFlight, QA/review, sau đó phát hành theo policy. CI chỉ giữ credential theo secret store có quyền hạn; không nhúng credential vào app hoặc repo.
 
@@ -81,15 +81,8 @@ CI macOS runner/Xcode pinned, resolve dependencies, lint, unit/UI tests, archive
 
 Check permission usage descriptions, app groups, VPN/CallKit/watch entitlements, privacy labels/manifest, SDK privacy requirements, ATT, localized screenshots/metadata, StoreKit product/paywall/restore. Test iOS min/latest supported, fresh install/upgrade, migration, offline, dark mode, Dynamic Type, accessibility. Archive validates signatures; export/upload không đồng nghĩa App Review approval. Phased release giúp giảm blast radius; theo dõi crash rate/metrics, pause rollout nếu cần. iOS không rollback binary tức thì; hotfix, feature flag/server rollback theo risk, không tắt security validation.
 
-## Bài tập trong bài
-
-- Tạo dev/staging schemes + xcconfig, CI test/archive pipeline, mô phỏng signing mismatch và checklist release.
 
 ## Kiểm tra kiến thức
-
-**Certificate vs provisioning?**
-
-Identity ký vs profile cấp quyền chạy/phân phối với App ID/entitlements.
 
 **pod install vs pod update?**
 
@@ -125,7 +118,8 @@ CFBundleVersion định danh build upload, CFBundleShortVersionString là releas
 
 ## Bài thực hành
 
-Liệt kê target/scheme/configuration cho app và extension; mô phỏng CI build/test/archive, không để signing/token trong repo.
+- Tạo dev/staging schemes + xcconfig, CI test/archive pipeline, mô phỏng signing mismatch và checklist release.
+- Liệt kê target/scheme/configuration cho app và extension; mô phỏng CI build/test/archive, không để signing/token trong repo.
 
 **Bài trước:** [Git: Branch, Commit, Merge, Rebase và Pull Request](../git.md)
 

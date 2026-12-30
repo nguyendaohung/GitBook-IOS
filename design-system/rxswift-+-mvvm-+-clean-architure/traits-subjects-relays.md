@@ -2,7 +2,7 @@
 
 Kiểu stream là một phần contract: API một kết quả khác state UI liên tục, event toast khác một giá trị phải replay. Trait giúp thể hiện contract; Subject/Relay nhận input và phát event, nhưng ownership vẫn cần rõ.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Single mô tả đúng một kết quả hoặc error; Maybe có thể complete rỗng; Completable không có value. UI state có thể cần replay latest, UI event không replay. Driver/Signal cung cấp contract UI rõ hơn Observable thông thường; Subject/Relay là nguồn input mutable cần owner.
 
@@ -395,9 +395,6 @@ BehaviorSubject terminal: late subscriber nhận terminal chứ không phải lu
 * [RxSwift Reference](https://docs.rxswift.org/)
 * [Higher-order functions](higher-order-functions.md) · [Advanced operators](operators-advanced.md) · [RxSwift thực tế](practical-patterns.md)
 
-## Bài tập trong bài
-
-- Tạo repository Single fetch, Maybe cache, Completable save; build UI Driver state/Signal event; test late subscriber, error, cache miss, double tap, dispose và replay.
 
 ## Kiểm tra kiến thức
 
@@ -459,7 +456,8 @@ Compound read-modify-write không atomic, serialize mutation.
 
 ## Bài thực hành
 
-Tạo state bằng BehaviorRelay và action bằng PublishRelay; subscribe muộn rồi so sánh với Driver/Signal.
+- Tạo repository Single fetch, Maybe cache, Completable save; build UI Driver state/Signal event; test late subscriber, error, cache miss, double tap, dispose và replay.
+- Tạo state bằng BehaviorRelay và action bằng PublishRelay; subscribe muộn rồi so sánh với Driver/Signal.
 
 **Bài trước:** [RxSwift: Flattening, Combining, Error và Sharing](operators-composition.md)
 

@@ -594,13 +594,6 @@ Quy trình: reproduce hitch -> đo baseline -> tìm hotspot -> thay đổi một
 * [Apple — Understanding and improving SwiftUI performance](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance)
 * [Performance trong production](../production/performance.md)
 
-### Bài tập thực hành
-
-1. Viết Counter UIKit và SwiftUI, thêm reset và disable khi count = 0.
-2. Tạo Product list có loading/empty/error/retry, fake repository trả lỗi sau delay.
-3. Thêm search debounce/cancellation, kiểm tra response cũ không ghi đè kết quả mới.
-4. Nhúng SwiftUI Product detail vào UIKit navigation, giữ cùng repository.
-5. Thử đổi ID trong ForEach, quan sát state; sửa bằng stable ID.
 
 ## Tài liệu tham khảo
 
@@ -609,9 +602,8 @@ Quy trình: reproduce hitch -> đo baseline -> tìm hotspot -> thay đổi một
 * [Observation - Apple](https://developer.apple.com/documentation/observation)
 * [SwiftUI - FX Studio](https://fxstudio.dev/category/code/swiftui/page/6/)
 
-## Bài tập trong bài
 
-- tạo cùng một chat list UIKit và SwiftUI với fake data; đo VStack/LazyVStack/List và UITableView; đổi viewerCount khi header chỉ đọc username; thử stable/unstable IDs; so sánh per-event vs batch updates bằng Instruments.
+Ôn ownership, binding, Observation và layout theo [State và Layout](swiftui-state-layout.md); lifecycle, StateObject và task theo [View Lifecycle](swiftui-lifecycle.md); navigation theo [MVVM, REST API và Navigation](swiftui-feature.md). Những câu dưới tập trung vào hiệu năng và interoperability.
 
 ## Kiểm tra kiến thức
 
@@ -659,26 +651,6 @@ Cùng device/OS/Release/data/UI/cache, nhiều lần chạy; đo CPU, memory, ti
 
 Framework UI không bắt buộc architecture. View state local phù hợp feature đơn giản, ViewModel tách nghiệp vụ/API cho feature phức tạp. Domain/data độc lập UI.
 
-**body chạy lại có nghĩa render toàn bộ màn hình?**
-
-Không. Body mô tả mới, SwiftUI reconcile theo dependency/identity. Không dựa vào số lần body chạy như lifecycle contract.
-
-**StateObject vs ObservedObject?**
-
-Ownership/lifetime. Parent tạo một model, child observe; nếu child tự sở hữu thì StateObject.
-
-**Khi nào @State vs @Binding?**
-
-State là source of truth local; Binding đọc/ghi source của owner.
-
-**@Observable khác ObservableObject?**
-
-Observation theo property access, iOS 17; ObservableObject phát objectWillChange/@Published, hỗ trợ OS cũ hơn.
-
-**onAppear vs task?**
-
-onAppear callback đồng bộ có thể lặp; task hỗ trợ async và cancellation theo view lifetime.
-
 **Có nên migrate cả app UIKit sang SwiftUI?**
 
 Không mặc định. Chọn theo deployment target, SDK, chi phí test, complexity. Migrate screen-by-screen qua UIHostingController, chia sẻ domain/repository.
@@ -691,14 +663,6 @@ Kiểm tra stable ID, ownership state và ForEach identity.
 
 Inject fake repository, test state transitions/async cancellation, UI test luồng người dùng; không cần phụ thuộc body.
 
-**Modifier .padding trước .background khác sau?**
-
-Modifier wrap view theo thứ tự, background sau padding phủ cả padded area; background trước padding chỉ phủ content.
-
-**NavigationStack path chứa gì?**
-
-Stable Hashable route values/IDs, không giữ VC hoặc mutable managed model; navigationDestination map route, deep link validate/auth.
-
 **UIKit representable updateUIView có gọi nhiều lần?**
 
 Có, sync state idempotently, không set Binding vô điều kiện gây feedback loop; coordinator refresh parent binding, cleanup observer.
@@ -707,13 +671,16 @@ Có, sync state idempotently, không set Binding vô điều kiện gây feedbac
 
 UIViewRepresentable/UIViewControllerRepresentable, Coordinator chuyển delegate events sang Binding/closure, UI lifecycle theo framework.
 
-**StateObject init nhận parameter thay đổi?**
-
-Model lifetime theo view identity, initial parameter mới không mặc định recreate; đổi identity có chủ đích hoặc inject owner model.
-
 ## Bài thực hành
 
-Nhúng một SwiftUI detail vào UIKit, dùng chung model; đo scrolling và startup trên cùng device thay vì so bằng cảm giác.
+1. Viết Counter UIKit và SwiftUI, thêm reset và disable khi count = 0.
+2. Tạo Product list có loading/empty/error/retry, fake repository trả lỗi sau delay.
+3. Thêm search debounce/cancellation, kiểm tra response cũ không ghi đè kết quả mới.
+4. Nhúng SwiftUI Product detail vào UIKit navigation, giữ cùng repository.
+5. Thử đổi ID trong ForEach, quan sát state; sửa bằng stable ID.
+
+- tạo cùng một chat list UIKit và SwiftUI với fake data; đo VStack/LazyVStack/List và UITableView; đổi viewerCount khi header chỉ đọc username; thử stable/unstable IDs; so sánh per-event vs batch updates bằng Instruments.
+- Nhúng một SwiftUI detail vào UIKit, dùng chung model; đo scrolling và startup trên cùng device thay vì so bằng cảm giác.
 
 **Bài trước:** [SwiftUI: MVVM, REST API và Navigation](swiftui-feature.md)
 

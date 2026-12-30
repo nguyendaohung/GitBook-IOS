@@ -2,11 +2,11 @@
 
 Main app có thể lưu rule phân loại, nhưng iOS gọi extension khi có message query đủ điều kiện; app không có quyền đọc tùy ý inbox. Hãy thiết kế classifier trong boundary privacy và fallback khi dữ liệu/rule thiếu.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Hệ điều hành gửi ILMessageFilterQueryRequest tới extension, classifier sử dụng rule local (hoặc network deferral được hệ thống hỗ trợ), trả action phù hợp. Main app chỉ quản lý rule và UI cấu hình; có thể dùng App Group theo capability. Không giả định luôn được gọi với mọi message.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 IdentityLookup Message Filter Extension (ILMessageFilterExtension) phân loại tin nhắn từ unknown sender trong phạm vi hệ thống hỗ trợ. Không được đọc toàn bộ Messages database hay mọi iMessage; system quyết định query nào gửi đến extension. User phải bật filter trong Settings.
 
@@ -77,9 +77,6 @@ Pure classifier dễ unit test. Production normalize sender (có thể alpha sen
 
 Bật App Groups ở hai target, cùng group identifier; data file atomically ghi, extension validate schema/version và fallback nếu thiếu/corrupt. Extension không có quyền đọc UserDefaults.standard của app. Nếu local chưa quyết định, ILMessageFilterExtensionContext.deferQueryRequestToNetwork cho system gửi query tới endpoint đã cấu hình theo Apple, completion parse response/error, fallback .none. Không tự gọi URLSession gửi SMS tùy ý. Kiểm tra privacy disclosure và domain association theo OS.
 
-## Bài tập trong bài
-
-- Test classifier trusted/blocked/unknown, sender nil, Unicode, rule conflict; test extension disabled và snapshot corrupt trên device.
 
 ## Kiểm tra kiến thức
 
@@ -121,8 +118,9 @@ Trusted precedence, confidence threshold/none, test Unicode/language, privacy; k
 
 ## Bài thực hành
 
-Tạo fixture benign/spam/unknown, chạy classifier song song, kiểm tra không log nội dung nhạy cảm.
+- Test classifier trusted/blocked/unknown, sender nil, Unicode, rule conflict; test extension disabled và snapshot corrupt trên device.
+- Tạo fixture benign/spam/unknown, chạy classifier song song, kiểm tra không log nội dung nhạy cảm.
 
 **Bài trước:** [CallKit và Call Directory Extension](callkit.md)
 
-**Bài tiếp theo:** [Social Login, External Payment và QR Code](payment-qr.md)
+**Bài tiếp theo:** [Authentication và Security](authentication-security.md)

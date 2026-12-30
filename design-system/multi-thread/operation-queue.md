@@ -30,9 +30,6 @@ queue.addOperations([decode, save], waitUntilFinished: false)
 
 Dependency chờ operation finished, không tự yêu cầu success; nếu decode failed/cancelled, save cần kiểm tra result/cancel policy. OperationQueue tự start, không gọi start() thêm sau enqueue. isSuspended ngăn operation mới bắt đầu, không pause work đang chạy. cancel cooperative, isCancelled flag, custom async Operation phải quản lý isExecuting/isFinished KVO đúng, kết thúc khi URLSession callback xong. BlockOperation chỉ start async URLSession rồi return sẽ đánh dấu finished sớm, maxConcurrentOperationCount không giới hạn request thật.
 
-## Bài tập trong bài
-
-- 3 operations fetch/decode/save, dependency và cancellation; kiểm tra max 2 active, test lỗi dependency.
 
 ## Kiểm tra kiến thức
 
@@ -54,7 +51,8 @@ Không đủ, phải async Operation lifecycle đúng hoặc TaskGroup bounded c
 
 ## Bài thực hành
 
-Tạo ba BlockOperation có dependency, hủy một operation và giải thích cách propagate cancellation theo nghiệp vụ.
+- 3 operations fetch/decode/save, dependency và cancellation; kiểm tra max 2 active, test lỗi dependency.
+- Tạo ba BlockOperation có dependency, hủy một operation và giải thích cách propagate cancellation theo nghiệp vụ.
 
 **Bài trước:** [DispatchSemaphore: permit và giới hạn tài nguyên](dispatchsemaphore.md)
 

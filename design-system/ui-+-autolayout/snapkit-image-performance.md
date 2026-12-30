@@ -140,9 +140,6 @@ final class GalleryPrefetch: NSObject, UICollectionViewDataSourcePrefetching {
 
 Controller map indexPath -> stable item ID từ snapshot hiện tại, giữ request theo ID, không assume indexPath ổn định khi insert/delete. Không cancel shared download nếu cell khác còn cần; reference count hoặc library quản lý. Diffable data source snapshot dùng ID unique, reconfigureItems để update content khi phù hợp. Pagination guard isLoading/hasMore, cursor và generation.
 
-## Bài tập trong bài
-
-- Gallery 200 ảnh, đo memory trước/sau downsample; tạo layout dynamic text bằng native và SnapKit, test landscape/Dynamic Type.
 
 ## Kiểm tra kiến thức
 
@@ -180,7 +177,8 @@ Không, stable unique domain ID; indexPath đổi khi insert/delete/reorder. rec
 
 ## Bài thực hành
 
-Chạy danh sách ảnh ở hai kích thước decode, đo peak memory và scrolling hitch; sử dụng placeholder và hủy request cũ.
+- Gallery 200 ảnh, đo memory trước/sau downsample; tạo layout dynamic text bằng native và SnapKit, test landscape/Dynamic Type.
+- Chạy danh sách ảnh ở hai kích thước decode, đo peak memory và scrolling hitch; sử dụng placeholder và hủy request cũ.
 
 **Bài trước:** [UIKit và SwiftUI: Interoperability và Performance](swiftui-uikit-performance.md)
 

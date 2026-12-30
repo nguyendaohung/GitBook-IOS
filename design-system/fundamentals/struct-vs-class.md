@@ -144,9 +144,8 @@ Khi đã chọn đúng loại, hãy học tiếp [chi phí của Struct và Clas
 * [Apple — isKnownUniquelyReferenced](https://developer.apple.com/documentation/swift/isknownuniquelyreferenced(_:))
 * [Apple WWDC — Understanding Swift Performance](https://developer.apple.com/videos/play/wwdc2016/416/)
 
-## Bài tập trong bài
 
-- kiểm tra Array COW bằng buffer address; triển khai custom COW; so sánh Array<PointValue> và Array<PointObject> bằng Instruments; thử retain cycle A/B/C khi đổi weak thành strong; thiết kế ChatState cập nhật theo batch.
+Phần chi phí allocation, ARC, dispatch và cách benchmark nằm ở [Performance của Struct và Class](struct-performance.md); chi tiết mutation và storage thuộc [Copy-on-Write](copy-on-write.md), còn strong reference cycle thuộc [ARC và Memory Leak](memory-leaks.md).
 
 ## Kiểm tra kiến thức
 
@@ -154,57 +153,17 @@ Khi đã chọn đúng loại, hãy học tiếp [chi phí của Struct và Clas
 
 Struct là value type; class là reference type có object identity, ARC và có thể inheritance. Chọn theo semantics trước.
 
-**Struct luôn stack, class luôn heap?**
-
-Không. Allocation là implementation detail; struct có thể nằm trong class, Array buffer hoặc existential box; compiler cũng có thể tối ưu class allocation.
-
-**Struct có luôn nhanh hơn class?**
-
-Không. Struct nhỏ thường lợi về allocation, ARC, locality. Class có thể lợi khi chia sẻ object lớn hoặc tránh copy nhiều reference properties. Cần profiling.
-
-**MemoryLayout<Class>.size bằng 8 có nghĩa instance chỉ 8 bytes?**
-
-Không, đó là kích thước reference trên 64-bit; instance nằm ngoài reference.
-
-**Final class có nhanh bằng struct?**
-
-Dispatch có thể tương đương nhờ direct call/inlining; heap, ARC và pointer indirection vẫn có thể khác.
-
-**Struct luôn static dispatch?**
-
-Không. Protocol existential có thể dùng witness table; generics có thể specialize, class cũng có thể devirtualize.
-
 **let class có immutable không?**
 
 let giữ reference cố định, mutable properties vẫn thay đổi được.
-
-**COW là gì và khi nào copy?**
-
-Chia sẻ backing storage cho đến khi mutation cần tách storage; nếu unique thì có thể mutate trực tiếp. Capacity growth vẫn có thể allocate.
-
-**Tất cả struct tự động COW?**
-
-Không. Custom struct cần thiết kế storage và uniqueness; Array property đã có COW riêng.
-
-**COW có ARC không?**
-
-Có thể có reference counting cho backing storage dù kiểu public là struct.
 
 **Array chứa class, copy Array rồi sửa object có ảnh hưởng bản gốc?**
 
 Có, vì object reference vẫn shared. Thay phần tử Array thì COW bảo vệ cấu trúc Array; không deep copy object.
 
-**inout hoặc reserveCapacity có loại bỏ COW?**
-
-Không; chúng giúp giảm một số copy/reallocation nhưng không bỏ yêu cầu bảo toàn value semantics.
-
 **Struct/COW có thread safe không?**
 
 Không mặc định. Shared variable hoặc nested mutable references cần synchronization/isolation; Sendable là contract riêng.
-
-**A strong B, B weak C, C strong A có retain cycle?**
-
-Không có strong cycle theo đồ thị này; weak phá vòng. Cần kiểm tra các strong paths khác nếu có.
 
 **Struct có thể gây memory leak không?**
 
@@ -218,13 +177,10 @@ View là mô tả UI; framework quản lý state, identity và dependencies. Kh�
 
 @Model class, domain DTO có thể struct Sendable. Không tùy tiện truyền managed model qua isolation boundary.
 
-**Làm sao đo performance?**
-
-Dùng XCTest Release, Instruments Time Profiler/Allocations, cùng workload trên thiết bị thật; đo allocation, copying, mutation, iteration riêng.
-
 ## Bài thực hành
 
-Tạo bản sao một model Face, sửa tên và dự đoán giá trị ở bản gốc; giải thích lại bằng value hoặc reference semantics.
+- kiểm tra Array COW bằng buffer address; triển khai custom COW; so sánh Array<PointValue> và Array<PointObject> bằng Instruments; thử retain cycle A/B/C khi đổi weak thành strong; thiết kế ChatState cập nhật theo batch.
+- Tạo bản sao một model Face, sửa tên và dự đoán giá trị ở bản gốc; giải thích lại bằng value hoặc reference semantics.
 
 **Bài trước:** [Swift căn bản: kiểu dữ liệu, hàm và control flow](swift-basics.md)
 

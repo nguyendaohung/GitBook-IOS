@@ -2,11 +2,11 @@
 
 Kiểm thử đúng giúp xác nhận behavior quan trọng mà không phụ thuộc chi tiết UI. Unit test dùng fake dependency; integration test kiểm tra boundary; UI test xác nhận user flow. Chọn XCTest hoặc Swift Testing theo loại test/toolchain.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Bắt đầu với behavior: khi repository trả lỗi, ViewModel phát state failure. Unit test fake repository xác nhận state; integration test kiểm tra DTO/DB boundary; UI test mở màn hình bằng user action. Nếu mọi test đều cần network/real UI, suite chậm và không ổn định.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Unit test kiểm tra logic nhỏ độc lập; integration test kiểm tra boundary/service/database; UI test kiểm tra user flow qua XCUITest. XCTest hỗ trợ unit/UI/performance; Swift Testing (Xcode 16+, Swift 6 toolchain) cung cấp @Test, #expect, parameterized test, không thay thế XCUITest.
 
@@ -14,27 +14,24 @@ Unit test kiểm tra logic nhỏ độc lập; integration test kiểm tra bound
 
 ```swift
 import XCTest
+@testable import WatchFaces // Thay bằng tên module app của bạn.
 
 final class SpeedTests: XCTestCase {
-    func testMegabitsPerSecond() {
-        let bytes: Double = 10_000_000
-        let seconds: Double = 2
-        XCTAssertEqual(bytes * 8 / seconds / 1_000_000, 40,
-                       accuracy: 0.001)
+    func testMegabitsPerSecond() throws {
+        let actual = try XCTUnwrap(
+            megabitsPerSecond(bytes: 10_000_000, elapsed: 2)
+        )
+        XCTAssertEqual(actual, 40, accuracy: 0.001)
+    }
+
+    func testInvalidDuration() {
+        XCTAssertNil(megabitsPerSecond(bytes: 100, elapsed: 0))
+        XCTAssertNil(megabitsPerSecond(bytes: 100, elapsed: -1))
     }
 }
 ```
 
-Production nên gọi hàm thật từ app module bằng @testable import; ví dụ trên minh họa assertion. Arrange–Act–Assert; test boundary, error, cancellation, timeout và state transition.
-
-```swift
-import Testing
-
-@Test(arguments: [0, 1, 100])
-func nonNegativeCount(count: Int) {
-    #expect(count >= 0)
-}
-```
+Đưa hàm `megabitsPerSecond` trong [bài Speed Test](../networking/speed-test.md) vào app target và test target import module đó. Test phải gọi chính hàm production; nếu viết lại phép tính ngay trong assertion, lỗi trong app vẫn có thể lọt qua. Arrange–Act–Assert; test boundary, error, cancellation, timeout và state transition.
 
 ### Testability
 
@@ -136,11 +133,11 @@ Ví dụ standalone để học; production đưa Product/ViewModel vào app mod
 
 ```swift
 import Testing
+@testable import WatchFaces
 
-@Test(arguments: [0, 1, 10])
-func speedIsNonNegative(bytes: Int) {
-    let mbps = Double(bytes) * 8 / 1_000_000
-    #expect(mbps >= 0)
+@Test(arguments: [0, -1])
+func invalidDuration(seconds: Int) {
+    #expect(megabitsPerSecond(bytes: 100, elapsed: Double(seconds)) == nil)
 }
 ```
 
@@ -171,19 +168,12 @@ final class LoginUITests: XCTestCase {
 
 App test build phải hỗ trợ launch arguments và accessibilityIdentifier; fake backend chỉ test configuration, không vô hiệu security production. waitForExistence thay sleep, test accessibility IDs thay text localization. Reset state giữa tests. Test matrix iOS/device/language/permission/offline.
 
-## Bài tập trong bài
-
-- Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
 
 ## Kiểm tra kiến thức
 
 **Mock vs Stub?**
 
 Stub cung cấp data; mock kiểm tra interaction; fake là implementation đơn giản.
-
-**Test API không gọi mạng thật?**
-
-Inject client/repository hoặc URLProtocol, fixture và assert error mapping.
 
 **Test race condition?**
 
@@ -215,7 +205,8 @@ Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence
 
 ## Bài thực hành
 
-Viết test ViewModel loading/content/error với fake repository, integration decode JSON và UI test mở detail.
+- Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
+- Viết test ViewModel loading/content/error với fake repository, integration decode JSON và UI test mở detail.
 
 **Đề cương phần:** [Phần 11. Testing, Performance và Release](README.md)
 

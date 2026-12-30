@@ -25,9 +25,6 @@ func withPermit<T>(_ work: () throws -> T) rethrows -> T {
 
 Chỉ minh họa synchronous critical section ngắn; không dùng semaphore.wait trên main/cooperative executor để chờ async network. Ví dụ cũ download 1000 ảnh enqueue 1000 blocks chờ permit có thể gây thread explosion/starvation. Ưu tiên bounded TaskGroup (xem Swift Concurrency) hoặc async OperationQueue đúng lifecycle; RxSwift merge(maxConcurrent:) với cold sources. Không ghi file lớn trên main.
 
-## Bài tập trong bài
-
-- So sánh bounded TaskGroup với semaphore legacy, test cancel và error không leak permit.
 
 ## Kiểm tra kiến thức
 
@@ -49,7 +46,8 @@ Block UI, nếu signal cần main callback sẽ deadlock.
 
 ## Bài thực hành
 
-Mô phỏng ba worker nhưng chỉ hai permit, xác minh mọi đường lỗi đều signal; so với bounded TaskGroup.
+- So sánh bounded TaskGroup với semaphore legacy, test cancel và error không leak permit.
+- Mô phỏng ba worker nhưng chỉ hai permit, xác minh mọi đường lỗi đều signal; so với bounded TaskGroup.
 
 **Bài trước:** [DispatchGroup: đợi nhiều công việc hoàn thành](dispatchgroup.md)
 

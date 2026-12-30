@@ -2,7 +2,7 @@
 
 API catalog trả nhiều dạng danh sách với envelope chung, nhưng mỗi phần tử có kiểu khác nhau và một số trường có thể vắng mặt. Generic giữ contract của envelope, Optional biểu diễn dữ liệu thiếu, Codable chuyển JSON thành kiểu Swift. Ba công cụ phối hợp để ta không phải cast và unwrap tùy tiện.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Generic giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time. Protocol constraint giới hạn hành vi cần thiết; associatedtype biểu diễn kiểu phụ thuộc vào conforming type.
 
@@ -124,9 +124,6 @@ DTO phản ánh server contract; Domain dùng kiểu và invariant của nghiệ
 
 Array/Dictionary/String có value semantics và thường dùng COW. Struct chứa class vẫn có thể chia sẻ reference. Chi tiết cơ chế, chi phí sao chép và ví dụ retain cycle đã trình bày tại [Copy-on-Write](copy-on-write.md) và [ARC](memory-leaks.md); ở đây tập trung type safety và JSON contract.
 
-## Bài tập trong bài
-
-- Decode JSON có field optional, date sai format, field bắt buộc thiếu; assert lỗi. Viết generic repository và fake repository để test.
 
 ## Kiểm tra kiến thức
 
@@ -164,7 +161,8 @@ decodeIfPresent xử lý cả missing/null thành nil; nếu cần phân biệt,
 
 ## Bài thực hành
 
-Decode ba JSON: hợp lệ, thiếu field optional và field bắt buộc sai kiểu. In codingPath lỗi rồi viết assert cho cả ba tình huống.
+- Decode JSON có field optional, date sai format, field bắt buộc thiếu; assert lỗi. Viết generic repository và fake repository để test.
+- Decode ba JSON: hợp lệ, thiếu field optional và field bắt buộc sai kiểu. In codingPath lỗi rồi viết assert cho cả ba tình huống.
 
 **Bài trước:** [Any, AnyObject, any Protocol và some Protocol](any-object.md)
 

@@ -2,7 +2,7 @@
 
 Một pipeline bắt đầu bằng nguồn event, biến đổi dữ liệu, lọc khi không cần và có thể áp dụng quy tắc theo thời gian. Học từng operator qua input, output, terminal event và cleanup trước khi dùng vào UI.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Đọc pipeline từ trên xuống: nguồn tạo event, transform/filter chọn data, time operator quyết định thời điểm phát, subscribe nhận kết quả; disposal cleanup được định nghĩa bởi nguồn. Không operator nào tự làm API thành hot hay tự chuyển thread chỉ vì tên.
 
@@ -250,9 +250,6 @@ Search dùng debounce để giảm request. Button throttle chỉ giới hạn t
 * [Advanced Operators](operators-advanced.md): groupBy, amb, takeLast, custom operators, resource lifetime.
 * [Traits](traits-subjects-relays.md): first(), take(1), single() và asSingle() khác kiểu kết quả/contract.
 
-## Bài tập trong bài
-
-- Dùng RxTest mô phỏng search "a", "ab", "abc"; so sánh debounce/throttle; viết reducer count với scan và test duplicate/empty.
 
 ## Kiểm tra kiến thức
 
@@ -286,7 +283,8 @@ Không emit nếu stream không complete, có thể tích tụ memory; giới h�
 
 ## Bài thực hành
 
-Tạo stream search, trim, bỏ giá trị rỗng/trùng, debounce; dùng timeline xác định event nào đi qua.
+- Dùng RxTest mô phỏng search "a", "ab", "abc"; so sánh debounce/throttle; viết reducer count với scan và test duplicate/empty.
+- Tạo stream search, trim, bỏ giá trị rỗng/trùng, debounce; dùng timeline xác định event nào đi qua.
 
 **Bài trước:** [Higher-order Functions: từ Swift Collection đến RxSwift](higher-order-functions.md)
 

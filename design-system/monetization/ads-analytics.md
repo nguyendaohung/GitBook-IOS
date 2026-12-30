@@ -2,11 +2,11 @@
 
 Quảng cáo là phần UI và business rule, Analytics đo hành vi, Attribution đo nguồn thu hút người dùng. Nếu user đã premium, không nên tiếp tục load/present ad. Tracking cần schema, dedup và privacy chứ không ghi mọi dữ liệu có được.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Ad lifecycle có thể idle/loading/ready/showing/failure; chỉ show tại điểm phù hợp nếu verified entitlement và consent cho phép. Analytics schema xác định tên event, parameters được phép và cách dedup. Attribution xử lý campaign trong giới hạn privacy; không đo bằng cách đưa PII hoặc token vào event.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Ads: banner, interstitial (điểm chuyển tự nhiên), rewarded (user opt-in, reward sau callback hợp lệ), native. Analytics ghi event để phân tích hành vi; attribution nối install/conversion với campaign trong giới hạn privacy. CV không ghi vendor SDK, ví dụ AdMob/Firebase/AppsFlyer chỉ là công nghệ tham khảo.
 
@@ -91,9 +91,6 @@ onboarding_view → onboarding_complete → paywall_view → purchase_start → 
 
 Attribution đo install/re-engagement nguồn campaign. Last-touch, window, aggregation và delay khiến provider chênh lệch. ATT tracking khác first-party analytics; không fingerprint/bypass denied. SKAdNetwork/AdAttributionKit privacy-preserving, không guarantee user-level mapping. Privacy labels, manifest, consent/ATT và region policy là các layer riêng; audit SDK version/behavior.
 
-## Bài tập trong bài
-
-- Test AdGate premium đổi khi load, duplicate tap, reward dedup; fake analytics assert schema/event.
 
 ## Kiểm tra kiến thức
 
@@ -131,7 +128,8 @@ Token/receipt, SMS/phone/photo/PII không cần thiết. Dùng schema, sanitized
 
 ## Bài thực hành
 
-Thiết kế event view_face, tap_purchase và purchase_verified, phân biệt event click với purchase đã xác minh; test premium/consent.
+- Test AdGate premium đổi khi load, duplicate tap, reward dedup; fake analytics assert schema/event.
+- Thiết kế event view_face, tap_purchase và purchase_verified, phân biệt event click với purchase đã xác minh; test premium/consent.
 
 **Bài trước:** [StoreKit 1/2: In-App Purchase, Subscription và Entitlement](storekit.md)
 

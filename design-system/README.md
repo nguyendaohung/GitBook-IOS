@@ -8,7 +8,7 @@ Nếu đã từng làm app iOS, bạn có thể đi thẳng đến phần đang 
 
 1. Hiểu tình huống và dự đoán kết quả trước khi đọc code.
 2. Đọc cơ chế hoạt động, xác định owner/lifetime và input/output.
-3. Chạy ví dụ nhỏ bằng Playground hoặc target phù hợp. Những snippet rút gọn có thể cần import, dependency, capability, OS target hoặc cấu hình backend được mô tả trong bài.
+3. Chạy ví dụ nhỏ bằng Playground hoặc target phù hợp. Mỗi đoạn code tập trung vào một cơ chế; không ghép tất cả các đoạn vào cùng file. Các đoạn có model/dependency ở bài trước cần khai báo tương ứng, ví dụ có @main cần target riêng. Mặc định đọc ví dụ theo Swift 5.9+ (Swift 5 language mode), đối chiếu availability từng API; nếu bật Swift 6 strict concurrency, kiểm tra actor isolation, Sendable và SDK annotations. Những bài về extension, StoreKit, networking cần capability, backend/fixture và thiết bị phù hợp. Ví dụ dùng địa chỉ/product ID/App Group mẫu, không phải thông tin production.
 4. Thử thay đổi điều kiện (lỗi mạng, nil, permission denied, cancellation, app background) và tự giải thích.
 5. Làm bài tập và trả lời câu hỏi ôn tập sau từng chủ đề, chỉ học thuộc định nghĩa là chưa đủ.
 
@@ -43,7 +43,7 @@ Sơ đồ là một phương án tổ chức khi feature cần các ranh giới 
 - [Phần 5. Persistence và quản lý dữ liệu](data-stroage/README.md) — Chọn UserDefaults, FileManager, Keychain hoặc database; tạo nguồn dữ liệu local có thể kiểm thử và nâng cấp.
 - [Phần 6. Thiết kế phần mềm và Architecture](design-patterns-architecture/README.md) — Thiết kế module có ranh giới rõ, chọn pattern phù hợp, inject dependency và kiểm thử từng lớp.
 - [Phần 7. Reactive Programming với RxSwift và Combine](rxswift-+-mvvm-+-clean-architure/README.md) — Tạo pipeline có ownership, phân biệt cold/hot, state/event, scheduler, operator và tự kiểm tra timeline.
-- [Phần 8. Tính năng hệ thống iOS](ios-system-frameworks/README.md) — Lập flow thực tế cho notification, deep link, location, lọc cuộc gọi/SMS, đăng nhập và thanh toán; xử lý quyền và trạng thái lỗi.
+- [Phần 8. Tính năng hệ thống iOS](ios-system-frameworks/README.md) — Lập flow thực tế cho notification, deep link, location, lọc cuộc gọi/SMS, Authentication, thanh toán và WidgetKit; xử lý quyền và trạng thái lỗi.
 - [Phần 9. Apple Watch và CarPlay](apple-watch/README.md) — Chọn cơ chế đồng bộ theo lifetime, tách watch face khỏi complication và hiểu giới hạn entitlement CarPlay.
 - [Phần 10. Monetization, In-App Purchase và Analytics](monetization/README.md) — Thiết kế subscription flow, entitlement, ads và event tracking có khả năng đối soát, kiểm thử.
 - [Phần 11. Testing, Performance và Release](production/README.md) — Tạo test đúng phạm vi, profile lỗi, quản lý Git/CI, signing và checklist phát hành bảo mật.

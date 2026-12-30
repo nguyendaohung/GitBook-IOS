@@ -2,11 +2,11 @@
 
 Combine là reactive framework của Apple, tương tự ý tưởng stream nhưng có contract Output/Failure và demand. Khi binding search hay session state, hãy xem lifetime AnyCancellable, scheduler và sharing thay vì chuyển từng Rx operator một cách máy móc.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Một subscription bắt đầu khi subscriber gắn vào publisher. Publisher nhận demand, có thể phát value, sau đó completion finished hoặc failure. Operator như map tạo publisher mới, receive(on:) đổi nơi nhận downstream; cancel kết thúc subscription. Với UI, tách state (giá trị hiện tại) khỏi event một lần.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Combine là reactive framework của Apple (iOS 13+). Publisher phát Output/Failure; Subscriber nhận subscription/value/completion và thể hiện demand; Cancellable hủy luồng. AnyCancellable tự cancel khi deinit.
 
@@ -20,24 +20,37 @@ Combine là reactive framework của Apple (iOS 13+). Publisher phát Output/Fai
 import Combine
 import Foundation
 
+enum SearchState {
+    case idle, loading, loaded([String]), failed
+}
+
+// Ví dụ dùng trên main thread: query được cập nhật từ UI.
 final class SearchModel: ObservableObject {
     @Published var query = ""
-    @Published private(set) var results: [String] = []
+    @Published private(set) var state: SearchState = .idle
     private var cancellables = Set<AnyCancellable>()
 
     init(search: @escaping (String) -> AnyPublisher<[String], Error>) {
         $query
-            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
             .removeDuplicates()
-            .map { text -> AnyPublisher<[String], Never> in
+            .map { text -> AnyPublisher<SearchState, Never> in
                 guard !text.isEmpty else {
-                    return Just([]).eraseToAnyPublisher()
+                    return Just(.idle).eraseToAnyPublisher()
                 }
-                return search(text).replaceError(with: []).eraseToAnyPublisher()
+                // Delay bên trong inner publisher: hủy query cũ ngay khi input đổi.
+                return Just(text)
+                    .delay(for: .milliseconds(300), scheduler: RunLoop.main)
+                    .flatMap { term in
+                        search(term)
+                            .map(SearchState.loaded)
+                            .catch { _ in Just(SearchState.failed) }
+                            .prepend(.loading)
+                    }
+                    .eraseToAnyPublisher()
             }
             .switchToLatest()
             .receive(on: RunLoop.main)
-            .sink { [weak self] in self?.results = $0 }
+            .sink { [weak self] in self?.state = $0 }
             .store(in: &cancellables)
     }
 }
@@ -95,26 +108,19 @@ dataTaskPublisher là publisher của một request; nhiều subscription có th
 | combineLatest | combineLatest | Form state |
 
 ```swift
-let query = PassthroughSubject<String, Never>()
-let results = query
-    .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-    .removeDuplicates()
-    .map { term -> AnyPublisher<[String], Never> in
-        guard var components = URLComponents(string: "https://example.com/search")
-        else { return Just([]).eraseToAnyPublisher() }
-        components.queryItems = [URLQueryItem(name: "q", value: term)]
-        guard let url = components.url else {
-            return Just([]).eraseToAnyPublisher()
-        }
-        return fetchNames(url: url)
-            .replaceError(with: [])
-            .eraseToAnyPublisher()
+// Dùng SearchModel phía trên với publisher HTTP từ fetchNames.
+let model = SearchModel { term in
+    guard var components = URLComponents(string: "https://example.com/search")
+    else { return Fail<[String], Error>(error: URLError(.badURL)).eraseToAnyPublisher() }
+    components.queryItems = [URLQueryItem(name: "q", value: term)]
+    guard let url = components.url else {
+        return Fail<[String], Error>(error: URLError(.badURL)).eraseToAnyPublisher()
     }
-    .switchToLatest()
-    .receive(on: RunLoop.main)
+    return fetchNames(url: url)
+}
 ```
 
-Giữ cancellable từ sink; switchToLatest cancel inner cũ. Production dùng state enum và handle error ở inner thay vì biến mọi lỗi thành empty. receive(on:) scheduler main không thay compiler actor isolation; khi gọi @MainActor API từ closure, thiết kế bridge phù hợp Swift concurrency.
+Model giữ cancellable trong vòng đời của nó. Mỗi giá trị query tạo inner publisher mới; switchToLatest hủy inner đang chờ delay hoặc đang chạy request ngay khi nhận query mới. Nếu debounce đặt trước switchToLatest, request cũ vẫn có thể trả kết quả trong khoảng 300 ms chờ query mới; mẫu trên tránh cửa sổ đó. Error được xử lý trong inner để không kết thúc luồng nhập liệu, và failed khác kết quả rỗng. Đổi example.com thành endpoint thật trả JSON array các String. receive(on:) scheduler main không thay compiler actor isolation; khi gọi @MainActor API từ closure, thiết kế bridge phù hợp Swift concurrency.
 
 ### Lỗi thường gặp
 
@@ -123,19 +129,12 @@ Giữ cancellable từ sink; switchToLatest cancel inner cũ. Production dùng s
 * @Published phát willSet: closure nhận newValue, đọc object.property trong callback có thể là oldValue.
 * Sử dụng combineLatest cho submit gây call mỗi lần input đổi; dùng button event với latest state.
 
-## Bài tập trong bài
-
-- Tạo search publisher và validation form, test nhiều subscriber, cancellation và error recovery.
 
 ## Kiểm tra kiến thức
 
 **RxSwift vs Combine?**
 
 RxSwift hỗ trợ nhiều deployment target, operator/traits RxCocoa; Combine native, typed failure và demand. Chọn theo codebase và OS support.
-
-**async/await vs Combine?**
-
-Async phù hợp một lần request; reactive phù hợp nhiều event liên tục, composition. AsyncSequence có thể biểu diễn stream.
 
 **Vì sao không giữ AnyCancellable?**
 
@@ -163,7 +162,8 @@ Runtime scheduler delivery khác compiler actor isolation; UI mutation phải tu
 
 ## Bài thực hành
 
-Tạo publisher phát query, debounce rồi switchToLatest; thử cancel và kiểm tra lỗi không terminate toàn pipeline khi không mong muốn.
+- Tạo search publisher và validation form, test nhiều subscriber, cancellation và error recovery.
+- Tạo publisher phát query, debounce rồi switchToLatest; thử cancel và kiểm tra lỗi không terminate toàn pipeline khi không mong muốn.
 
 **Bài trước:** [RxSwift thực hành: Search, Login, Pagination và RxTest](rxswift-+-mvvm-+-clean-architure/practical-patterns.md)
 

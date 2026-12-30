@@ -58,9 +58,6 @@ final class ProductCell: UITableViewCell {
 
 Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text, image, selected, hidden). Cell không tương đương record; async callback phải verify stable ID, cancel cũ. prepareForReuse không gọi khi reconfigureItems của diffable data source, nên configure tự reset. Prefetch có thể chạy trước visible; không giả định số cells cố định. Giới hạn concurrent transfer bằng TaskGroup/OperationQueue đúng async operation lifecycle, không block main bằng semaphore.
 
-## Bài tập trong bài
-
-- List 200 ảnh, scroll nhanh, test reorder và async response cũ; profile memory/downsample.
 
 ## Kiểm tra kiến thức
 
@@ -82,7 +79,8 @@ Transient state/callback/request; configure đầy đủ content mỗi lần.
 
 ## Bài thực hành
 
-Cuộn nhanh danh sách ảnh có delay, xác nhận placeholder, cancellation và stable ID tránh hiển thị ảnh từ item cũ.
+- List 200 ảnh, scroll nhanh, test reorder và async response cũ; profile memory/downsample.
+- Cuộn nhanh danh sách ảnh có delay, xác nhận placeholder, cancellation và stable ID tránh hiển thị ảnh từ item cũ.
 
 **Bài trước:** [Auto Layout: Constraint Priority, Hugging và Compression Resistance](../ui-+-autolayout/autolayout-priority.md)
 

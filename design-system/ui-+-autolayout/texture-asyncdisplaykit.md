@@ -74,9 +74,6 @@ func tableNode(_ tableNode: ASTableNode,
 
 Texture phù hợp feed cell phức tạp, layout/text/image preparation nặng. UIKit hiện đại có diffable data source, UICollectionViewCompositionalLayout, prefetch, async image decode; SwiftUI LazyVStack/List có declarative state. Không chọn Texture chỉ vì benchmark chung; đo frame hitches, CPU, peak memory và chi phí maintain.
 
-## Bài tập trong bài
-
-- Feed article bằng Texture và UICollectionView, đo scrolling/peak memory với cùng ảnh, ghi trade-off.
 
 ## Kiểm tra kiến thức
 
@@ -106,7 +103,8 @@ Không, có pipeline riêng; cần adapter/configuration nếu muốn dùng cach
 
 ## Bài thực hành
 
-So sánh một feed UIKit và Texture cùng nội dung, ghi lại hitch, memory, độ phức tạp code và chi phí học.
+- Feed article bằng Texture và UICollectionView, đo scrolling/peak memory với cùng ảnh, ghi trade-off.
+- So sánh một feed UIKit và Texture cùng nội dung, ghi lại hitch, memory, độ phức tạp code và chi phí học.
 
 **Bài trước:** [SnapKit, Kingfisher và Image Pipeline](snapkit-image-performance.md)
 

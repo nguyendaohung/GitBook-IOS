@@ -2,11 +2,11 @@
 
 Gallery có cách resize thumbnail cho list, detail hay watch. Strategy đóng gói nhiều thuật toán cùng interface để caller không cần biết loại ảnh hay implementation cụ thể. Chọn strategy ở composition root hoặc theo rule rõ ràng.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Caller giữ ImageResizeStrategy abstraction, chọn implementation khi tạo hoặc theo rule. Khi request resize, caller gọi contract chung. Thêm strategy mới không cần sửa caller nếu contract và composition đã đúng.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Strategy là behavioral pattern: đóng gói các thuật toán có cùng contract, thay đổi implementation khi runtime/composition mà caller không cần biết chi tiết. Khác State pattern: State thay behavior theo trạng thái nội bộ; Strategy chọn phương án xử lý. Không cần inheritance, dùng protocol + composition.
 
@@ -53,9 +53,6 @@ Fit giữ aspect ratio; Stretch thay đổi ratio. Validate size > 0 trước ca
 
 Ưu: OCP, tách algorithm khỏi caller, test và thay implementation dễ. Nhược: nhiều types/indirection, caller/composition root phải chọn strategy đúng; không over-engineer nếu chỉ một if đơn giản. DI cung cấp strategy; Factory tạo strategy, không đồng nghĩa Strategy.
 
-## Bài tập trong bài
-
-- Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
 
 ## Kiểm tra kiến thức
 
@@ -81,7 +78,8 @@ Strategy chọn retry/backoff theo method/status/idempotency, API client inject 
 
 ## Bài thực hành
 
-Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code caller.
+- Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
+- Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code caller.
 
 **Bài trước:** [Observer Pattern: đăng ký và nhận sự kiện](observer-pattern.md)
 

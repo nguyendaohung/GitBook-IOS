@@ -2,11 +2,11 @@
 
 CallKit hỗ trợ tích hợp cuộc gọi VoIP với hệ thống; Call Directory cung cấp danh sách nhận diện/chặn. Main app và extension sống trong process/lifetime riêng, nên dữ liệu phải được chuẩn hóa, chia sẻ qua container phù hợp và reload có kiểm tra trạng thái.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Luồng Call Directory: main app fetch → validate/sort/dedup số → ghi snapshot versioned → system gọi extension khi reload → extension nạp entries → báo kết quả. CallKit VoIP là luồng khác với provider và transaction của app gọi điện. Không dùng extension để đọc toàn bộ cuộc gọi hệ thống.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 CallKit tích hợp trải nghiệm cuộc gọi với hệ thống. CXProvider/CXCallController dành cho quản lý VoIP call của app; CXCallDirectoryProvider là extension để cung cấp số nhận diện/chặn cho cuộc gọi hệ thống. Không phải quyền đọc call log, ghi âm hay intercept toàn bộ cuộc gọi.
 
@@ -118,9 +118,6 @@ Callback UI chuyển main actor. Identifier là bundle identifier của extensio
 
 Test device thật, enable/disable, country code, same number different format, empty list, duplicate/sort, reload khi app background, corrupt snapshot, low memory. Log version/count/error code, không log toàn bộ số người dùng. Test pure normalization/sort/diff bằng unit test. App extension có process/lifetime riêng; không dùng shared singleton in-memory.
 
-## Bài tập trong bài
-
-- Tạo app + Call Directory target, App Group, fixture 3 số giả; reload và test lỗi duplicate. Không dùng số điện thoại cá nhân trong test fixture.
 
 ## Kiểm tra kiến thức
 
@@ -158,7 +155,8 @@ Không, extension process/lifetime riêng do system quản lý; shared container
 
 ## Bài thực hành
 
-Xây snapshot số đã sort/dedup, kiểm tra extension enabled/reload error; phân biệt CallKit với directory.
+- Tạo app + Call Directory target, App Group, fixture 3 số giả; reload và test lỗi duplicate. Không dùng số điện thoại cá nhân trong test fixture.
+- Xây snapshot số đã sort/dedup, kiểm tra extension enabled/reload error; phân biệt CallKit với directory.
 
 **Bài trước:** [Core Location, Permission và Map SDK](core-location.md)
 

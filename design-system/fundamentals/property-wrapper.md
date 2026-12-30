@@ -36,9 +36,6 @@ settings.volume = 150 // 100
 
 Compiler sinh backing storage _volume; wrappedValue là property interface; projectedValue nếu khai báo tạo $volume. SwiftUI @State có projected Binding, @Published có projected Publisher, @AppStorage liên kết UserDefaults. Wrapper không tự thread-safe, không dùng trim password vì có thể thay credential người dùng nhập. SwiftData @Model và Observation @Observable là macro, không phải property wrapper.
 
-## Bài tập trong bài
-
-- Viết wrapper range validation, test initial value và mutation; so sánh @Published với @State.
 
 ## Kiểm tra kiến thức
 
@@ -56,7 +53,8 @@ Wrapper phù hợp logic tái sử dụng nhiều property; computed property đ
 
 ## Bài thực hành
 
-Tạo wrapper Clamped cho volume 0...100; kiểm tra giá trị lúc khởi tạo và sau khi gán 150.
+- Viết wrapper range validation, test initial value và mutation; so sánh @Published với @State.
+- Tạo wrapper Clamped cho volume 0...100; kiểm tra giá trị lúc khởi tạo và sau khi gán 150.
 
 **Bài trước:** [ARC, Memory Leak và Retain Cycle](memory-leaks.md)
 

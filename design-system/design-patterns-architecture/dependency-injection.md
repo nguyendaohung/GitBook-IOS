@@ -2,11 +2,11 @@
 
 Khi ViewModel tự khởi tạo URLSession client, unit test bị gắn với mạng thật. DI cung cấp dependency từ bên ngoài; DIP yêu cầu lớp nghiệp vụ phụ thuộc abstraction thay vì implementation tầng thấp. Composition root kết nối các concrete instance đúng lifetime.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Composition root tạo concrete API client, repository và use case, inject vào ViewModel; ViewModel chỉ thấy contract cần dùng. Khi test, thay repository bằng fake. Hướng phụ thuộc mã nguồn khác với luồng gọi lúc chạy: UI gọi domain, implementation Data conform protocol Domain.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 DI là cung cấp dependency từ bên ngoài thay vì để object tự tạo dependency. DIP là nguyên lý phụ thuộc abstraction; DI là một kỹ thuật để thực hiện DIP, không đồng nghĩa với framework DI.
 
@@ -118,9 +118,6 @@ final class ListPresenter {
 
 Weak router tránh vòng giữ giữa coordinator → screen/presenter → coordinator; bảo đảm owner thật vẫn giữ router.
 
-## Bài tập trong bài
-
-- Tách màn hình API đang gọi trực tiếp URLSession khỏi VC thành Repository, UseCase, ViewModel; test success/empty/failure với fake.
 
 ## Kiểm tra kiến thức
 
@@ -154,7 +151,8 @@ Mock verify interactions; fake có implementation đơn giản, stub trả kết
 
 ## Bài thực hành
 
-Inject fake repository vào UseCase và ViewModel, test cùng logic không cần API; vẽ hướng dependency giữa Presentation, Domain, Data.
+- Tách màn hình API đang gọi trực tiếp URLSession khỏi VC thành Repository, UseCase, ViewModel; test success/empty/failure với fake.
+- Inject fake repository vào UseCase và ViewModel, test cùng logic không cần API; vẽ hướng dependency giữa Presentation, Domain, Data.
 
 **Bài trước:** [VIPER: View, Interactor, Presenter, Entity và Router](architectures/viper.md)
 

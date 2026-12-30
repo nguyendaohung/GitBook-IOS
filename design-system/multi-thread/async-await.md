@@ -94,9 +94,6 @@ func legacyBridge<T>(
 
 Callback phải hoàn tất đúng một lần; continuation không tự cancel/timeout legacy API. Dùng withTaskCancellationHandler và synchronized cancellation handle nếu cần. Xem [Swift Concurrency](structured-concurrency.md) về TaskGroup, Actor, Sendable và reentrancy.
 
-## Bài tập trong bài
-
-- So sánh sequential/parallel fetch, cancel khi query thay đổi, test stale result và error.
 
 ## Kiểm tra kiến thức
 
@@ -122,7 +119,8 @@ Có, async không tự offload CPU. Chọn executor/isolation, đo main thread.
 
 ## Bài thực hành
 
-Fetch hai nguồn lần lượt và bằng async let, so sánh thời gian; cancel task trước khi cập nhật state.
+- So sánh sequential/parallel fetch, cancel khi query thay đổi, test stale result và error.
+- Fetch hai nguồn lần lượt và bằng async let, so sánh thời gian; cancel task trước khi cập nhật state.
 
 **Bài trước:** [Operation và OperationQueue](operation-queue.md)
 

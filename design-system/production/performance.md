@@ -2,11 +2,11 @@
 
 Khi người dùng phản ánh scroll lag hoặc memory tăng, ta không sửa code theo cảm giác. Bắt đầu reproduce, đo baseline, tìm bottleneck bằng trace, thay đổi một nguyên nhân và đo lại. Leak, spike, cache và hang cần công cụ khác nhau.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Workflow: reproduce trên cùng device/build → ghi chỉ số baseline → chọn instrument (Time Profiler, Allocations, Memory Graph, Hitches) → khoanh vùng root cause → sửa đúng nguyên nhân → đo lại cùng điều kiện. Ưu tiên số đo đáng tin cậy thay vì chỉ nhìn RAM tức thời.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Performance optimization dựa trên đo lường, không chỉ cảm giác. Main thread xử lý UI; long synchronous task, decode ảnh lớn, layout liên tục và I/O gây hitch/hang. Memory leak khác memory spike và cache hợp lệ.
 
@@ -105,9 +105,6 @@ Crash report cần đúng build/architecture/dSYM UUID để symbolicate. Xem ex
 | Address Sanitizer | Memory corruption/use-after-free |
 | LLDB | Breakpoint, inspect variables, symbolic breakpoint |
 
-## Bài tập trong bài
-
-- Gallery ảnh lớn đo peak memory trước/sau downsample; tạo retain cycle và sửa bằng Memory Graph; profile một API + JSON decode.
 
 ## Kiểm tra kiến thức
 
@@ -145,7 +142,8 @@ Khoảng 16.7ms vs 8.3ms tổng frame; app chỉ một phần, main/GPU/layout c
 
 ## Bài thực hành
 
-Profile Gallery với Time Profiler/Allocations/Memory Graph, ghi baseline và số đo sau downsampling ảnh.
+- Gallery ảnh lớn đo peak memory trước/sau downsample; tạo retain cycle và sửa bằng Memory Graph; profile một API + JSON decode.
+- Profile Gallery với Time Profiler/Allocations/Memory Graph, ghi baseline và số đo sau downsampling ảnh.
 
 **Bài trước:** [Unit Test, Integration Test, UI Test và Swift Testing](testing.md)
 

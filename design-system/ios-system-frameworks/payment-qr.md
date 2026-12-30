@@ -1,14 +1,8 @@
-# Social Login, External Payment và QR Code
+# External Payment và QR Code
 
-Đăng nhập xác định identity, payment cập nhật order, QR chỉ là phương tiện chứa dữ liệu hoặc định danh. Không nên gộp ba thao tác thành cùng một logic; backend phải xác minh identity/order và app render trạng thái đáng tin cậy.
+Khi người dùng mua dịch vụ ngoài app hoặc quét QR để đổi voucher, một callback thành công chỉ là tín hiệu để app kiểm tra lại trạng thái. Server mới xác nhận giao dịch và quyền redeem. Phần đăng nhập được giải thích riêng ở [Authentication và Security](authentication-security.md); bài này tập trung vào order và QR.
 
-## Cách các thành phần phối hợp
-
-Login: app bắt đầu provider flow, xử lý callback, gửi thông tin xác thực phù hợp để backend verify và nhận session. Payment: backend tạo order/cấu hình gateway, app mở flow, backend xác minh webhook/status trước khi cấp hàng/quyền. QR có thể chỉ mang identifier; app kiểm tra định dạng và backend xác minh dữ liệu/order trước khi redeem.
-
-## Social Login
-
-OAuth 2.0 là authorization, OpenID Connect thêm identity. Native app dùng Authorization Code + PKCE, ASWebAuthenticationSession, redirect URI, state và nonce theo flow. Backend xác minh token/issuer/audience/expiry; không coi email client gửi là chứng minh identity. Lưu token bằng Keychain, revoke/logout phù hợp, không nhúng secret.
+## Luồng thanh toán qua gateway
 
 ### VNPay / Visa Payment Flow
 
@@ -24,6 +18,7 @@ Không lưu PAN/CVV, không log payment URL chứa secret, không tự implement
 ```swift
 import AVFoundation
 
+// Cấu hình một session mới trên serial session queue.
 func configureQR(session: AVCaptureSession,
                  delegate: AVCaptureMetadataOutputObjectsDelegate) throws {
     guard let camera = AVCaptureDevice.default(for: .video) else {
@@ -33,15 +28,23 @@ func configureQR(session: AVCaptureSession,
     let output = AVCaptureMetadataOutput()
     session.beginConfiguration()
     defer { session.commitConfiguration() }
-    guard session.canAddInput(input), session.canAddOutput(output) else {
+
+    guard session.canAddInput(input) else {
         throw CocoaError(.featureUnsupported)
     }
     session.addInput(input)
-    session.addOutput(output)
-    output.setMetadataObjectsDelegate(delegate, queue: .main)
-    if output.availableMetadataObjectTypes.contains(.qr) {
-        output.metadataObjectTypes = [.qr]
+    guard session.canAddOutput(output) else {
+        session.removeInput(input)
+        throw CocoaError(.featureUnsupported)
     }
+    session.addOutput(output)
+    guard output.availableMetadataObjectTypes.contains(.qr) else {
+        session.removeOutput(output)
+        session.removeInput(input)
+        throw CocoaError(.featureUnsupported)
+    }
+    output.setMetadataObjectsDelegate(delegate, queue: .main)
+    output.metadataObjectTypes = [.qr]
 }
 ```
 
@@ -83,10 +86,6 @@ func paymentState(from status: OrderStatus) -> PaymentState {
 
 Production dùng enum server contract và unknown state riêng, xử lý refund/expiry/cancel theo nghiệp vụ. Backend idempotency key ổn định mỗi checkout; app giữ pending order ID (không giữ card secret). Poll bounded, refresh on foreground; không retry charge POST nếu server không hỗ trợ idempotency.
 
-### Social login OAuth/OIDC
-
-Authorization Code + PKCE: app tạo verifier/challenge, mở ASWebAuthenticationSession, provider callback code + state, exchange code theo provider/backend, verify identity token issuer/audience/nonce/expiry. Không gửi password vào WebView tự dựng; tránh custom scheme hijack, ưu tiên provider-approved redirect. Access token ngắn hạn, refresh token bảo vệ Keychain, logout revoke. Sign in with Apple có identity token/authorizationCode, tên/email có thể chỉ cấp lần đầu; backend lưu account ID đúng.
-
 ### QR redeem thực tế
 
 ```swift
@@ -113,9 +112,6 @@ final class QRDelegate: NSObject, AVCaptureMetadataOutputObjectsDelegate {
 
 Delegate queue main như ví dụ cấu hình trước, reset sau server response/retry. Capture session chạy serial queue, preview layer resize trên main, permission và interruption xử lý. Validate token format/length, không mở arbitrary URL hoặc thực thi nội dung QR. Backend redeem atomically, expiry, one-time token; client debounce chỉ giảm request lặp.
 
-## Bài tập trong bài
-
-- Mock order pending→paid, callback duplicate, app restart, QR repeated frames và redeem already used.
 
 ## Kiểm tra kiến thức
 
@@ -131,17 +127,9 @@ Client debounce không đủ; backend transaction/idempotency bảo đảm vouch
 
 Không, server verify là source of truth.
 
-**OAuth vs authentication?**
-
-OAuth cấp quyền, OIDC thêm identity; validate token và server session.
-
 **Camera permission denied?**
 
 Giải thích và hướng dẫn Settings, fallback manual code nếu nghiệp vụ cho phép.
-
-**PKCE, state và nonce có vai trò gì?**
-
-PKCE chống code interception/replay với verifier; state chống CSRF/correlation, nonce trong OIDC liên kết identity token với auth request. Verify theo provider/backend.
 
 **Timeout payment POST có retry ngay?**
 
@@ -153,8 +141,9 @@ Configure/start/stop trên serial session queue, preview/UI main; delegate queue
 
 ## Bài thực hành
 
-Vẽ riêng login flow và payment flow, phân biệt callback/deep link với server verification; test QR hết hạn/đã sử dụng.
+- Mock order pending→paid, callback duplicate, app restart, QR repeated frames và redeem already used.
+- Vẽ payment flow, phân biệt callback/deep link với server verification; test QR hết hạn/đã sử dụng.
 
-**Bài trước:** [Message Filter Extension và App Groups](message-filter.md)
+**Bài trước:** [Authentication và Security](authentication-security.md)
 
-**Phần tiếp theo:** [Phần 9. Apple Watch và CarPlay](../apple-watch/README.md)
+**Bài tiếp theo:** [WidgetKit, App Groups và App Intents](widgetkit-app-intents.md)

@@ -28,9 +28,6 @@ value.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
 
 Trong horizontal stack, title chống giãn tốt hơn và chống co tốt hơn value. Hugging: chống lớn hơn intrinsic size; compression resistance: chống nhỏ hơn intrinsic. Priority 1000 required, 1...999 optional. Nếu required conflict, system break constraint và log; nếu thiếu constraints, ambiguous layout. Dùng symbolic breakpoint UIViewAlertForUnsatisfiableConstraints, hasAmbiguousLayout, debug view hierarchy. Không set mọi CHCR required nếu Dynamic Type text dài có thể conflict.
 
-## Bài tập trong bài
-
-- Hai labels trong stack, test title dài/RTL/Dynamic Type và thay CHCR.
 
 ## Kiểm tra kiến thức
 
@@ -52,7 +49,8 @@ Auto Layout constraint solver/CHCR, SwiftUI proposal/size selection; layoutPrior
 
 ## Bài thực hành
 
-Tạo hai label với text dài, đổi hugging/compression theo trục ngang và test Dynamic Type.
+- Hai labels trong stack, test title dài/RTL/Dynamic Type và thay CHCR.
+- Tạo hai label với text dài, đổi hugging/compression theo trục ngang và test Dynamic Type.
 
 **Bài trước:** [Frame, Bounds, Center và hệ tọa độ UIKit](../fundamentals/frame-vs-bounds.md)
 

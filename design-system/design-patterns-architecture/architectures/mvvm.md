@@ -85,9 +85,6 @@ MVC controller xử lý event/render và điều phối; MVP presenter gọi pas
 
 State có latest value (loading/content/error), event một lần (navigate/toast). Không replay navigation khi view subscribe lại. Rx Driver/Signal, Combine subject hoặc event handler tùy architecture. Pagination giữ cursor/isLoading/hasMore và generation; refresh giữ content nếu UX cần. Error state phân biệt empty/no connection/permission.
 
-## Bài tập trong bài
-
-- Implement CatalogViewModel, bind cùng state vào UIKit và SwiftUI (thay observation adapter), fake success/empty/error/cancel. Xem [DI](../dependency-injection.md).
 
 ## Kiểm tra kiến thức
 
@@ -117,7 +114,8 @@ Inject controllable fake repository/scheduler, assert state transition và stale
 
 ## Bài thực hành
 
-Tạo fake repository trả lỗi rồi thành công, test ViewModel transitions và View chỉ render state.
+- Implement CatalogViewModel, bind cùng state vào UIKit và SwiftUI (thay observation adapter), fake success/empty/error/cancel. Xem [DI](../dependency-injection.md).
+- Tạo fake repository trả lỗi rồi thành công, test ViewModel transitions và View chỉ render state.
 
 **Bài trước:** [MVP: Model, View và Presenter](mvp.md)
 

@@ -2,11 +2,11 @@
 
 Ví dụ ảnh preview có thể tái tải nên phù hợp cache; lựa chọn theme có thể lưu UserDefaults; dữ liệu extension cần chia sẻ qua App Groups. Shared container là nơi lưu dữ liệu, không phải bộ nhớ dùng chung giữa các process.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Giả sử một preview ảnh cần dùng trong widget. Lưu ảnh/file metadata vào app group container nếu thực sự cần chia sẻ; widget đọc snapshot do app ghi atomically. Cache có thể bị xóa nên UI có fallback. UserDefaults phù hợp vài thiết lập nhỏ; không dùng để lưu token hay ảnh lớn.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 * UserDefaults: setting nhỏ, không lưu secret hoặc file lớn.
 * Documents: dữ liệu người dùng cần giữ; Application Support: dữ liệu app; Caches: dữ liệu tái tạo được, system có thể purge; temporaryDirectory: dữ liệu ngắn hạn.
@@ -80,9 +80,8 @@ Dùng hashed key/validated filename, không nối path từ input tùy ý (path 
 
 App group ID phải đúng ở app và extension. Extension đọc snapshot đã hoàn tất; main app là single writer, atomic replace, validate schema/checksum. Không đồng bộ bằng UserDefaults.synchronize hoặc giả định notifications liên process luôn giao. File coordination/locking cần thiết nếu nhiều process write, không giữ lock qua network await.
 
-## Bài tập trong bài
+Ví dụ ứng dụng App Group trong một Widget Extension có ở [WidgetKit, App Groups và App Intents](../ios-system-frameworks/widgetkit-app-intents.md).
 
-- Tạo image disk cache, TTL và size cap; test file mất/corrupt và concurrent read/write.
 
 ## Kiểm tra kiến thức
 
@@ -116,7 +115,8 @@ Nhiều misses cùng key tạo duplicate network; single-flight/in-flight sharin
 
 ## Bài thực hành
 
-Tạo file snapshot có version trong App Group, cập nhật atomically và kiểm tra khi file bị thiếu/corrupt; không đưa token vào container.
+- Tạo image disk cache, TTL và size cap; test file mất/corrupt và concurrent read/write.
+- Tạo file snapshot có version trong App Group, cập nhật atomically và kiểm tra khi file bị thiếu/corrupt; không đưa token vào container.
 
 **Đề cương phần:** [Phần 5. Persistence và quản lý dữ liệu](README.md)
 

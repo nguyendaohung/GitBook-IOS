@@ -88,9 +88,6 @@ UIViewController hoạt động trên main actor trong SDK concurrency annotatio
 
 viewDidLoad không có tương đương hoàn toàn trong SwiftUI. View struct init/body có thể chạy nhiều lần, state sống theo identity; .task(id:) async theo identity, onAppear có thể lặp. UIKit quản lý UIViewController instance, SwiftUI quản lý UI declaration và state. Cùng một ViewModel/repository có thể chia sẻ giữa hai framework; xem bài [SwiftUI](../ui-+-autolayout/swiftui.md) để so sánh Counter, layout, navigation, UIHostingController và representable.
 
-## Bài tập trong bài
-
-- Push/pop VC, log lifecycle, rotate device; thêm task/cancellation và kiểm tra deinit.
 
 ## Kiểm tra kiến thức
 
@@ -116,7 +113,8 @@ Không, navigation stack/presenter/owner vẫn có thể giữ; cancel visibilit
 
 ## Bài thực hành
 
-Log từng method ở A và B khi push/pop, rotation, present/dismiss. So sánh viewDidDisappear với deinit.
+- Push/pop VC, log lifecycle, rotate device; thêm task/cancellation và kiểm tra deinit.
+- Log từng method ở A và B khi push/pop, rotation, present/dismiss. So sánh viewDidDisappear với deinit.
 
 **Bài trước:** [Vòng đời ứng dụng iOS: App, Scene và Background](ios-app-lifecycle.md)
 

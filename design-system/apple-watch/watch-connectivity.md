@@ -2,11 +2,11 @@
 
 Điện thoại và Watch có connectivity thay đổi, không phải lúc nào cũng reachable. Chọn sendMessage cho trao đổi tương tác, application context cho snapshot mới nhất và transfer cho dữ liệu cần queue. Mỗi phương thức có delivery expectation khác nhau.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Bắt đầu từ việc kích hoạt WCSession ở từng phía. Activation hoàn tất không bảo đảm peer reachable. Sau đó chọn phương thức gửi: snapshot chỉ cần bản mới nhất, event/file cần queue, interactive message cần peer reachable. Khi nhận dữ liệu hãy reconcile version/ID trước khi cập nhật UI.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 WatchConnectivity chuyển dữ liệu giữa companion iOS/watchOS app. WCSession.default, delegate, activate(); isSupported kiểm tra support. Activation asynchronous; reachable không đồng nghĩa paired/installed.
 
@@ -18,7 +18,10 @@ WatchConnectivity chuyển dữ liệu giữa companion iOS/watchOS app. WCSessi
 | transferFile | Queue file + metadata, giao bất đồng bộ |
 
 ```swift
+import Foundation
 import WatchConnectivity
+
+enum WatchSyncError: Error { case notActivated }
 
 final class WatchSync: NSObject, WCSessionDelegate {
     func activate() {
@@ -30,7 +33,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
 
     func syncFavorites(_ ids: [String]) throws {
         let session = WCSession.default
-        guard session.activationState == .activated else { return }
+        guard session.activationState == .activated else { throw WatchSyncError.notActivated }
         try session.updateApplicationContext(["favorites": ids])
     }
 
@@ -43,7 +46,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
 
     func session(_ session: WCSession,
                  didReceiveApplicationContext applicationContext: [String: Any]) {
-        let ids = applicationContext["favorites"] as? [String] ?? []
+        guard let ids = applicationContext["favorites"] as? [String] else { return }
         // Apply snapshot; UI update on main actor.
         print(ids.count)
     }
@@ -99,6 +102,7 @@ Reachability có thể đổi sau guard; luôn xử lý errorHandler. Receiver i
 
 ```swift
 import Foundation
+import WatchConnectivity
 
 struct FavoritesSnapshot: Codable {
     let version: Int
@@ -106,12 +110,22 @@ struct FavoritesSnapshot: Codable {
 }
 
 func updateFavorites(_ snapshot: FavoritesSnapshot) throws {
+    let session = WCSession.default
+    guard session.activationState == .activated else {
+        throw WatchSyncError.notActivated
+    }
     let data = try JSONEncoder().encode(snapshot)
-    try WCSession.default.updateApplicationContext(["snapshot": data])
+    try session.updateApplicationContext(["snapshot": data])
+}
+
+// Dùng trong didReceiveApplicationContext thay cho schema "favorites" ở ví dụ đầu.
+func decodeFavorites(_ context: [String: Any]) throws -> FavoritesSnapshot? {
+    guard let data = context["snapshot"] as? Data else { return nil }
+    return try JSONDecoder().decode(FavoritesSnapshot.self, from: data)
 }
 ```
 
-Dictionary dùng property-list compatible types, Data Codable có schema rõ. Receiver decode/validate và ignore stale version. Version chỉ đủ nếu có authority thống nhất; multi-writer cần conflict policy, ví dụ server revision/merge. Application context latest state, không dùng cho event increment. transferUserInfo phù hợp event có UUID, persist dedup/idempotent apply.
+Đây là phiên bản thay thế schema `favorites` trong ví dụ đầu; phải nâng cấp cả sender lẫn receiver cùng schema, không gửi `snapshot` rồi đọc `favorites`. Dictionary dùng property-list compatible types, Data Codable có schema rõ. Receiver decode/validate và ignore stale version. Version chỉ đủ nếu có authority thống nhất; multi-writer cần conflict policy, ví dụ server revision/merge. Application context latest state, không dùng cho event increment. transferUserInfo phù hợp event có UUID, persist dedup/idempotent apply.
 
 ### File transfer
 
@@ -127,9 +141,6 @@ Receiver didReceive file phải copy/move khỏi temporary URL trước callback
 
 WCSession sync giữa companion devices, không thay backend cho nhiều user/device. REST giữ catalog/entitlement authoritative; local sync tối ưu UX/offline. Watch app independent có thể có network riêng. Không gửi receipt/token nếu không cần.
 
-## Bài tập trong bài
-
-- Sync favorites context, event userInfo và thumbnail file; test offline, đổi watch, duplicate, stale version.
 
 ## Kiểm tra kiến thức
 
@@ -175,7 +186,8 @@ Stable item IDs + authority/version/merge policy, event dedup; applicationContex
 
 ## Bài thực hành
 
-Quan sát kết nối khi watch reachable và không reachable; gửi snapshot và file, test duplicate/version.
+- Sync favorites context, event userInfo và thumbnail file; test offline, đổi watch, duplicate, stale version.
+- Quan sát kết nối khi watch reachable và không reachable; gửi snapshot và file, test duplicate/version.
 
 **Đề cương phần:** [Phần 9. Apple Watch và CarPlay](README.md)
 

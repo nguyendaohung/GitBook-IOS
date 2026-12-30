@@ -10,7 +10,9 @@ Nhiều tính năng không chỉ là một màn hình iOS: hệ điều hành qu
 2. [Core Location, Permission và Map SDK](core-location.md) — Map hiển thị viewport nhưng Core Location phụ trách cung cấp vị trí theo quyền và độ chính xác được cấp.
 3. [CallKit và Call Directory Extension](callkit.md) — CallKit hỗ trợ tích hợp cuộc gọi VoIP với hệ thống; Call Directory cung cấp danh sách nhận diện/chặn.
 4. [Message Filter Extension và App Groups](message-filter.md) — Main app có thể lưu rule phân loại, nhưng iOS gọi extension khi có message query đủ điều kiện; app không có quyền đọc tùy ý inbox.
-5. [Social Login, External Payment và QR Code](payment-qr.md) — Đăng nhập xác định identity, payment cập nhật order, QR chỉ là phương tiện chứa dữ liệu hoặc định danh.
+5. [Authentication và Security](authentication-security.md) — Hiểu vai trò provider, backend, app session, refresh và logout.
+6. [External Payment và QR Code](payment-qr.md) — Backend xác nhận giao dịch hoặc quyền redeem, QR truyền một định danh.
+7. [WidgetKit, App Groups và App Intents](widgetkit-app-intents.md) — Hệ thống lên lịch timeline; app và extension chia sẻ snapshot đúng cách.
 
 ## Thực hành cuối phần
 

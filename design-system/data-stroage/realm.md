@@ -2,11 +2,11 @@
 
 Realm là object database bên thứ ba, cung cấp live query và write transaction. So với Core Data/SwiftData, cách quản lý schema, instance và thread khác; khi chọn cần cân nhắc dependency và migration.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Object là schema model; Realm instance mở store; write transaction thay đổi dữ liệu; Results là truy vấn có thể cập nhật. Thao tác đọc/ghi cần tuân thủ lifecycle và confinement của phiên bản SDK. Khi truyền sang service khác, ưu tiên DTO hoặc primary key và query tại nơi đích.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 Realm là object database bên thứ ba, hỗ trợ query, relationship và reactive change notification. Khác Core Data, dùng model Object và transaction write của Realm.
 
@@ -78,9 +78,6 @@ Realm.Configuration.defaultConfiguration = configuration
 
 Chỉ dùng rename nếu schema v1 thật sự có name và v2 có title; test file cũ trước release. ThreadSafeReference resolve một lần tại Realm đích; frozen object đọc snapshot, không mutate; thaw nếu phù hợp. Prefer chuyển primary key/value DTO qua concurrency boundary.
 
-## Bài tập trong bài
-
-- CRUD favorites, observe thay đổi, migration v1→v2, test duplicate primary key và background query.
 
 ## Kiểm tra kiến thức
 
@@ -110,7 +107,8 @@ Frozen read-only snapshot, ThreadSafeReference resolve một lần tại Realm �
 
 ## Bài thực hành
 
-Tạo Favorite Object, chạy write/query rồi nâng schema; dùng stable ID tìm lại object ở boundary phù hợp.
+- CRUD favorites, observe thay đổi, migration v1→v2, test duplicate primary key và background query.
+- Tạo Favorite Object, chạy write/query rồi nâng schema; dùng stable ID tìm lại object ở boundary phù hợp.
 
 **Bài trước:** [SwiftData nâng cao: Concurrency, Migration, CloudKit và Testing](swift-data-production.md)
 

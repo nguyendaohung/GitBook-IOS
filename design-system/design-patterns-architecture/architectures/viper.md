@@ -2,11 +2,11 @@
 
 Với module nhiều nghiệp vụ, VIPER tách presentation, business và routing thành các vai trò rõ ràng. Đổi lại số interface, wiring và chi phí maintain tăng. Đừng tạo đầy đủ module phức tạp cho một màn hình tĩnh chỉ vì template.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 User chạm View, Presenter nhận input và gọi Interactor; Interactor dùng Entity/Repository, trả kết quả để Presenter quyết định presentation. Router nhận route khi cần chuyển màn hình. Đánh giá mỗi interface có thực sự làm giảm coupling hay chỉ tăng boilerplate.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 VIPER = View, Interactor, Presenter, Entity, Router. View hiển thị và forward user actions; Presenter điều phối presentation, gọi Interactor, nhận result và điều hướng qua Router; Interactor xử lý business/use case; Entity là domain data; Router tạo module và navigation.
 
@@ -66,9 +66,6 @@ Ví dụ synchronous để minh họa responsibility; production Interactor asyn
 
 Module nhiều nghiệp vụ, team lớn cần boundary rõ, reuse/test; nhược điểm protocol/file nhiều, navigation complexity. MVP nhẹ hơn (Presenter có thể gọi service), MVVM data binding/state thuận tiện cho SwiftUI/UIKit reactive. Clean Architecture là nguyên tắc dependency, VIPER là tổ chức presentation/module, có thể kết hợp nhưng không bắt buộc.
 
-## Bài tập trong bài
-
-- Tạo article module, test success/not found/navigation, thay repository fake.
 
 ## Kiểm tra kiến thức
 
@@ -94,7 +91,8 @@ Có, VC→Presenter→Router→VC cycle; weak reference khi phù hợp, owner na
 
 ## Bài thực hành
 
-Tách một feature có điều hướng thành 5 vai trò, dùng fake Interactor/Router để test Presenter.
+- Tạo article module, test success/not found/navigation, thay repository fake.
+- Tách một feature có điều hướng thành 5 vai trò, dùng fake Interactor/Router để test Presenter.
 
 **Bài trước:** [VIP (Clean Swift): ViewController, Interactor và Presenter](vip.md)
 

@@ -2,7 +2,7 @@
 
 Một app gallery cần cho người dùng chọn ảnh, thu nhỏ preview, rồi tạo trải nghiệm Watch phù hợp khả năng API hệ thống. Không đánh đồng quyền Photo Library, picker và khả năng cài face của watchOS. Cần quan tâm memory ảnh và quyền riêng tư.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Có ba bước riêng: người dùng chọn ảnh qua picker hoặc cấp quyền truy cập thư viện; app downsample/crop phù hợp và lưu preview; nếu cần chuyển sang Watch, sử dụng API hệ thống hoặc WatchConnectivity đúng khả năng. Không có quyền tạo/mirror tùy ý mặt đồng hồ hệ thống chỉ vì có ảnh.
 
@@ -142,9 +142,6 @@ Ví dụ đơn giản cho ảnh nhỏ; production dùng file representation/cust
 
 CLKWatchFaceLibrary import file hợp lệ tùy OS/device, user/system kiểm soát cài đặt; không tự ghi đè active face tùy ý. WidgetKit complication timeline entries và reload budget do system quyết định; không update mỗi giây tùy ý. ClockKit legacy và WidgetKit availability khác nhau.
 
-## Bài tập trong bài
-
-- Picker + thumbnail, test iCloud/offline/limited/cancel, gallery memory; tạo WidgetKit complication demo trên watchOS hỗ trợ.
 
 ## Kiểm tra kiến thức
 
@@ -155,10 +152,6 @@ Picker quyền tối thiểu, user chọn; PhotoKit quản lý/query library v�
 **1000 ảnh?**
 
 Pagination, downsampling, cache limit, bounded prefetch, cancel, stable ID.
-
-**Có tạo mặt đồng hồ tùy ý?**
-
-Public API chỉ hỗ trợ sharing/install/customization trong giới hạn system.
 
 **Ảnh 12 megapixel RAM?**
 
@@ -182,7 +175,8 @@ Timeline/reload budget do system quản lý; không bảo đảm arbitrary refre
 
 ## Bài thực hành
 
-Chọn ảnh từ PhotosPicker/PHPicker, downsample, test quyền limited/denied và mô tả luồng share/install được hỗ trợ.
+- Picker + thumbnail, test iCloud/offline/limited/cancel, gallery memory; tạo WidgetKit complication demo trên watchOS hỗ trợ.
+- Chọn ảnh từ PhotosPicker/PHPicker, downsample, test quyền limited/denied và mô tả luồng share/install được hỗ trợ.
 
 **Bài trước:** [WatchConnectivity và WCSession](watch-connectivity.md)
 

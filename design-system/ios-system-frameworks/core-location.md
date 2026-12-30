@@ -2,11 +2,11 @@
 
 Map hiển thị viewport nhưng Core Location phụ trách cung cấp vị trí theo quyền và độ chính xác được cấp. GPS/network/location có latency và battery cost; đừng xin Always permission hoặc giữ location updates nếu feature không cần.
 
-## Cách các thành phần phối hợp
+## Cơ chế hoạt động
 
 Khi người dùng vào map, app kiểm tra authorization rồi chỉ yêu cầu mức chính xác cần cho feature; CLLocationManager nhận update, app render marker/camera và dừng update khi không cần. Map SDK có responsibility render riêng. Từ chối quyền hoặc reduced accuracy phải có UI thay thế.
 
-## Khái niệm và vai trò
+## Các khái niệm cần nắm
 
 CoreLocation lấy vị trí, heading, region monitoring. CLLocationManager delegate nhận location, authorization và error. GPS chỉ là một trong các nguồn; accuracy phụ thuộc môi trường, quyền và cấu hình.
 
@@ -15,6 +15,8 @@ import CoreLocation
 
 final class LocationService: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    private var wantsLocation = false
+    private var requestedPermission = false
 
     override init() {
         super.init()
@@ -22,20 +24,32 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
 
+    // Gọi từ main thread khi người dùng yêu cầu vị trí.
     func start() {
-        manager.requestWhenInUseAuthorization()
+        wantsLocation = true
+        handleAuthorization()
+    }
+
+    private func handleAuthorization() {
+        guard wantsLocation else { return }
+        switch manager.authorizationStatus {
+        case .notDetermined:
+            guard !requestedPermission else { return }
+            requestedPermission = true
+            manager.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse:
+            wantsLocation = false
+            manager.requestLocation()
+        case .denied, .restricted:
+            wantsLocation = false
+            // Cho phép nhập địa chỉ thủ công hoặc hướng dẫn Settings.
+        @unknown default:
+            wantsLocation = false
+        }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        switch manager.authorizationStatus {
-        case .authorizedAlways, .authorizedWhenInUse:
-            manager.requestLocation()
-        case .denied, .restricted:
-            // Hiển thị hướng dẫn hoặc cho phép tìm địa chỉ thủ công.
-            break
-        default:
-            break
-        }
+        handleAuthorization()
     }
 
     func locationManager(_ manager: CLLocationManager,
@@ -47,12 +61,12 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager,
                          didFailWithError error: Error) {
-        // Phân biệt locationUnknown tạm thời và denied.
+        // Báo lỗi; locationUnknown có thể là lỗi tạm thời.
     }
 }
 ```
 
-Info.plist cần NSLocationWhenInUseUsageDescription; Always chỉ khi feature thực sự cần, có usage description và background capability phù hợp. Reduced accuracy (iOS 14+) có thể đủ nearby; request temporary full accuracy với purpose key nếu cần. Không bật background chỉ để gọi API liên tục.
+Khởi tạo và gọi service trên main thread để delegate nhận callback trên run loop phù hợp. Nếu quyền đã được cấp từ lần trước, gọi `handleAuthorization()` trực tiếp; không chờ một callback thay đổi quyền có thể không xảy ra. Chỉ yêu cầu vị trí sau thao tác người dùng. Info.plist cần NSLocationWhenInUseUsageDescription; Always chỉ khi feature thực sự cần, có usage description và background capability phù hợp. Reduced accuracy (iOS 14+) có thể đủ nearby; request temporary full accuracy với purpose key nếu cần. Không bật background chỉ để gọi API liên tục.
 
 ### Map4D SDK / Map SDK
 
@@ -98,9 +112,6 @@ Camera gesture -> camera idle/debounce -> viewport bounds
 
 Camera center/zoom/bearing/tilt; marker là point, polyline route là chuỗi tọa độ, polygon area. Clustering theo zoom/viewport giảm marker. Không render toàn bộ dataset nếu chỉ thấy một vùng. Map4D SDK API phụ thuộc version, dùng adapter để domain không phụ thuộc SDK. Route API có start/end/waypoints, travel mode, traffic; ETA là estimate. Cache theo tile/viewport/version, tôn trọng license.
 
-## Bài tập trong bài
-
-- Mock location provider, test denied/reduced/stale, tính khoảng cách 2 điểm, debounce viewport search.
 
 ## Kiểm tra kiến thức
 
@@ -142,7 +153,8 @@ Không, system policy/capability/configuration/permission và feature-specific b
 
 ## Bài thực hành
 
-Test permission denied/reduced accuracy, thay đổi map camera và stop location updates khi không dùng.
+- Mock location provider, test denied/reduced/stale, tính khoảng cách 2 điểm, debounce viewport search.
+- Test permission denied/reduced accuracy, thay đổi map camera và stop location updates khi không dùng.
 
 **Bài trước:** [UserNotifications, APNs và Deep Link](notifications.md)
 
