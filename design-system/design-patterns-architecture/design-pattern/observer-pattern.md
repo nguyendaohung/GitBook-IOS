@@ -1,4 +1,4 @@
-# Observer Pattern: đăng ký và nhận sự kiện
+# OBSERVER PATTERN
 
 Observer (bên nhận sự kiện) là mẫu thiết kế cho phép nhiều thành phần đăng ký nhận thông báo khi dữ liệu hoặc sự kiện thay đổi. Ví dụ, khi người dùng thay đổi trạng thái đăng nhập, nhiều màn hình có thể cần cập nhật. Bên phát thông báo không cần biết chi tiết mọi màn hình đang quan sát.
 
@@ -84,7 +84,3 @@ Thường đồng bộ trên posting thread; UI consumer chuyển MainActor/main
 
 - Post logout event, observer refresh UI, remove observer; so sánh với Combine subject.
 - Tạo observer nghe session change, teardown khi owner không còn; phân biệt NotificationCenter và reactive stream.
-
-**Bài trước:** [Singleton: một instance và vấn đề Global State](singleton.md)
-
-**Bài tiếp theo:** [Strategy Pattern: thay đổi thuật toán qua contract](strategy-pattern.md)

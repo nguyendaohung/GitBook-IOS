@@ -1,26 +1,37 @@
-# HTTP Method, Status Code và Idempotency
+# HTTP METHOD
 
-HTTP (giao thức trao đổi request và response) là giao thức giao tiếp giữa ứng dụng và máy chủ. Khi gọi API (giao diện giao tiếp giữa các thành phần/hệ thống), chúng ta thường chọn GET, POST, PUT, PATCH hoặc DELETE. Mỗi Method có ý nghĩa khác nhau và máy chủ phản hồi bằng Status Code. Hiểu các quy tắc này giúp xử lý lỗi và gửi lại yêu cầu mà không gây thao tác nghiệp vụ trùng lặp.
+* **GET**: được sử dụng để lấy thông tin từ sever theo url đã cung cấp.&#x20;
+* **HEAD**: giống với GET nhưng response trả về không có body, chỉ có header&#x20;
+* **POST**: gửi thông tin tới sever thông qua các biểu mẫu http( đăng kí chả hạn..)&#x20;
+* **PUT:** được sử dụng để cập nhật toàn bộ tài nguyên trên server.
+* **PATCH**: chỉ cập nhật (thay đổi) một phần thông tin của tài nguyên đã có trên server.DELETE: xóa tài nguyên trên server. **CONNECT**: thiết lập một kết nối tới server theo URI.&#x20;
+* **OPTIONS**: mô tả các tùy chọn giao tiếp cho resource.&#x20;
+* **TRACE**: thực hiện một bài test loop - back theo đường dẫn đến resource.
 
-## Các method thường dùng
 
-| Method | Tình huống điển hình |
-| --- | --- |
-| GET | Lấy danh sách/chi tiết, query qua URL khi phù hợp |
-| HEAD | Metadata tương tự GET nhưng không trả response body |
-| POST | Tạo resource hoặc thực hiện action nghiệp vụ |
-| PUT | Tạo/thay representation ở URI xác định |
-| PATCH | Thay đổi một phần representation |
-| DELETE | Yêu cầu xóa resource |
-| OPTIONS | Khả năng giao tiếp được hỗ trợ |
-| CONNECT | Thiết lập tunnel theo HTTP semantics |
-| TRACE | Diagnostic loopback (thường không dùng trong app) |
 
-Ví dụ Favorites: GET /faces để đọc, POST /favorites để thêm, PATCH /favorites/{id} để cập nhật một trường và DELETE /favorites/{id} để bỏ yêu thích. Nếu API dùng PUT, client gửi representation mà endpoint (địa chỉ hoặc thao tác API) yêu cầu.
+* Phương thức `GET` được sử dụng khi bạn muốn lấy dữ liệu từ server. Yêu cầu `GET` gửi thông tin từ client tới server qua URL của request. Thông thường, các tham số truyền vào `GET` được thêm vào URL dưới dạng query string(dấu "?" trong url). Phương thức này thường được sử dụng để lấy dữ liệu một cách nhanh chóng và dễ dàng, tuy nhiên, nó có một giới hạn về kích thước của URL, do đó nó không thích hợp để gửi dữ liệu lớn.
+* Phương thức `POST`, ngược lại, được sử dụng khi bạn muốn gửi dữ liệu từ client tới server để thực hiện một hành động cụ thể như tạo mới, cập nhật hoặc xóa dữ liệu. Yêu cầu `POST` gửi thông tin từ client tới server qua phần thân (body) của request. Phương thức này thường mang dữ liệu trong body. POST không mặc nhiên bảo mật hay chậm hơn GET; bảo mật đường truyền phụ thuộc HTTPS/TLS và cách server/client xử lý dữ liệu.
+*   Trong Swift, `PATCH` và `PUT` là hai phương thức khác nhau được sử dụng để cập nhật tài nguyên trên server. Dưới đây là sự khác biệt giữa `PATCH` và `PUT`:
 
-GET và POST không khác nhau ở việc tự bảo mật. HTTPS/TLS (giao thức bảo vệ dữ liệu khi truyền) bảo vệ dữ liệu truyền tải; query URL dễ xuất hiện trong log/history hơn body, nhưng body vẫn cần được xử lý cẩn thận. Không gửi credential (thông tin chứng thực) qua query, không giả định POST luôn chậm hơn GET. Retry phải dựa vào quy ước và idempotency (tính lặp yêu cầu mà không gây thêm hiệu ứng nghiệp vụ).
+    1. Mục đích sử dụng:
+    2. `PUT` được sử dụng để cập nhật toàn bộ tài nguyên trên server.
+    3. `PATCH` được sử dụng để cập nhật một phần thông tin của tài nguyên trên server.
+    4. Nội dung của yêu cầu:
+    5. Trong yêu cầu `PUT`, toàn bộ nội dung (data) của tài nguyên mới cần được gửi đến server để thay thế toàn bộ thông tin của tài nguyên đã có trên server.
+    6. Trong yêu cầu `PATCH`, chỉ những thông tin cần được cập nhật (thay đổi) trên tài nguyên đã có trên server mới được gửi đi.
+    7. Tác động lên tài nguyên trên server:
+    8. Yêu cầu `PUT` thay thế toàn bộ thông tin của tài nguyên đã có trên server bằng thông tin mới.
+    9. Yêu cầu `PATCH` chỉ cập nhật (thay đổi) một phần thông tin của tài nguyên đã có trên server.
+    10. Thứ tự thực hiện yêu cầu:
+    11. Yêu cầu `PUT` biểu thị việc tạo hoặc thay thế trạng thái tài nguyên tại URI; không bắt buộc server xóa rồi tạo lại.
+    12. Yêu cầu `PATCH` áp dụng thay đổi theo patch format mà API hỗ trợ; chi tiết thực thi do server quyết định.
 
-## HTTP semantics, status code và retry
+    Vì vậy, khi sử dụng các phương thức `PUT` và `PATCH`, cần phải xác định rõ mục đích và nội dung của yêu cầu, để đảm bảo gửi đúng yêu cầu tới server và thực hiện chức năng mong muốn. Nếu muốn cập nhật toàn bộ thông tin của tài nguyên, thì nên sử dụng `PUT`, còn nếu chỉ muốn cập nhật một phần thông tin của tài nguyên thì nên sử dụng `PATCH`.
+
+## Kiến thức bổ sung
+
+### HTTP semantics, status code và retry
 
 | Method | Safe | Idempotent theo HTTP | Ý nghĩa |
 | --- | --- | --- | --- |
@@ -41,38 +52,16 @@ request.httpBody = try JSONEncoder().encode(["title": "New"])
 
 Status: 2xx success HTTP (204 no body), 304 not modified, 400 invalid, 401 unauthenticated/refresh, 403 forbidden, 404 missing, 409 conflict (xung đột thay đổi), 429 rate limit, 5xx server. URLSession transport success không đồng nghĩa HTTP/business success. Retry transient request idempotent, hoặc POST có server idempotency key; backoff/jitter, Retry-After. Không retry charge mù quáng.
 
-## Semantics của request ảnh hưởng retry
-
-HTTP method không chỉ là tên action. GET đọc resource theo semantics an toàn, PUT thay thế trạng thái theo quy ước, PATCH cập nhật phần, POST thường tạo hoặc thực hiện hành động; idempotency (tính lặp không làm thay đổi kết quả mong muốn ngoài lần đầu) là yếu tố rất quan trọng khi timeout. Backend và client cần thống nhất quy ước, không suy luận business thành công từ status đơn độc.
-
 ## Kiểm tra kiến thức
 
-### 1. DELETE gọi hai lần có thể 204 rồi 404, còn idempotent?
+**Câu 1: DELETE gọi hai lần có thể 204 rồi 404, còn idempotent?**
 
-Có thể vẫn idempotent: trạng thái đích sau một hoặc nhiều lần là resource đã không còn. Response code không bắt buộc giống nhau. Tuy nhiên business API có thể phát sinh side effect khác; quy ước phải định nghĩa. Không retry vô hạn chỉ vì HTTP method có semantics idempotent.
+Có thể vẫn idempotent: trạng thái đích sau một hoặc nhiều lần là resource đã không còn. Response code không bắt buộc giống nhau. Tuy nhiên business API có thể phát sinh side effect khác; contract phải định nghĩa. Không retry vô hạn chỉ vì HTTP method có semantics idempotent.
 
-### 2. 401 vs 403?
+**Câu 2: 401 vs 403?**
 
-401 thường yêu cầu authentication hợp lệ, có thể access token thiếu/hết hạn; client xem error quy ước để refresh một lần. 403 biểu thị server hiểu request nhưng từ chối quyền, refresh không nhất thiết giúp. Backend mới kiểm tra resource ownership. UI cần phân biệt session mất và không được cấp quyền.
+401 thường yêu cầu authentication hợp lệ, có thể access token thiếu/hết hạn; client xem error contract để refresh một lần. 403 biểu thị server hiểu request nhưng từ chối quyền, refresh không nhất thiết giúp. Backend mới kiểm tra resource ownership. UI cần phân biệt session mất và không được cấp quyền.
 
-### 3. PUT vs PATCH?
+**Câu 3: PUT vs PATCH?**
 
-PUT thường thay thế representation ở URI đích, PATCH mô tả thay đổi một phần. Ví dụ PUT gửi toàn bộ settings, PATCH chỉ đổi favorite flag. PATCH không mặc định idempotent (increment counter có thể tăng nhiều lần). Thực hiện đúng API quy ước và version/concurrency policy.
-
-### Câu hỏi ôn tập bổ sung
-
-**GET an toàn hơn POST?**
-
-Safe HTTP nghĩa read-only intended semantics, không phải security. HTTPS/authorization và input validation cần cho cả hai.
-
-**204 decode JSON?**
-
-204 No Content nghĩa không có response body theo HTTP semantics. API client không nên cố decode JSON model và báo malformed. Dùng EmptyResponse/Void hoặc route-specific success mapping theo quy ước; nếu endpoint bắt buộc trả model thì 204 là protocol mismatch cần xử lý.
-
-## Bài thực hành
-
-Viết bảng quy ước cho lấy face, lưu favorite, xóa favorite và cập nhật tên; nêu status và chính sách retry cho từng endpoint.
-
-**Đề cương phần:** [Phần 4. Networking và giao tiếp backend](README.md)
-
-**Bài tiếp theo:** [REST API với URLSession, Alamofire và Moya](api-client.md)
+PUT thường thay thế representation ở URI đích, PATCH mô tả thay đổi một phần. Ví dụ PUT gửi toàn bộ settings, PATCH chỉ đổi favorite flag. PATCH không mặc định idempotent (increment counter có thể tăng nhiều lần). Thực hiện đúng API contract và version/concurrency policy.

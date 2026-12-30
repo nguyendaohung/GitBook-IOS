@@ -1,4 +1,4 @@
-# Phần 10. Monetization, In-App Purchase và Analytics
+# Monetization, In-App Purchase và Analytics
 
 Từ Watch Faces miễn phí sang premium không chỉ cần nút Purchase. App phải biết quyền hiện tại của người dùng, xử lý trạng thái pending, restore/revocation (thu hồi hiệu lực), quảng cáo và tracking đúng privacy. Hãy phân biệt giao dịch với quyền truy cập.
 

@@ -222,4 +222,6 @@ Verify JWS, dedup notification/transaction IDs, reconcile authoritative status q
 
 **Đề cương phần:** [Phần 10. Monetization, In-App Purchase và Analytics](README.md)
 
+**Bài trước:** [Monetization, In-App Purchase và Analytics](README.md)
+
 **Bài tiếp theo:** [Ads, Analytics và Attribution](ads-analytics.md)

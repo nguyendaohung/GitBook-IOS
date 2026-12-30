@@ -1,4 +1,4 @@
-# Realm: Object Database, Query và Migration
+# Realm
 
 Realm (cơ sở dữ liệu đối tượng) là cơ sở dữ liệu đối tượng bên thứ ba cho phép lưu và truy vấn các model của ứng dụng. Nó hỗ trợ các giao dịch ghi và truy vấn có thể phản ánh thay đổi. Tuy nhiên, cách quản lý object và Thread (luồng thực thi) khác SwiftData/Core Data (framework quản lý object graph và persistence); hãy hiểu cách đọc, ghi và truyền dữ liệu trước khi chọn thư viện.
 
@@ -114,7 +114,5 @@ Frozen read-only snapshot, ThreadSafeReference resolve một lần tại Realm �
 
 - CRUD favorites, observe thay đổi, migration v1→v2, test duplicate primary key và background query.
 - Tạo Favorite Object, chạy write/query rồi nâng schema; dùng stable ID tìm lại object ở boundary phù hợp.
-
-**Bài trước:** [SwiftData nâng cao: Concurrency, Migration, CloudKit và Testing](swift-data-production.md)
 
 **Phần tiếp theo:** [Phần 6. Thiết kế phần mềm và Architecture](../design-patterns-architecture/README.md)

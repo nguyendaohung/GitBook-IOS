@@ -1,14 +1,17 @@
-# Property Wrapper và cách quản lý thuộc tính
+# Property Wrapper
 
-Property Wrapper (cơ chế bọc thuộc tính) giúp đưa quy tắc đọc và ghi thuộc tính vào một kiểu riêng để có thể sử dụng lại. Ví dụ, nhiều trường tên cần xóa khoảng trắng thừa khi gán giá trị. Thay vì viết cùng một đoạn xử lý ở từng thuộc tính, chúng ta có thể đóng gói quy tắc đó trong Wrapper.
+* **Property Wrappers** là một tính năng mới được giới thiệu từ Swift 5.1. Nó cung cấp cách để quản lý các thuộc tính trong các lớp và cấu trúc của chúng ta một cách dễ dàng và linh hoạt hơn. Property Wrappers cho phép chúng ta đóng gói logic quản lý thuộc tính vào một đối tượng riêng biệt, được gọi là "Wrapper", mà có thể được sử dụng bên trong các thuộc tính để cung cấp các tính năng bổ sung.
 
-## Vì sao cần Property Wrapper?
+\
+Dưới đây là một ví dụ đơn giản về cách sử dụng Property Wrappers trong Swift:
 
-Nếu nhiều property dùng chung quy tắc giới hạn hoặc chuẩn hóa, viết setter thủ công cho mỗi property dễ lặp lại. Wrapper được khai báo bằng @propertyWrapper và cung cấp wrappedValue (giao diện đọc/ghi). Khi áp dụng @Clamped, compiler tạo backing storage cho wrapper; nếu wrapper có projectedValue, bên gọi truy cập được qua cú pháp $property.
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 13.01.38.png" alt=""><figcaption></figcaption></figure>
 
-Ví dụ Trimmed có thể chuẩn hóa name, nhưng không tự ý trim password vì có thể làm thay đổi credential (thông tin chứng thực). Ví dụ tiếp theo dùng volume có phạm vi rõ ràng.
+Ở đây, chúng ta định nghĩa một Property Wrapper mới được gọi là `Trimmed`, nó sẽ loại bỏ các khoảng trắng và dấu xuống dòng không cần thiết của chuỗi được gán cho thuộc tính đó. Sau đó, chúng ta sử dụng Property Wrapper này trong một cấu trúc `User` để đảm bảo rằng các trường `name`, `email`, và `password` được làm sạch trước khi được lưu trữ.
 
-## wrappedValue, projectedValue và storage
+## Kiến thức bổ sung
+
+### wrappedValue, projectedValue và storage
 
 ```swift
 @propertyWrapper
@@ -36,31 +39,8 @@ settings.volume = 150 // 100
 
 Compiler sinh backing storage _volume; wrappedValue là property interface; projectedValue nếu khai báo tạo $volume. SwiftUI (framework mô tả giao diện theo state) @State (nguồn state cục bộ do SwiftUI quản lý) có projected Binding, @Published có projected Publisher (nguồn phát giá trị trong Combine), @AppStorage liên kết UserDefaults (kho thiết lập nhỏ dạng key-value). Wrapper không tự thread-safe, không dùng trim password vì có thể thay credential người dùng nhập. SwiftData (framework lưu trữ dùng model Swift) @Model (macro khai báo model lưu trữ SwiftData) và Observation (cơ chế quan sát thay đổi) @Observable (macro tổng hợp cơ chế quan sát) là macro, không phải property wrapper.
 
-## Nhìn wrapper như một lớp quản lý truy cập thuộc tính
-
-Property wrapper (lớp bọc thuộc tính) tách quy tắc đọc/ghi khỏi nơi khai báo property. `wrappedValue` là giá trị người dùng thường đọc/ghi, projectedValue có thể công bố một giao diện khác qua dấu $. Ví dụ @Binding cung cấp truy cập tới nguồn state của owner; không phải wrapper nào cũng là nguồn state. Cần đọc quy ước cụ thể của từng wrapper thay vì cho rằng cứ thêm @ là property tự observable.
-
 ## Kiểm tra kiến thức
 
-### 1. @State vs @Binding?
+**Câu 1: Property wrapper vs macro?**
 
-@State là nguồn dữ liệu do SwiftUI lưu theo identity của view, thích hợp UI state local. @Binding là quyền đọc/ghi state của nơi khác mà không tạo thêm nguồn dữ liệu. Parent giữ `@State var isFavorite`; child nhận `@Binding var isFavorite` và toggle. Nếu child tự tạo @State từ input rồi sửa riêng, parent có thể không nhận thay đổi.
-
-### 2. Property wrapper vs macro?
-
-Wrapper tạo cơ chế storage/access thông qua wrappedValue và projectedValue. Macro tạo hoặc biến đổi source declaration theo quy tắc compiler, ví dụ @Observable tổng hợp logic quan sát. Cùng dùng ký hiệu @ nhưng không đồng nghĩa. Đừng đoán vòng đời hoặc data flow chỉ từ syntax, hãy đọc semantics của tính năng.
-
-### Câu hỏi ôn tập bổ sung
-
-**Wrapper có thay computed property?**
-
-Wrapper phù hợp logic tái sử dụng nhiều property; computed property đơn giản khi chỉ một chỗ.
-
-## Bài thực hành
-
-- Viết wrapper range validation, test initial value và mutation; so sánh @Published với @State.
-- Tạo wrapper Clamped cho volume 0...100; kiểm tra giá trị lúc khởi tạo và sau khi gán 150.
-
-**Bài trước:** [ARC, Memory Leak và Retain Cycle](memory-leaks.md)
-
-**Bài tiếp theo:** [Swift Code Style và tổ chức mã nguồn](style-convention.md)
+Wrapper tạo cơ chế storage/access thông qua wrappedValue và projectedValue. Macro tạo hoặc biến đổi source declaration theo quy tắc compiler, ví dụ @Observable tổng hợp logic quan sát. Cùng dùng ký hiệu @ nhưng không đồng nghĩa. Đừng đoán lifetime hoặc data flow chỉ từ syntax, hãy đọc semantics của tính năng.

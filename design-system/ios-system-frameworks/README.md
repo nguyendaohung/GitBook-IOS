@@ -1,4 +1,4 @@
-# Phần 8. Tính năng hệ thống iOS
+# Tính năng hệ thống iOS
 
 Nhiều tính năng không chỉ là một màn hình iOS: hệ điều hành quản lý permission, app extension (thành phần mở rộng của ứng dụng), background (đang ở hậu cảnh) event và quyền truy cập dữ liệu. Mỗi bài sẽ phân biệt phần việc của main app, hệ thống, extension và backend (nếu có).
 

@@ -213,4 +213,4 @@ Tạo hai mảng lớn từ cùng một mảng, đo trước/sau append; lặp l
 
 **Bài trước:** [Performance của Struct và Class](struct-performance.md)
 
-**Bài tiếp theo:** [OOP: bốn tính chất và cách dùng trong Swift](oop.md)
+**Bài tiếp theo:** [Memory leaks](memory-leaks.md)

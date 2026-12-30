@@ -211,6 +211,6 @@ Timeout chỉ nghĩa client chưa nhận được phản hồi theo thời hạn
 - Stub 200, 204, 401, 429, malformed JSON bằng URLProtocol; test mapping và retry count.
 - Dùng fake URLProtocol trả 200, 401 và JSON sai kiểu. Kiểm tra chuyển đổi lỗi và request cancellation.
 
-**Bài trước:** [HTTP Method, Status Code và Idempotency](http-method.md)
+**Bài trước:** [HTTP METHOD](http-method.md)
 
 **Bài tiếp theo:** [Network.framework và NetworkExtension (VPN)](network-vpn.md)

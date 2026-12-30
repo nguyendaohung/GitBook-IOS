@@ -456,4 +456,4 @@ Async/await rõ với one-shot/structured tasks; Rx compose event stream/operato
 
 **Bài trước:** [RxSwift nâng cao: Batching, Resource Lifetime và Testing](operators-advanced.md)
 
-**Bài tiếp theo:** [Combine: Publisher, Subscriber và Demand](../combine.md)
+**Bài tiếp theo:** [📨 Combine](../combine.md)

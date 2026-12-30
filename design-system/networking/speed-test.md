@@ -184,6 +184,8 @@ Median là giá trị giữa, mô tả latency điển hình; p95 là ngưỡng 
 - Tạo state reducer và mock delegate, test 10 MB/2s, samples unequal duration, cancel và path change.
 - Tính Mbps từ bytes và elapsed time, kiểm tra test duration, warm-up, cancellation và kết quả timeout.
 
+**Phần tiếp theo:** [Phần 5. Persistence và quản lý dữ liệu](../data-stroage/README.md)
+
 **Bài trước:** [Network.framework và NetworkExtension (VPN)](network-vpn.md)
 
-**Phần tiếp theo:** [Phần 5. Persistence và quản lý dữ liệu](../data-stroage/README.md)
+**Bài tiếp theo:** [😁 UI + Autolayout](../ui-+-autolayout/README.md)

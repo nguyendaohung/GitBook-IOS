@@ -126,6 +126,6 @@ Không. nil là không có giá trị; 0 là số 0, chuỗi rỗng là một St
 
 Chạy các đoạn ví dụ trong Playground; thay đổi dữ liệu nil và kiểm tra nhánh xử lý.
 
-**Bài trước:** [Swift Standard Library, Foundation và UIKit](uikit-vs-foundation.md)
+**Bài trước:** [💻 Fundamentals](README.md)
 
-**Bài tiếp theo:** [Struct và Class: Value Type hay Reference Type?](struct-vs-class.md)
+**Bài tiếp theo:** [Style convention](style-convention.md)

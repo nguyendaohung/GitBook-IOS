@@ -258,6 +258,6 @@ numberOfLines, constraints/CHCR, lineBreakMode, intrinsic size/Dynamic Type; tes
 
 Tạo scroll view với preview ảnh, text nhiều dòng và animation opacity; đo rendering khi cuộn.
 
-**Bài trước:** [Navigation và truyền dữ liệu giữa màn hình](../fundamentals/pass-data.md)
+**Bài trước:** [SnapKit, Kingfisher và Image Pipeline](snapkit-image-performance.md)
 
-**Bài tiếp theo:** [SwiftUI: nhập môn giao diện declarative](swiftui.md)
+**Bài tiếp theo:** [🚌 Data Stroage](../data-stroage/README.md)

@@ -128,4 +128,4 @@ IdentityLookup phân loại message đủ điều kiện; Notification Service s
 
 **Bài trước:** [CallKit và Call Directory Extension](callkit.md)
 
-**Bài tiếp theo:** [Authentication và Security](authentication-security.md)
+**Bài tiếp theo:** [Authentication và Security: từ Sign In tới phiên đăng nhập](authentication-security.md)

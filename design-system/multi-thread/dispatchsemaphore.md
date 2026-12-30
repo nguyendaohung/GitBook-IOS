@@ -1,16 +1,60 @@
-# DispatchSemaphore: permit và giới hạn tài nguyên
+# DispatchSemaphore
 
-DispatchSemaphore (semaphore của GCD) là cơ chế dùng số lượng quyền truy cập (permit) để giới hạn số công việc có thể cùng sử dụng tài nguyên. Ví dụ, nếu chỉ muốn ba lượt tải ảnh hoạt động cùng lúc, semaphore (cơ chế đếm quyền truy cập) có thể hỗ trợ điều phối trong code GCD (Grand Central Dispatch, cơ chế lập lịch công việc). Cần hiểu wait và signal (trait RxCocoa cho event không replay) vì sử dụng sai có thể chặn luồng chính.
+Sử dụng dispatch semaphore để giới hạn số lượng công việc được thực thi cùng lúc.
 
-## Permit khác số lượng thread
+Bạn nên sử dụng Dispatch Semaphore trong các trường hợp sau:
 
-DispatchSemaphore(value: 2) cung cấp hai permit để hai công việc giữ tài nguyên cùng lúc. Một waiter lấy permit bằng wait; nếu không còn permit, thread (luồng thực thi) có thể bị block. signal trả lại permit. Khi callback (hàm được gọi lại khi có sự kiện hoặc kết quả) network giữ permit đến khi hoàn thành, lượng request in-flight có thể bị giới hạn, nhưng số block/thread đang chờ không được kiểm soát.
+1. Khi có nhiều luồng cần truy cập vào tài nguyên chia sẻ như một mảng, một đối tượng, hoặc một biến cùng một lúc.
+2. Khi cần giới hạn số công việc đồng thời; semaphore không bảo đảm thứ tự.
+3. Khi cần bảo vệ tài nguyên bằng permit phù hợp; semaphore dùng sai vẫn gây race hoặc deadlock.
+4. Khi bạn muốn giảm tải cho các luồng bằng cách hạn chế số lượng luồng được truy cập tài nguyên chia sẻ cùng một lúc.
 
-Ví dụ enqueue 1.000 block, mỗi block wait rồi mới gọi URLSession (API Apple để thực hiện network transfer) là cách dễ làm hệ thống phát sinh nhiều waiter và lãng phí thread. Không sử dụng nó trên main queue hoặc cooperative executor (cơ chế lập lịch thực thi task) để chờ async. Chọn bounded TaskGroup (nhóm tác vụ con có phạm vi quản lý) cho số worker giới hạn hoặc async OperationQueue đúng vòng đời.
+Ví dụ:&#x20;
 
-Trong trường hợp critical section đồng bộ ngắn, semaphore có thể minh họa cơ chế acquire/release; lock/actor/private queue có thể phù hợp hơn cho shared state. Không assume FIFO, đừng signal nếu wait timeout thất bại.
+```
+func downloadImages(_ urls: [URL]) {
+let semaphore = DispatchSemaphore(value: 2) // Giới hạn số tác vụ download đang giữ permit là 2
+let queue = DispatchQueue.global(qos: .userInitiated)
+for url in urls {
+    queue.async {
+        semaphore.wait()
+        
+        URLSession.shared.dataTask(with: url) { data, response, error in
+            defer {
+                semaphore.signal()
+            }
+            
+            if let error = error {
+                print("Error downloading image from url \(url.absoluteString): \(error)")
+                return
+            }
+            
+            guard let data = data, let image = UIImage(data: data) else {
+                print("Invalid data or image format downloaded from url \(url.absoluteString)")
+                return
+            }
+            
+            // Do something with the downloaded image
+            DispatchQueue.main.async {
+                // Update UI; ghi file ở queue thích hợp ngoài main
+            }
+        }.resume()
+    }
+}
+}
+```
 
-## Semaphore: permit, giới hạn và rủi ro
+Trong ví dụ này, chúng ta sử dụng Dispatch Semaphore để giới hạn số download đang giữ permit là 2 bằng cách khởi tạo Semaphore với giá trị ban đầu là 2. Mỗi lần một luồng muốn tải xuống ảnh, nó phải yêu cầu giảm giá trị Semaphore trước khi tải xuống, và khi đã tải xong thì luồng đó sẽ tăng giá trị Semaphore lên.
+
+Khi hết permit (giá trị còn lại bằng 0), tác vụ khác gọi wait sẽ bị chặn cho đến khi có công việc hoàn thành và signal trả lại permit.
+
+Với ví dụ này, chúng ta sử dụng `URLSession` để tải xuống ảnh từ các URL được cung cấp. Sau khi tải xuống xong, chúng ta có thể cập nhật UI bằng DispatchQueue.main.async; ghi ảnh lớn xuống đĩa nên thực hiện ngoài main thread. Ví dụ này là minh họa GCD legacy, không nên enqueue hàng nghìn block chờ semaphore.
+
+<br>
+
+## Kiến thức bổ sung
+
+### Semaphore: permit, giới hạn và rủi ro
 
 DispatchSemaphore(value: N) có N permits; wait lấy permit hoặc block khi không có, signal trả permit. Không bảo đảm FIFO/order, không tự tránh deadlock. Nếu wait timeout thất bại thì không signal tương ứng; nếu thành công luôn trả permit bằng defer.
 
@@ -25,35 +69,12 @@ func withPermit<T>(_ work: () throws -> T) rethrows -> T {
 
 Chỉ minh họa synchronous critical section ngắn; không dùng semaphore.wait trên main/cooperative executor để chờ async network. Ví dụ cũ download 1000 ảnh enqueue 1000 blocks chờ permit có thể gây thread explosion/starvation. Ưu tiên bounded TaskGroup (xem Swift Concurrency) hoặc async OperationQueue đúng lifecycle; RxSwift merge(maxConcurrent:) với cold sources. Không ghi file lớn trên main.
 
-## Giới hạn tài nguyên thay vì chặn UI
-
-Semaphore giữ số permit (quyền truy cập) còn lại. Ví dụ tải tối đa 3 ảnh, mỗi công việc lấy permit trước khi thực thi và trả permit sau khi kết thúc; semaphore không tự tạo ba thread. Nếu dùng Swift Concurrency, không giữ cooperative executor bị block bằng semaphore.wait; dùng nhóm task có giới hạn hoặc async limiter.
-
 ## Kiểm tra kiến thức
 
-### 1. Semaphore value 2 có giới hạn thread đúng 2?
+**Câu 1: Semaphore value 2 có giới hạn thread đúng 2?**
 
 Không. Có tối đa hai công việc giữ permit đồng thời nếu code cân bằng wait/signal; nhiều thread khác có thể đang chờ, và một công việc có thể sử dụng API async. Đây là giới hạn số quyền truy cập tài nguyên, không phải số thread hệ điều hành.
 
-### 2. Tại sao wait trên main nguy hiểm?
+**Câu 2: Tại sao wait trên main nguy hiểm?**
 
 wait khi permit bằng 0 block thread, UI không xử lý touch/render; nếu công việc signal cần main thì deadlock. Với API callback, giữ flow async rồi notify. Với concurrency, dùng mechanism suspend task, không block main hoặc cooperative pool.
-
-### Câu hỏi ôn tập bổ sung
-
-**Semaphore có bảo đảm thứ tự?**
-
-Không; dùng serial queue/dependencies/concatMap khi cần ordering.
-
-**Semaphore vs lock?**
-
-Semaphore permit count có thể >1; mutex bảo vệ critical section độc quyền, ownership rules khác.
-
-## Bài thực hành
-
-- So sánh bounded TaskGroup với semaphore legacy, test cancel và error không leak permit.
-- Mô phỏng ba worker nhưng chỉ hai permit, xác minh mọi đường lỗi đều signal; so với bounded TaskGroup.
-
-**Bài trước:** [DispatchGroup: đợi nhiều công việc hoàn thành](dispatchgroup.md)
-
-**Bài tiếp theo:** [Operation và OperationQueue](operation-queue.md)

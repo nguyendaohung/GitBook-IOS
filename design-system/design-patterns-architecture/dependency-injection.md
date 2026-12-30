@@ -159,6 +159,8 @@ Mock verify interactions; fake có phần triển khai đơn giản, stub trả 
 - Tách màn hình API đang gọi trực tiếp URLSession khỏi VC thành Repository, UseCase, ViewModel; test success/empty/failure với fake.
 - Inject fake repository vào UseCase và ViewModel, test cùng logic không cần API; vẽ hướng dependency giữa Presentation, Domain, Data.
 
-**Bài trước:** [VIPER: View, Interactor, Presenter, Entity và Router](architectures/viper.md)
-
 **Phần tiếp theo:** [Phần 7. Reactive Programming với RxSwift và Combine](../rxswift-+-mvvm-+-clean-architure/README.md)
+
+**Bài trước:** [VIPER](architectures/viper.md)
+
+**Bài tiếp theo:** [👌 MULTI THREAD](../multi-thread/README.md)

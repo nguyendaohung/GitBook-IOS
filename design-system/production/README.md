@@ -1,4 +1,4 @@
-# Phần 11. Testing, Performance và Release
+# Testing, Performance và Release
 
 Một feature chỉ hoàn thành khi chạy đúng, có thể test, đo lường và phát hành an toàn. Chương này nối kiến thức Xcode, concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian), memory và architecture vào quy trình làm việc thực tế từ commit (bản ghi thay đổi mã nguồn) đến App Store.
 

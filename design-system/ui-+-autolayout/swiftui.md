@@ -1,4 +1,6 @@
-# SwiftUI: nhập môn giao diện declarative
+# SwiftUI
+
+[https://fxstudio.dev/category/code/swiftui/page/6/](https://fxstudio.dev/category/code/swiftui/page/6/)
 
 SwiftUI (framework mô tả giao diện theo state) là framework xây dựng giao diện của Apple sử dụng cách viết khai báo (Declarative UI). Thay vì yêu cầu từng Label hay Button thay đổi trực tiếp, chúng ta mô tả giao diện tương ứng với dữ liệu hiện tại. Hãy bắt đầu bằng ví dụ bộ đếm để nhìn thấy sự khác nhau với UIKit (framework giao diện truyền thống của iOS).
 
@@ -71,7 +73,3 @@ Modifier bọc hoặc biến đổi view trước đó. Text.padding().backgroun
 ## Bài thực hành
 
 Viết Counter với nút tăng và reset; dự đoán body được tính lại khi state thay đổi.
-
-**Bài trước:** [Scroll View, Core Animation, Core Graphics và Text](scroll-animation-graphics-text.md)
-
-**Bài tiếp theo:** [SwiftUI: State, Binding, Observation và Layout](swiftui-state-layout.md)

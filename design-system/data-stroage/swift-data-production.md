@@ -262,4 +262,4 @@ Test migration store V1 → V2 và import DTO trong ModelActor; đo UI và kiể
 
 **Bài trước:** [SwiftData: CRUD, SwiftUI, UIKit và Relationships](swift-data-crud.md)
 
-**Bài tiếp theo:** [Realm: Object Database, Query và Migration](realm.md)
+**Bài tiếp theo:** [😄 RxSwift + MVVM + Clean Architure](../rxswift-+-mvvm-+-clean-architure.md)

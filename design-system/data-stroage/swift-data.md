@@ -85,6 +85,6 @@ SwiftData phù hợp records/relationships/query trên deployment target hỗ tr
 
 Viết @Model Favorite, tạo ModelContainer/in-memory và thử insert/fetch/save rồi đọc bài CRUD.
 
-**Bài trước:** [Core Data: Object Graph, Context và Persistence](core-data.md)
+**Bài trước:** [UserDefaults, FileManager, Cache và App Groups](file-cache.md)
 
 **Bài tiếp theo:** [SwiftData: CRUD, SwiftUI, UIKit và Relationships](swift-data-crud.md)

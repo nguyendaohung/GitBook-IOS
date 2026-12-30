@@ -196,4 +196,6 @@ Dùng stable item ID và chính sách ownership/revision; nếu hai device cùng
 
 **Đề cương phần:** [Phần 9. Apple Watch và CarPlay](README.md)
 
+**Bài trước:** [Apple Watch và CarPlay](README.md)
+
 **Bài tiếp theo:** [PhotoKit, PhotosUI và Watch Faces](photo-watch-faces.md)

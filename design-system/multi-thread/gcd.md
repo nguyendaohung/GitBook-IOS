@@ -1,37 +1,50 @@
-# Grand Central Dispatch (GCD)
+# GCD
 
-GCD (Grand Central Dispatch) là cơ chế của Apple giúp lập lịch và thực hiện các công việc mà chúng ta không phải tự tạo Thread (luồng thực thi) cho mỗi tác vụ. Một ví dụ phổ biến là xử lý dữ liệu rồi cập nhật giao diện trên main queue. Ngoài ra, GCD có các API (giao diện giao tiếp giữa các thành phần/hệ thống) hỗ trợ đồng bộ, ưu tiên và quản lý nhóm công việc.
+Là 1 API cấp thấp giúp chúng ta quản lý và thực hiện đa luồng. Đây là một low-level API chịu trách nhiệm quản lý các queue trong Swift. Chức năng chính của GCD là:
 
-## Các thành phần của GCD
+* Tạo queue
+* Đưa các block code vào queue
 
-DispatchQueue cung cấp cách submit block, không yêu cầu bên gọi quản lý từng thread. Main queue serial thực thi trên main thread, global queues concurrent, và private queue có thể serial hoặc concurrent. Chọn QoS (mức ưu tiên chất lượng dịch vụ) theo mức quan trọng với người dùng, không chỉ theo độ nặng của việc.
+Nhắc đến **GCD** ta có 1 số khái niệm:
 
-| QoS | Tình huống |
-| --- | --- |
-| userInteractive | Công việc gắn trực tiếp phản hồi tương tác |
-| userInitiated | User đang đợi kết quả |
-| default | Công việc thông thường |
-| utility | Tác vụ lâu có thể báo progress |
-| background | Maintenance/prefetch ít ảnh hưởng trực tiếp |
-| unspecified | Không chỉ định QoS rõ ràng |
+* **The main queue**: Là 1 serial queue. Các task trong queue này sẽ được thực thi ở main thread. Các task liên quan tới giao diện thường sẽ được đưa vào đây để thực thi. Truy cập bằng DispatchQueue.main ⇒ update UI
+*   **Global queue**: Là Concurrent queue. Các task trong queue này sẽ được thực thi ở background thread.Thường dùng để xử lý các tác vụ tốn thời gian, không tác động đến UI. Truy cập bằng DispatchQueue.global  ⇒ Nó chia ra làm 4 loại chính và 1 loại default theo QoS (Quality of Service), theo mức độ ưu tiên từ cao nhất xuống thấp nhất:
 
-QoS là thông tin lập lịch, không cấp quyền chạy khi app bị suspend và không bảo đảm tốc độ.
+    * **userInteractive** (high priority): Used for animations, or updating UI. Dành cho các công việc cần phải hoàn thành nhanh chóng để trải nghiệm người dùng tốt nhất, chẳng hạn như các tác vụ trực quan hoặc tương tác trực tiếp.
+    * **userInitiated** (high priority): Used for tasks like loading data from API, preventing the user from making interactions. Dành cho các công việc do người dùng khởi động, nhưng cần phải hoàn thành trong thời gian ngắn.
+    * **default:** Ưu tiên trung bình, dành cho các công việc mặc định.
+    * **utility** (low priority): Used for tasks that do not need to be tracked by the user. Thường dành cho các tác vụ chạy lâu, có hiển thị chỉ số tiến trình. Ví dụ cho việc tính toán, I/O, networking, sự liên tục của dữ liệu và các tác vụ tương tự. Cái này dùng để tiết kiệm năng lượng. Nó sẽ được mapped với low priority của global queue.
+    * **background** (low priority): Used for tasks like saving data in the local database or any maintenance code which is not on high priority. Dành cho những tasks mà user không cần phải biết trước. Sử dụng cho prefetching data, maintenance, hoặc những task mà không bắt buộc có sự tương tác của user
 
-## Các API cần nắm
+    ⇒ 2 mức độ utility và background thường được sử dụng cho những task nặng (lưu dữ liệu xuống local) để tránh việc block UI
+* **Custom Queues** (hay còn gọi là private queues): chúng ta tạo ra nó, có thể là serial hoặc concurrent queues
 
-| API | Vai trò |
-| --- | --- |
-| queue.async | Submit block, caller không chờ |
-| queue.sync | Đợi block hoàn thành |
-| queue.asyncAfter(deadline:) | Enqueue sau deadline, không hứa thời điểm chính xác |
-| queue.async(flags: .barrier) | Barrier trên private concurrent queue thích hợp |
-| DispatchGroup | Thông báo khi nhóm work kết thúc |
-| DispatchSemaphore | Permit, có thể block thread khi phải chờ |
-| DispatchWorkItem | Wrapper công việc; cancel có tính cooperative |
+**Một số API thường dùng của GCD trong Swift bao gồm:**
 
-Không dùng sync trên chính serial queue (hàng đợi thực thi từng việc) đang thực thi block nếu tạo vòng chờ. Không dùng barrier (công việc độc quyền trên queue thích hợp) trên global queue để suy ra độc quyền như private concurrent queue (hàng đợi cho phép nhiều việc tiến triển).
+1. **dispatchQueue.async**: Thực thi một block hoặc closure nền tảng.
+2. **dispatchQueue.sync**: Thực thi một block hoặc closure nền tảng theo chế độ đồng bộ.
+3. **DispatchQueue.asyncAfter**: Chờ một khoảng thời gian nhất định rồi mới thực thi một block hoặc closure.
+4. **DispatchQueue.async(flags: .barrier)**: Thực thi một block hoặc closure nền tảng với một barrier. Với custom concurrent queue, barrier đợi các công việc trước hoàn thành, chạy độc quyền rồi cho các công việc sau tiếp tục.
+5. **dispatchGroup.enter / dispatchGroup.leave**: Sử dụng dispatch group để quản lý các công việc đang chạy và phải đợi cho đến khi tất cả các công việc đã hoàn thành.
+6. **dispatchSemaphore.wait / dispatchSemaphore.signal**: Sử dụng dispatch semaphore để giới hạn số lượng công việc được thực thi cùng lúc.
 
-## GCD thực hành: QoS, barrier, cancellation
+**Ưu điểm:** Dễ sử dụng (GCD đã lo việc tạo thread, quản lý task)
+
+**Nhược điểm:**
+
+1. DispatchWorkItem có cancel hợp tác; không thể cưỡng chế dừng block đang chạy
+2. Không thể kiểm tra xem còn bao nhiêu tác vụ đang đợi trong 1 queue
+3. Không thể cấu hình có tối đa bao nhiêu tác vụ chạy cùng lúc trong queue (can not define the maximum number of concurrent operations)
+
+⇒ Trong 1 số trường hợp nhất định, chúng ta cần tracking 1 task vụ trong queue nhưng GCD không làm được
+
+⇒ Sử dụng Operation Queue
+
+WARNING: Khi có nhiều luồng truy cập cũng xảy ra vấn để read write  tương tự như vấn đề của [singleton](../design-patterns-architecture/design-pattern/singleton.md)
+
+## Kiến thức bổ sung
+
+### GCD thực hành: QoS, barrier, cancellation
 
 ```swift
 import Foundation
@@ -56,35 +69,12 @@ Mọi access qua cùng custom concurrent queue. barrier exclusive chỉ trong qu
 
 DispatchWorkItem.cancel đánh dấu cancellation (yêu cầu hủy tác vụ), work đang chạy phải check flag/cooperate. asyncAfter(deadline:) schedule delayed work, không đảm bảo chính xác khi system bận. QoS mô tả importance/latency/energy, không phải chỉ định thread; userInitiated cho người dùng chờ, utility dài có progress, background (đang ở hậu cảnh) maintenance. Không dùng QoS để thực hiện UIKit off main.
 
-## GCD quản lý work, không tạo thread thủ công
-
-GCD (Grand Central Dispatch, hệ thống lập lịch block) nhận công việc kèm QoS và chọn thread phù hợp. Dùng queue riêng để serialize state, main queue để UI, concurrent queue khi work độc lập. DispatchWorkItem.cancel báo hủy cho work chưa chạy hoặc giúp work kiểm tra trạng thái; không ép thread dừng giữa dòng code.
-
 ## Kiểm tra kiến thức
 
-### 1. Barrier hoạt động trên global concurrent queue?
+**Câu 1: Barrier hoạt động trên global concurrent queue?**
 
 Barrier dùng trên concurrent queue tùy chỉnh để bảo đảm các block trước hoàn tất, barrier chạy độc quyền rồi block sau mới tiếp tục. Trên global concurrent queue, barrier không cung cấp cơ chế isolation chung tương tự. Mọi access cache phải qua queue riêng; nếu không barrier không bảo vệ được.
 
-### 2. GCD vs Actor?
+**Câu 2: GCD vs Actor?**
 
-GCD thao tác bằng queue/block, lập trình viên tự đảm bảo tất cả access đúng queue. Actor mô tả isolation của state trong type system Swift Concurrency, nhưng actor có thể reenter tại await. Chọn actor khi code async và cần chia sẻ mutable state an toàn; GCD hữu ích với legacy API/callback và queue quy ước. Không trộn bừa hai cơ chế bảo vệ cùng state.
-
-### Câu hỏi ôn tập bổ sung
-
-**GCD cancel task đang chạy?**
-
-DispatchWorkItem.cancel đánh dấu canceled; work chưa chạy có thể không được thực thi theo API, work đã chạy không bị ép ngừng giữa chừng. Bên trong long work kiểm tra cancellation và dọn resource; với URLSessionTask hủy underlying request riêng. Không giả định cancel đảo ngược side effect server.
-
-**Deadlock vs race?**
-
-Deadlock là các công việc chờ điều kiện nhau và không tiến triển được, ví dụ main.sync từ main. Race condition là kết quả phụ thuộc timing, ví dụ response A muộn ghi đè B; data race là truy cập concurrent không đồng bộ có ghi. Dùng đúng isolation, ordering và tránh blocking wait vòng.
-
-## Bài thực hành
-
-- Cache concurrent read/write, test state consistency; mô phỏng deadlock bằng lý thuyết, không chạy main.sync trên main.
-- Đưa công việc CPU nặng vào queue phù hợp, cập nhật UI qua main; tạo private concurrent queue và thử barrier với tài nguyên chia sẻ.
-
-**Bài trước:** [Serial Queue và Concurrent Queue](serial-vs-concurency-queue.md)
-
-**Bài tiếp theo:** [DispatchGroup: đợi nhiều công việc hoàn thành](dispatchgroup.md)
+GCD thao tác bằng queue/block, developer tự đảm bảo tất cả access đúng queue. Actor mô tả isolation của state trong type system Swift Concurrency, nhưng actor có thể reenter tại await. Chọn actor khi code async và cần chia sẻ mutable state an toàn; GCD hữu ích với legacy API/callback và queue contract. Không trộn bừa hai cơ chế bảo vệ cùng state.

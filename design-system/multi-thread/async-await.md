@@ -1,29 +1,40 @@
-# Async/Await: suspension, error và cancellation
+# Async/Await
 
-Async/Await là cú pháp trong Swift giúp chúng ta viết công việc bất đồng bộ theo trình tự dễ đọc, thay vì nhiều callback (hàm được gọi lại khi có sự kiện hoặc kết quả) lồng nhau. Ví dụ, tải dữ liệu API (giao diện giao tiếp giữa các thành phần/hệ thống), giải mã kết quả rồi cập nhật giao diện. Hãy phân biệt đợi kết quả không chặn luồng với thực hiện công việc nặng trên luồng nền, vì hai điều này không giống nhau.
+**ĐỊNH NGHĨA:**&#x20;
 
-## Đọc code async như một flow
+Async/Await là một tính năng mới được giới thiệu trong Swift 5.5. Nó là một cách để thực hiện các tác vụ không đồng bộ một cách dễ dàng và thân thiện với người dùng.
 
-Một hàm được đánh dấu async (Swift 5.5+) có thể suspend để đợi kết quả. Caller trong async context dùng await. Nếu thao tác có thể fail, dùng async throws và try await. Thay vì nested callbacks, code xử lý kết quả và lỗi theo cấu trúc dễ đọc.
+Trong Swift, bạn có thể sử dụng từ khóa `async` để chỉ định rằng một hàm sẽ trả về một kết quả không đồng bộ. Sau đó, bạn có thể sử dụng từ khóa `await` để đợi cho kết quả trả về từ hàm đó trước khi tiếp tục thực thi code.
 
-```swift
-import Foundation
+**Có thể sử dụng Async/Await** trong các tình huống mà các tác vụ cần phải thực hiện bất đồng bộ, nhưng vẫn cần phải đảm bảo rằng các tác vụ này hoàn thành trước khi tiếp tục thực hiện các tác vụ khác. Các tình huống này bao gồm:
 
-func load(_ url: URL) async throws -> Data {
-    let (data, response) = try await URLSession.shared.data(from: url)
-    guard let http = response as? HTTPURLResponse,
-          (200..<300).contains(http.statusCode) else {
-        throw URLError(.badServerResponse)
-    }
-    return data
-}
-```
+1. **Thực hiện các yêu cầu mạng**: Khi thực hiện các yêu cầu mạng, việc phản hồi chậm và không đồng bộ là điều phổ biến. Sử dụng Async/Await giúp đảm bảo rằng các yêu cầu mạng hoàn thành trước khi xử lý các phản hồi.
 
-URLSession (API Apple để thực hiện network transfer) quản lý I/O bất đồng bộ; await không chặn thread (luồng thực thi) trong lúc tác vụ suspend. Không cần tự DispatchQueue.global chỉ để gọi async API. Tuy nhiên, nếu sau khi nhận response ta decode ảnh lớn hoặc xử lý CPU-heavy trên main actor thì UI vẫn có thể lag. Hãy kiểm tra isolation/executor (cơ chế lập lịch thực thi task) thực tế.
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 11.13.30.png" alt=""><figcaption></figcaption></figure>
 
-Các hàm gọi await lần lượt vẫn tuần tự. Muốn hai request độc lập tiến triển đồng thời, dùng async let hoặc TaskGroup (nhóm tác vụ con có phạm vi quản lý). Cancellation (yêu cầu hủy tác vụ) cần hợp tác: kiểm tra Task.checkCancellation() hoặc hủy underlying resource thích hợp.
+Trong ví dụ này, chúng ta sử dụng hàm `URLSession.shared.data(from:)` (async API, iOS 15+) để thực hiện yêu cầu mạng bất đồng bộ và sử dụng từ khóa `await` để đợi cho yêu cầu hoàn thành trước khi trả về kết quả.
 
-## Async/Await chuyên sâu: hiểu đúng suspension và concurrency
+2. **Xử lý các tác vụ nặng bất đồng bộ**: Khi thực hiện các tác vụ nặng như đọc và ghi tệp hoặc xử lý hình ảnh, việc thực hiện chúng trên luồng chính sẽ gây tắc nghẽn và làm giảm hiệu suất. Async/Await không tự chuyển CPU-heavy work sang luồng nền. Cần lựa chọn actor/executor hoặc queue phù hợp để tránh block main
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 11.15.21.png" alt=""><figcaption></figcaption></figure>
+
+Trong ví dụ này, chúng ta sử dụng hàm `fetchData(from:)` để tải dữ liệu từ một URL và sử dụng từ khóa `await` để đợi cho tải xuống hoàn thành trước khi tiếp tục thực hiện các tác vụ khác. Sau đó, chúng ta sử dụng hàm `processImage(_:)` để xử lý ảnh một cách bất đồng bộ và đợi cho xử lý hoàn thành trước khi trả về kết quả.
+
+3. **Xử lý các tác vụ đa luồng**: Khi bạn cần thực hiện các tác vụ đa luồng, việc quản lý và đồng bộ hóa chúng có thể là một thách thức. Sử dụng Async/Await giúp đơn giản hóa quản lý các tác vụ đa luồng bằng cách đợi các tác vụ hoàn thành trước khi tiếp tục thực hiện các tác vụ khác.
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 11.17.15.png" alt=""><figcaption></figcaption></figure>
+
+Trong ví dụ này, chúng ta sử dụng các hàm `fetchDataTask1()`, `fetchDataTask2()` và `fetchDataTask3()` để thực hiện các tác vụ bất đồng bộ đồng thời nếu tạo bằng async let hoặc TaskGroup (await lần lượt sẽ chạy tuần tự). Sau đó, chúng ta sử dụng từ khóa `await` để đợi cho các tác vụ hoàn thành trước khi trả về kết quả dưới dạng một mảng các chuỗi.
+
+4. **Xử lý các tác vụ theo thứ tự đúng:**
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 11.18.26.png" alt=""><figcaption></figcaption></figure>
+
+Trong ví dụ này, chúng ta sử dụng các hàm `fetchDataTask1()`, `fetchDataTask2()` và `fetchDataTask3()` để thực hiện các tác vụ bất đồng bộ theo thứ tự. Chúng ta sử dụng từ khóa `await` để đợi cho mỗi tác vụ hoàn thành trước khi tiếp tục thực hiện tác vụ tiếp theo. Cuối cùng, chúng ta sử dụng hàm `processResults(_:_:_:)` để xử lý kết quả trả về từ các tác vụ.
+
+## Kiến thức bổ sung
+
+### Async/Await chuyên sâu: hiểu đúng suspension và concurrency
 
 async biểu diễn hàm có thể suspend; await đánh dấu điểm có thể tạm dừng. Không có nghĩa tạo thread mới hoặc luôn background (đang ở hậu cảnh). Executor/actor isolation (cô lập truy cập state theo actor) quyết định nơi chạy. Một async function CPU-bound vẫn có thể block actor hiện tại. URLSession async API suspend trong khi chờ network; khi có kết quả, task resume theo isolation.
 
@@ -94,39 +105,16 @@ func legacyBridge<T>(
 
 Callback phải hoàn tất đúng một lần; continuation không tự cancel/timeout legacy API. Dùng withTaskCancellationHandler và synchronized cancellation handle nếu cần. Xem [Swift Concurrency](structured-concurrency.md) về TaskGroup, Actor, Sendable và reentrancy.
 
-## await, cancellation và kết quả từ request cũ
-
-Khi task gọi URLSession.data(for:), nó có thể suspend trong thời gian chờ I/O. Trong thời gian đó actor có thể xử lý event khác, người dùng có thể đổi màn hình. Sau await, kiểm tra task bị cancel và state hiện tại trước update. MainActor bảo vệ UI state, không làm request tự chạy trên thread nền; tránh CPU-heavy synchronous work ở MainActor.
-
 ## Kiểm tra kiến thức
 
-### 1. await có block thread không?
+**Câu 1: await có block thread không?**
 
 await cho phép task suspend thay vì giữ thread chờ; nếu kết quả có ngay, có thể không suspend. nó không tự chuyển execution sang background. Nếu async func gọi hàm CPU đồng bộ dài trên MainActor, UI vẫn lag. Tách work thích hợp executor và chỉ cập nhật UI trên MainActor.
 
-### 2. Task cancellation có tự hủy callback legacy?
+**Câu 2: Task cancellation có tự hủy callback legacy?**
 
 Không phải mọi callback API tự hỗ trợ Swift cancellation. Continuation chỉ chuyển callback sang async, không mặc định cancel underlying operation. Dùng withTaskCancellationHandler kết hợp handle cancellation của API, đảm bảo resume continuation đúng một lần và xử lý race giữa cancel/completion. Nếu API không hỗ trợ hủy, bỏ qua kết quả stale.
 
-### 3. MainActor.run khác DispatchQueue.main.async?
+**Câu 3: MainActor.run khác DispatchQueue.main.async?**
 
-MainActor.run là async boundary có thể chờ block update và compiler kiểm tra actor isolation; DispatchQueue.main.async enqueue closure rồi bên gọi tiếp tục. Chọn based on bên gọi cần chờ kết quả hay chỉ schedule UI. Với Swift Concurrency hãy biểu diễn owner bằng @MainActor thay vì dispatch main rải rác.
-
-### Câu hỏi ôn tập bổ sung
-
-**async let và Task {} khác?**
-
-async let tạo child task thuộc scope hiện tại, kết quả được await và scope quản lý lifetime/error/cancellation. Task {} tạo unstructured task có handle, có thể sống lâu hơn nơi tạo; thường kế thừa context theo quy ước nhưng không giống child structured. Dùng async let cho hai API độc lập trong cùng operation, Task cho adapter/action có owner quản lý cancel.
-
-**async function gọi sync expensive work có block?**
-
-Có. async chỉ cho phép suspend, không tự offload code đồng bộ nặng. Nếu CPU loop, image decode hoặc sort chạy trên MainActor, vẫn có thể làm UI lag. Tách phép tính sang executor/isolation phù hợp, đầu vào và đầu ra value an toàn, update UI ở MainActor và đo.
-
-## Bài thực hành
-
-- So sánh sequential/parallel fetch, cancel khi query thay đổi, test kết quả cũ không còn phù hợp và error.
-- Fetch hai nguồn lần lượt và bằng async let, so sánh thời gian; cancel task trước khi cập nhật state.
-
-**Bài trước:** [Operation và OperationQueue](operation-queue.md)
-
-**Bài tiếp theo:** [Swift Concurrency: Task, TaskGroup, Actor và Sendable](structured-concurrency.md)
+MainActor.run là async boundary có thể chờ block update và compiler kiểm tra actor isolation; DispatchQueue.main.async enqueue closure rồi caller tiếp tục. Chọn based on caller cần chờ kết quả hay chỉ schedule UI. Với Swift Concurrency hãy biểu diễn owner bằng @MainActor thay vì dispatch main rải rác.

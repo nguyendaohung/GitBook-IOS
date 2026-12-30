@@ -1,4 +1,4 @@
-# VIP (Clean Swift): ViewController, Interactor và Presenter
+# VIP
 
 VIP (ViewController, Interactor, Presenter) thường được biết đến trong Clean Swift. Một hành động của người dùng đi từ ViewController tới Interactor để thực hiện nghiệp vụ, qua Presenter để chuẩn bị dữ liệu hiển thị rồi trở lại ViewController. Hãy hiểu nhiệm vụ từng phần thông qua một ví dụ.
 
@@ -83,7 +83,3 @@ Worker thao tác API/DB/service; Interactor điều phối use case/business, kh
 
 - Scene load profile success/error, test Interactor bằng fake worker và Presenter format.
 - Vẽ một flow LoadFavorites qua Request, Response, ViewModel; test Interactor không dùng UIKit.
-
-**Bài trước:** [MVVM: Model, View và ViewModel](mvvm.md)
-
-**Bài tiếp theo:** [VIPER: View, Interactor, Presenter, Entity và Router](viper.md)

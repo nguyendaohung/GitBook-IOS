@@ -162,4 +162,6 @@ Extension có thời gian xử lý giới hạn. Nếu đang tải media/decrypt
 
 **Đề cương phần:** [Phần 8. Tính năng hệ thống iOS](README.md)
 
+**Bài trước:** [Tính năng hệ thống iOS](README.md)
+
 **Bài tiếp theo:** [Core Location, Permission và Map SDK](core-location.md)

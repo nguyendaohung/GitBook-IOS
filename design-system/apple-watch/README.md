@@ -1,4 +1,4 @@
-# Phần 9. Apple Watch và CarPlay
+# Apple Watch và CarPlay
 
 Watch và CarPlay là các môi trường do hệ thống kiểm soát, không đơn giản là màn hình iPhone nhỏ hơn. Ta học cách chuyển dữ liệu sang companion app, sử dụng thư viện ảnh có quyền phù hợp và làm việc với template hệ thống.
 

@@ -1,4 +1,6 @@
-# Combine: Publisher, Subscriber và Demand
+# 📨 Combine
+
+[https://viblo.asia/p/combine-trong-swift-WAyK86nmlxX](https://viblo.asia/p/combine-trong-swift-WAyK86nmlxX)
 
 Combine là framework Reactive Programming của Apple, giúp xử lý các giá trị thay đổi theo thời gian. Ví dụ, người dùng gõ từ khóa tìm kiếm, ứng dụng đợi nhập xong rồi gọi API (giao diện giao tiếp giữa các thành phần/hệ thống) và cập nhật kết quả. Publisher (nguồn phát giá trị trong Combine) phát dữ liệu, Subscriber (bên nhận giá trị từ Publisher) nhận dữ liệu; chúng ta dùng các Operator để biến đổi, kết hợp hoặc hủy luồng.
 
@@ -169,7 +171,5 @@ Không. receive(on:) điều khiển scheduler nhận event downstream ở runti
 
 - Tạo search publisher và validation form, test nhiều subscriber, cancellation và error recovery.
 - Tạo publisher phát query, debounce rồi switchToLatest; thử cancel và kiểm tra lỗi không terminate toàn pipeline khi không mong muốn.
-
-**Bài trước:** [RxSwift thực hành: Search, Login, Pagination và RxTest](rxswift-+-mvvm-+-clean-architure/practical-patterns.md)
 
 **Phần tiếp theo:** [Phần 8. Tính năng hệ thống iOS](ios-system-frameworks/README.md)

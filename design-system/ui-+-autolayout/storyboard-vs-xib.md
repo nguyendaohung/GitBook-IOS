@@ -1,18 +1,28 @@
-# Storyboard, XIB và Programmatic UIKit
+# Storyboard vs Xib
 
-UIKit (framework giao diện truyền thống của iOS) cho phép xây dựng giao diện bằng Storyboard, XIB hoặc trực tiếp bằng Swift. Storyboard thường mô tả nhiều màn hình và đường điều hướng; XIB thường dùng cho một View hoặc thành phần riêng; Programmatic UI dùng code để tạo giao diện. Hãy so sánh từ nhu cầu sử dụng và bảo trì dự án.
+**Storyboard và XIB** là hai cách để thiết kế giao diện người dùng trong Swift. Dưới đây là so sánh giữa hai cách này:
 
-## Chọn cách tạo giao diện
+1. **Tổ chức dự án:**
 
-| Phương án | Điểm mạnh | Trade-off |
-| --- | --- | --- |
-| Storyboard | Thấy nhiều scene và segue trực quan | Diff/merge, runtime identifier và outlet |
-| XIB | Dùng lại một object graph, ví dụ custom cell/view | Cần register/load/awakeFromNib và cấu hình đúng |
-| Programmatic | DI qua init, review code và dynamic composition | Viết setup constraint nhiều hơn |
+Storyboard cho phép bạn tạo nhiều màn hình giao diện người dùng trong cùng một file, trong khi XIB chỉ cho phép tạo một màn hình giao diện người dùng trong một file. Vì vậy, nếu dự án của bạn có nhiều màn hình, bạn có thể dễ dàng quản lý chúng bằng cách sử dụng storyboard.
 
-Không có yêu cầu Storyboard chỉ nên dùng cho app nhỏ. Hiệu năng chịu ảnh hưởng bởi số object thực sự load và layout; đo thời gian instantiate thay vì cho rằng Storyboard load tất cả scene (phiên giao diện ứng dụng) ngay lúc mở app.
+2. **Hiệu suất:**
 
-## Storyboard, XIB và programmatic UI
+Storyboard có thể làm cho hiệu suất của ứng dụng của bạn chậm đi khi nó cố gắng phải tải nhiều màn hình giao diện người dùng cùng một lúc. Trong khi đó, XIB có thể giúp tăng hiệu suất của ứng dụng bằng cách tách mỗi màn hình giao diện người dùng thành một tệp riêng biệt.
+
+3. **Tính linh hoạt:**
+
+Storyboard có tính linh hoạt cao hơn so với XIB. Bạn có thể thực hiện nhiều chức năng bằng cách sử dụng Segues và các kết nối giữa các màn hình khác nhau. Tuy nhiên, XIB cho phép bạn tùy chỉnh nhiều hơn vì bạn có thể chỉnh sửa từng màn hình một cách độc lập.
+
+4. **Khả năng tái sử dụng:**
+
+XIB cho phép bạn tái sử dụng các thành phần giao diện người dùng. Bạn có thể sử dụng một XIB chung để tạo các màn hình giao diện người dùng khác nhau. Trong khi đó, với Storyboard, bạn cần phải tạo các màn hình giao diện người dùng riêng biệt cho từng màn hình trong ứng dụng của mình.
+
+\=> _Về cơ bản, chúng ta có thể sử dụng **Storyboard** cho các dự án có nhiều màn hình và có tính tương tác phức tạp giữa chúng, đồng thời tận dụng tính linh hoạt của **Segues** để chuyển đổi giữa các màn hình. Các dự án có một màn hình hoặc một vài màn hình đơn giản hơn thì có thể sử dụng **XIB**, đồng thời tận dụng khả năng **tái sử dụng** của **XIB** để tạo các thành phần giao diện người dùng chung cho các màn hình khác nhau._
+
+## Kiến thức bổ sung
+
+### Storyboard, XIB và programmatic UI
 
 Storyboard mô tả nhiều scene/segue; XIB mô tả object graph (UIView/VC/custom cell), không bắt buộc một màn hình. Storyboard không tải mọi scene cùng lúc mặc định; performance phụ thuộc instantiation/layout/assets, cần profile. Programmatic UI dễ review diff/DI/dynamic layout, nhiều setup code; storyboard/XIB trực quan nhưng merge (gộp lịch sử nhánh) conflicts/outlet/runtime (thời điểm chương trình thực thi) configuration (tập tham số cấu hình).
 
@@ -27,34 +37,12 @@ let nib = UINib(nibName: "ProductCell", bundle: nil)
 
 Identifier/module/class/outlet phải đúng; XIB custom view init(coder:), awakeFromNib; programmatic init(frame:) hoặc init(nibName:bundle:). Storyboard segue prepare(for:sender:) truyền data, initializer injection có creator API (giao diện giao tiếp giữa các thành phần/hệ thống) khi phù hợp. Không mặc định storyboard cho app lớn, XIB cho nhỏ; chia feature scene và team workflow.
 
-## Cân nhắc cách dựng giao diện theo quy mô nhóm
-
-Storyboard mô tả screen và chuyển cảnh qua Interface Builder, XIB chứa một view hoặc component riêng, còn programmatic UI tạo hierarchy bằng code. Với màn hình nhỏ một dev, storyboard có thể nhanh. Với module cần tái sử dụng, nhiều người cùng sửa hoặc layout động, XIB/programmatic có lợi tùy dự án. Không kết luận một phương pháp luôn tốt hơn nếu chưa xét merge conflict (xung đột thay đổi), test, visibility và team conventions.
-
 ## Kiểm tra kiến thức
 
-### 1. Storyboard load tất cả VC?
+**Câu 1: Storyboard load tất cả VC?**
 
 Không. UIKit tạo controller và view theo quá trình instantiate, navigation và load view; storyboard không có nghĩa toàn bộ screen tồn tại cùng lúc trong RAM. Tuy nhiên storyboard lớn có thể khó maintain, conflict và liên kết runtime khó phát hiện. Chọn module hóa scene phù hợp.
 
-### 2. IBOutlet nil vì sao?
+**Câu 2: IBOutlet nil vì sao?**
 
-Outlet thường được nối sau khi nib/storyboard load view. Nếu truy cập trong init hoặc instantiate controller sai cách, connection có thể chưa có; cũng có thể outlet bị mất kết nối trong Interface Builder. Setup phụ thuộc outlet trong viewDidLoad sau khi load. Không force unwrap (ép mở Optional, có thể crash nếu nil) để che lỗi wiring.
-
-### Câu hỏi ôn tập bổ sung
-
-**XIB vs storyboard?**
-
-XIB reusable object graph; storyboard scene/navigation graph, có thể kết hợp.
-
-**Programmatic UI có ưu điểm?**
-
-DI (cơ chế cấp dependency từ bên ngoài) rõ, diff/merge dễ, dynamic composition; đổi lại boilerplate/layout code.
-
-## Bài thực hành
-
-Tạo một custom FaceCell bằng XIB và programmatic, register/dequeue cả hai, so sánh cách injection.
-
-**Bài trước:** [Vòng đời UIViewController: từ init đến deinit](../fundamentals/uiviewcontroller-lifecycle.md)
-
-**Bài tiếp theo:** [Frame, Bounds, Center và hệ tọa độ UIKit](../fundamentals/frame-vs-bounds.md)
+Outlet thường được nối sau khi nib/storyboard load view. Nếu truy cập trong init hoặc instantiate controller sai cách, connection có thể chưa có; cũng có thể outlet bị mất kết nối trong Interface Builder. Setup phụ thuộc outlet trong viewDidLoad sau khi load. Không force unwrap để che lỗi wiring.

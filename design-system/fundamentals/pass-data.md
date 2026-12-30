@@ -1,20 +1,18 @@
-# Navigation và truyền dữ liệu giữa màn hình
+# Pass Data
 
-Trong một ứng dụng nhiều màn hình, chúng ta thường cần truyền dữ liệu từ màn hình A sang B và nhận lại kết quả khi quay về A. Ví dụ, A hiển thị danh sách mặt đồng hồ, B cho phép sửa tên một mặt đồng hồ. Các phương pháp như initializer, delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác), closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài) và shared store phù hợp với những nhu cầu khác nhau.
+Thường dùng:
 
-## Mô hình hai chiều
+* Delegate: Sử dụng cho quan hệ callback rõ ràng giữa hai object, có thể có nhiều action; delegate thường khai báo weak
+* Closure: Sử dụng cho một callback hoặc kết quả trả về; chú ý capture và vòng đời
+* Notification: Sử dụng khi 2 màn hình không liên quan gì nhau hoặc cần truyền dữ liệu sang nhiều nơi trong ứng dụng
 
-```text
-Gallery ── (FaceID / dữ liệu bắt buộc) ──> Detail
-Gallery <── (didSelect / didSave result) ── Detail
-                                           └─ pop sau khi xác nhận
-```
+Ngoài ra còn có:&#x20;
 
-Khi push, dùng initializer injection nếu màn hình Detail không thể hoạt động thiếu FaceID. Khi người dùng chọn hoặc lưu, dùng delegate hay closure để báo kết quả cho Gallery; Gallery sở hữu state, reload hoặc apply snapshot trước/sau transition tùy UI. Storyboard segue có thể truyền qua prepare(for:sender:) nhưng vẫn phải kiểm tra kiểu đích.
+1. Sử dụng Segue: Sử dụng segue để chuyển từ một màn hình đến một màn hình khác, bạn có thể truyền dữ liệu từ màn hình nguồn đến màn hình đích bằng cách sử dụng phương thức `prepare(for:sender:)`.
 
-NotificationCenter chỉ phù hợp khi nhiều consumer độc lập cần biết event. Không phát secret hoặc dùng như nguồn state toàn cục. Với SwiftUI (framework mô tả giao diện theo state), parent sở hữu @State (nguồn state cục bộ do SwiftUI quản lý), child nhận Binding khi được phép sửa; route value truyền ID.
+## Kiến thức bổ sung
 
-## Truyền dữ liệu giữa màn hình: cách chọn
+### Truyền dữ liệu giữa màn hình: cách chọn
 
 | Cách | Khi dùng | Lưu ý |
 | --- | --- | --- |
@@ -47,32 +45,14 @@ final class DetailController: UIViewController {
 }
 ```
 
-Forward data qua initializer; backward event qua delegate/closure. SwiftUI dùng value props (dữ liệu input của component React), Binding để chỉnh parent state, ObservableObject/Observation (cơ chế quan sát thay đổi) cho shared state, NavigationStack value route. Không truyền password/token qua notification/deep link (liên kết mở một đích trong app); dùng session owner.
-
-## Truyền dữ liệu theo hướng sở hữu
-
-A mở B để sửa title. A giữ source of truth (nguồn dữ liệu gốc); B nhận draft và trả kết quả khi Save; A cập nhật store rồi pop. Nếu nhiều màn hình cần cùng dữ liệu, inject repository/observable (luồng sự kiện có thể subscribe) store thay truyền lại qua nhiều tầng. Chỉ dùng notification cho sự kiện nhiều subscriber (bên nhận giá trị từ Publisher), không biến NotificationCenter thành cơ chế đồng bộ model tùy ý.
+Forward data qua initializer; backward event qua delegate/closure. SwiftUI dùng value dữ liệu đầu vào của View, Binding để chỉnh parent state, ObservableObject/Observation (cơ chế quan sát thay đổi) cho shared state, NavigationStack value route. Không truyền password/token qua notification/deep link (liên kết mở một đích trong app); dùng session owner.
 
 ## Kiểm tra kiến thức
 
-### 1. Truyền dữ liệu khi pop về màn trước?
+**Câu 1: Truyền dữ liệu khi pop về màn trước?**
 
-Truyền callback hoặc delegate khi tạo B. B xác thực dữ liệu, thực hiện save; nếu thành công, gọi callback với FaceDraft/ID rồi navigationController?.popViewController(animated: true). A xử lý callback để cập nhật state hoặc reload từ repository. Với delegate khai báo weak; closure bắt A weak nếu B/callback có thể giữ A ngoài vòng đời. Với SwiftUI có thể dùng Binding hoặc shared store tùy ownership.
+Truyền callback hoặc delegate khi tạo B. B xác thực dữ liệu, thực hiện save; nếu thành công, gọi callback với FaceDraft/ID rồi navigationController?.popViewController(animated: true). A xử lý callback để cập nhật state hoặc reload từ repository. Với delegate khai báo weak; closure bắt A weak nếu B/callback có thể giữ A ngoài lifetime. Với SwiftUI có thể dùng Binding hoặc shared store tùy ownership.
 
-### 2. Delegate vs closure?
+**Câu 2: Delegate vs closure?**
 
-Delegate là quy ước nhiều method, hợp với quan hệ giữa hai object và callback lặp lại. Closure đơn giản cho một kết quả hoặc thao tác. Cả hai phải quản lý vòng đời: weak delegate khi đối tượng không sở hữu nhau, capture list phù hợp khi closure được lưu. Không truyền toàn bộ VC để B gọi vào chi tiết UI của A.
-
-### Câu hỏi ôn tập bổ sung
-
-**NotificationCenter vs delegate?**
-
-Broadcast loose coupling vs one-to-one; không dùng broadcast thay state source.
-
-## Bài thực hành
-
-Implement chọn Face từ Detail trả về Gallery qua delegate hoặc closure, kiểm tra pop không làm mất state.
-
-**Bài trước:** [UITableView và UICollectionView: Cell Reuse](reuse-uitableviewcell.md)
-
-**Bài tiếp theo:** [Scroll View, Core Animation, Core Graphics và Text](../ui-+-autolayout/scroll-animation-graphics-text.md)
+Delegate là contract nhiều method, hợp với quan hệ giữa hai object và callback lặp lại. Closure đơn giản cho một kết quả hoặc thao tác. Cả hai phải quản lý lifetime: weak delegate khi đối tượng không sở hữu nhau, capture list phù hợp khi closure được lưu. Không truyền toàn bộ VC để B gọi vào chi tiết UI của A.

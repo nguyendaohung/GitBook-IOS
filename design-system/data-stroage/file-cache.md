@@ -125,4 +125,6 @@ Nhiều bên gọi cùng miss một cache key rồi tạo nhiều request giốn
 
 **Đề cương phần:** [Phần 5. Persistence và quản lý dữ liệu](README.md)
 
-**Bài tiếp theo:** [Keychain, LocalAuthentication và vòng đời credential](keychain-access.md)
+**Bài trước:** [Keychain Access](keychain-access.md)
+
+**Bài tiếp theo:** [SwiftData: Model, Container và Context](swift-data.md)
