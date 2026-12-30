@@ -1,22 +1,22 @@
 # Ads, Analytics và Attribution
 
-Quảng cáo là phần UI và business rule, Analytics đo hành vi, Attribution đo nguồn thu hút người dùng. Nếu user đã premium, không nên tiếp tục load/present ad. Tracking cần schema, dedup và privacy chứ không ghi mọi dữ liệu có được.
+Quảng cáo cung cấp một hình thức kiếm tiền, Analytics (thu thập và phân tích sự kiện sử dụng) giúp đo hành vi sử dụng, còn Attribution (gắn kết quả với nguồn acquisition/campaign) giúp xác định nguồn người dùng đến ứng dụng. Ví dụ, ứng dụng miễn phí có thể hiển thị quảng cáo và chỉ loại quảng cáo khi quyền premium được xác nhận. Bài học giải thích từng loại sự kiện, cách đo và quyền riêng tư.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Ad lifecycle có thể idle/loading/ready/showing/failure; chỉ show tại điểm phù hợp nếu verified entitlement và consent cho phép. Analytics schema xác định tên event, parameters được phép và cách dedup. Attribution xử lý campaign trong giới hạn privacy; không đo bằng cách đưa PII hoặc token vào event.
+Ad lifecycle (vòng đời) có thể idle/loading/ready/showing/failure; chỉ show tại điểm phù hợp nếu verified entitlement (quyền sử dụng sản phẩm hoặc capability theo ngữ cảnh) và consent cho phép. Analytics schema (cấu trúc và quy tắc dữ liệu) xác định tên event, parameters được phép và cách dedup. Attribution xử lý campaign trong giới hạn privacy; không đo bằng cách đưa PII hoặc token vào event.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Ads: banner, interstitial (điểm chuyển tự nhiên), rewarded (user opt-in, reward sau callback hợp lệ), native. Analytics ghi event để phân tích hành vi; attribution nối install/conversion với campaign trong giới hạn privacy. CV không ghi vendor SDK, ví dụ AdMob/Firebase/AppsFlyer chỉ là công nghệ tham khảo.
+Ads: banner, interstitial (điểm chuyển tự nhiên), rewarded (user opt-in, reward sau callback hợp lệ), native. Analytics ghi event để phân tích hành vi; attribution nối install/conversion với campaign trong giới hạn privacy. CV không ghi vendor SDK (bộ công cụ và thư viện phát triển), ví dụ AdMob/Firebase/AppsFlyer chỉ là công nghệ tham khảo.
 
 ### Flow và state
 
 * SDK init sau config/consent phù hợp; load → ready → present → impression/click → dismiss/fail. Reload sau full-screen ad, không giữ controller cũ, chỉ present trên main actor khi view visible.
-* Frequency cap, no-fill là bình thường, timeout/fallback, offline; premium entitlement quyết định ads, không spam lúc app launch.
-* Rewarded: reward callback khác dismiss; cấp reward idempotent, server-side verification nếu cần, không cấp từ click.
-* Analytics event schema: name, properties, timestamp, session/user ID theo consent; tránh PII, số điện thoại/SMS, token, ảnh. Dedup event purchase theo transaction ID. Funnel onboarding → paywall → purchase → retention; phân biệt revenue và conversion.
-* Attribution: campaign/source, install vs re-engagement, ATT nếu tracking theo định nghĩa Apple; không fingerprint để bypass. SKAdNetwork/AdAttributionKit hỗ trợ attribution privacy-preserving, dữ liệu aggregated/delayed, không đảm bảo user-level mapping.
+* Frequency cap, no-fill là bình thường, timeout/fallback (phương án dự phòng), offline; premium entitlement quyết định ads, không spam lúc app launch.
+* Rewarded: reward callback khác dismiss; cấp reward idempotent (không phát sinh hiệu ứng lặp ngoài ý muốn), server-side (xử lý ở phía backend) verification nếu cần, không cấp từ click.
+* Analytics event schema: name, properties, timestamp, session/user ID theo consent; tránh PII, số điện thoại/SMS, token, ảnh. Dedup event purchase theo transaction ID. Funnel (chuỗi bước chuyển đổi của người dùng) onboarding → paywall (màn hình giới thiệu gói trả phí) → purchase → retention; phân biệt revenue và conversion.
+* Attribution: campaign/source, install vs re-engagement, ATT (App Tracking Transparency, quyền liên quan tracking) nếu tracking theo định nghĩa Apple; không fingerprint để bypass. SKAdNetwork/AdAttributionKit hỗ trợ attribution privacy-preserving, dữ liệu aggregated/delayed, không đảm bảo user-level mapping.
 * Consent, ATT, privacy manifest và App Store privacy labels là các yêu cầu khác nhau; kiểm tra SDK/version, data collection và vùng pháp lý.
 
 ```swift
@@ -91,12 +91,25 @@ onboarding_view → onboarding_complete → paywall_view → purchase_start → 
 
 Attribution đo install/re-engagement nguồn campaign. Last-touch, window, aggregation và delay khiến provider chênh lệch. ATT tracking khác first-party analytics; không fingerprint/bypass denied. SKAdNetwork/AdAttributionKit privacy-preserving, không guarantee user-level mapping. Privacy labels, manifest, consent/ATT và region policy là các layer riêng; audit SDK version/behavior.
 
+## Từ event quảng cáo tới đo lường doanh thu
+
+Ad SDK load creative theo format/config, app show khi placement hợp lệ và scene phù hợp. Callback completion/reward khác callback dismiss. Analytics ghi event schema có purpose rõ như paywall_view, purchase_started, entitlement_granted; attribution liên kết acquisition với campaign theo consent/platform. Không coi số event revenue client là báo cáo tiền thanh toán chính thức.
 
 ## Kiểm tra kiến thức
 
-**ATT denied có chạy ads được không?**
+### 1. ATT denied có chạy ads được không?
 
-Có thể contextual/non-tracking ads tùy SDK/consent; không truy cập IDFA/tracking khi chưa được phép.
+Có thể có quảng cáo không tracking tùy SDK/config và policy. ATT điều chỉnh tracking theo định nghĩa Apple, không đồng nghĩa mọi quảng cáo hoặc first-party measurement bị cấm. Cấu hình SDK phù hợp consent, tránh workaround fingerprinting và khai báo privacy đúng.
+
+### 2. Rewarded ad đóng màn hình có cấp reward?
+
+Không cấp chỉ vì dismiss. Dùng callback reward hoặc server-side verification theo integration, lưu reward/idempotency phù hợp; nếu người dùng đóng trước điều kiện hoàn thành thì không mặc định cấp. Tách adLoaded, shown, rewardEarned, dismissed, failed để test.
+
+### 3. Analytics revenue khác store report?
+
+Analytics event phản ánh dữ liệu client/backend gửi và có thể thiếu duplicate hoặc khác cách quy đổi/thuế. Báo cáo App Store/gateway là nguồn đối soát tài chính theo quy ước. Dùng transaction ID dedup, không gửi token/PII và thiết kế funnel riêng cho business metrics.
+
+### Câu hỏi ôn tập bổ sung
 
 **Interstitial không load?**
 
@@ -106,17 +119,9 @@ Kiểm tra no-fill/network/consent/test ad unit, fallback UI, retry bounded.
 
 Hành vi trong app vs nguồn acquisition/conversion, dữ liệu privacy khác nhau.
 
-**Analytics revenue khác store report?**
-
-Duplicate/refund/tax/currency/delay/window khác nhau; reconcile server/store.
-
 **Ad load success nhưng không show?**
 
 Expired, screen not active, concurrent presentation, premium/consent hoặc SDK error.
-
-**Rewarded ad đóng màn hình có cấp reward?**
-
-Không, earned reward callback/server verification theo SDK; dedup event để không cấp hai lần.
 
 **User mua premium khi ad đang loading?**
 

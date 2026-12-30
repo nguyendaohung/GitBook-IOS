@@ -1,14 +1,14 @@
 # Observer Pattern: đăng ký và nhận sự kiện
 
-Khi session thay đổi, nhiều màn hình cần cập nhật mà service session không nên biết từng controller. Observer phân phối event theo subscription, khác với delegate 1-1. Cần xác định state nào có replay và event nào chỉ được xử lý một lần.
+Observer (bên nhận sự kiện) là mẫu thiết kế cho phép nhiều thành phần đăng ký nhận thông báo khi dữ liệu hoặc sự kiện thay đổi. Ví dụ, khi người dùng thay đổi trạng thái đăng nhập, nhiều màn hình có thể cần cập nhật. Bên phát thông báo không cần biết chi tiết mọi màn hình đang quan sát.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Mỗi observation có ba giai đoạn: đăng ký, nhận event và hủy. NotificationCenter broadcast khi có notification, KVO/Combine/Rx có contract khác về dữ liệu và lifetime. Hãy xem callback được gọi ở đâu và ai giữ token/subscription.
+Mỗi observation (cơ chế quan sát thay đổi) có ba giai đoạn: đăng ký, nhận event và hủy. NotificationCenter broadcast khi có notification, KVO/Combine/Rx có quy ước khác về dữ liệu và vòng đời. Hãy xem callback (hàm được gọi lại khi có sự kiện hoặc kết quả) được gọi ở đâu và ai giữ token/subscription.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Observer là behavioral pattern: subject phát thay đổi tới một hoặc nhiều observer mà không cần biết concrete implementation. Ví dụ notification, KVO, Combine publisher, Rx observable. One-to-many khác Delegate thường one-to-one; callback đơn giản phù hợp một consumer. NotificationCenter broadcast trong process, không đồng nghĩa APNs.
+Observer là behavioral pattern: subject (đối tượng vừa nhận vừa phát sự kiện) phát thay đổi tới một hoặc nhiều observer mà không cần biết phần triển khai cụ thể. Ví dụ notification, KVO, Combine publisher (nguồn phát giá trị trong Combine), Rx observable (luồng sự kiện có thể subscribe). One-to-many khác Delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác) thường one-to-one; callback đơn giản phù hợp một consumer. NotificationCenter broadcast trong process, không đồng nghĩa APNs (Apple Push Notification service).
 
 ### Ví dụ NotificationCenter
 
@@ -44,7 +44,7 @@ final class SessionObserver {
 }
 ```
 
-Post: NotificationCenter.default.post(name: .sessionDidChange, object: nil). Không gửi token/PII trong userInfo. Block observer giữ token và remove khi lifetime kết thúc; weak capture tránh cycle. queue nil callback trên posting thread; queue main cho UI nhưng vẫn chú ý actor isolation. NotificationCenter không guarantee replay/latest state; khi screen mở cần đọc source hiện tại.
+Post: NotificationCenter.default.post(name: .sessionDidChange, object: nil). Không gửi token/PII trong userInfo. Block observer giữ token và remove khi vòng đời kết thúc; weak capture tránh cycle. queue nil callback trên posting thread (luồng thực thi); queue main cho UI nhưng vẫn chú ý actor isolation. NotificationCenter không guarantee replay/latest state; khi screen mở cần đọc source hiện tại.
 
 ### So sánh
 
@@ -56,20 +56,25 @@ Post: NotificationCenter.default.post(name: .sessionDidChange, object: nil). Kh�
 | Combine/Rx | Stream có operators/lifecycle | cancel/dispose, scheduler |
 | SwiftUI Observation | UI property dependencies | identity và main actor |
 
+## Sự kiện và state không phải một loại dữ liệu
+
+Observer cho subscriber nhận thay đổi từ publisher/subject. Ví dụ favorite update cần nhiều màn hình quan sát source state, còn toast chỉ là event một lần. NotificationCenter phù hợp thông báo decoupled nhưng không replay state; khi màn hình subscribe sau sự kiện, cần đọc store hiện tại nếu muốn render đúng.
 
 ## Kiểm tra kiến thức
+
+### 1. NotificationCenter có replay event cũ?
+
+Không mặc định. Subscriber đăng ký sau post không nhận lại notification đã qua. Nếu Gallery mở lại phải biết favorites mới nhất, đọc state/repository hoặc dùng publisher có latest state phù hợp. Notification chỉ là tín hiệu để refresh; tránh coi nó là datastore đáng tin.
+
+### 2. Observer cleanup vì sao?
+
+Observer có thể giữ closure/dependency hoặc tiếp tục nhận event sau vòng đời mong muốn, làm cập nhật trùng và leak. Block-based NotificationCenter token cần remove theo quy ước; Combine/Rx subscription cancel/dispose theo owner. Với view bị pop, kiểm tra không còn event tác động UI cũ.
+
+### Câu hỏi ôn tập bổ sung
 
 **Observer có tránh coupling hoàn toàn?**
 
 Không; phụ thuộc event schema/contract, khó debug event chain. Dùng typed state khi phù hợp.
-
-**NotificationCenter có replay event cũ?**
-
-Không mặc định. State cần source of truth/BehaviorRelay/current value; subscriber mới đọc current state.
-
-**Observer cleanup vì sao?**
-
-Block observer/token hoặc subscription có thể giữ owner/work; remove/cancel theo lifetime, weak capture đúng ownership.
 
 **NotificationCenter queue nil chạy ở đâu?**
 

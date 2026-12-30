@@ -1,25 +1,25 @@
 # RxSwift thực hành: Search, Login, Pagination và RxTest
 
-Một ViewModel không chỉ phát list, nó cần diễn đạt loading, empty, lỗi và event điều hướng rõ ràng. Các tính năng search, login và pagination có chính sách khác nhau về cancellation, serialize và deduplicate. Bài này ghép các operator thành feature có thể test.
+Bài này áp dụng RxSwift vào các chức năng thường gặp: tìm kiếm, đăng nhập và phân trang. Không chỉ hiển thị kết quả, mỗi chức năng cần trạng thái đang tải, thành công, rỗng hoặc lỗi. Hãy theo dõi một thao tác của người dùng từ input đến kết quả để chọn Operator đúng.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Thiết kế từng feature từ Input → UseCase/Repository → Output State/Event, xác định policy search (latest), submit (first/idempotent), pagination (serialized). Dùng fake source và scheduler inject để test timeline loading/error/empty, không test bằng delay thực.
+Thiết kế từng feature từ Input → UseCase/Repository (ranh giới truy xuất dữ liệu) → Output State/Event, xác định policy search (latest), submit (first/idempotent), pagination (serialized). Dùng fake source và scheduler (cơ chế lập lịch thao tác hoặc delivery) inject để test timeline loading/error/empty, không test bằng delay thực.
 
 ## 1. Quy trình thiết kế một reactive feature
 
-Xác định input (query, tap, lifecycle), state (idle/loading/content/empty/error), event một lần (navigation/toast), nguồn dữ liệu (repository), ownership (screen/session/app) và cancellation. Chọn operator theo business rule: latest, first, sequential, parallel. Tách UI khỏi network và domain, inject scheduler/repository để test.
+Xác định input (query, tap, lifecycle), state (idle/loading/content/empty/error), event một lần (navigation/toast), nguồn dữ liệu (repository), ownership (screen/session/app) và cancellation (yêu cầu hủy tác vụ). Chọn operator theo quy tắc nghiệp vụ: latest, first, sequential, parallel. Tách UI khỏi network và domain, inject scheduler/repository để test.
 
 ```text
 View Input -> ViewModel transform -> UseCase -> Repository -> API / DB
 View <- Driver<State> + Signal<Event> <- ViewModel
 ```
 
-Driver: không error, main scheduler, share replay 1 while connected. Signal: không error, main scheduler, share không replay. Không dùng Relay như global store không có owner. State mới subscriber cần latest, event một lần không replay.
+Driver (trait RxCocoa cho UI state): không error, main scheduler, share replay (phát lại giá trị trước đó cho subscriber mới) 1 while connected. Signal (trait RxCocoa cho event không replay): không error, main scheduler, share không replay. Không dùng Relay (nguồn Rx không phát terminal error/completed) như global store không có owner. State mới subscriber (bên nhận giá trị từ Publisher) cần latest, event một lần không replay.
 
 ## 2. Search thực tế: debounce, cancellation, empty/error và retry
 
-Ví dụ search catalog. Empty query phải clear UI và dispose request cũ; nếu debounce cả empty query thì sẽ chờ 300ms mới clear. Ví dụ bên dưới dùng flatMapLatest outer để cancel ngay khi query đổi, delay request mới bằng timer. Không debounce cả pipeline error; retry user-triggered dùng latest query và xử lý trong inner.
+Ví dụ search catalog. Empty query phải clear UI và dispose (hủy đăng ký tài nguyên Rx) request cũ; nếu debounce (chờ yên lặng trước khi phát) cả empty query thì sẽ chờ 300ms mới clear. Ví dụ bên dưới dùng flatMapLatest outer để cancel ngay khi query đổi, delay request mới bằng timer. Không debounce cả pipeline (chuỗi bước xử lý) error; retry user-triggered dùng latest query và xử lý trong inner.
 
 ```swift
 import RxSwift
@@ -90,9 +90,9 @@ final class CatalogSearchViewModel {
 }
 ```
 
-* Query shared để retry lấy latest, không tạo hai source side effects. UI input thường ControlProperty không error; boundary xử lý nếu source custom fail.
+* Query shared để retry lấy latest, không tạo hai source tác động bên ngoài. UI input thường ControlProperty không error; boundary xử lý nếu source custom fail.
 * flatMapLatest dispose timer/request cũ ngay khi query mới emit. Empty -> idle ngay. Retry cũng delay 300ms để giữ ví dụ đơn giản; nếu muốn retry ngay, gắn trigger enum + delay riêng.
-* Repository cold Single; producer disposable cancel task. Network error thành state trong inner, outer query sống.
+* Repository cold Single (trait một success hoặc failure khi kết thúc); producer disposable cancel task. Network error thành state trong inner, outer query sống.
 * Loading phát khi request thật bắt đầu, không ngay khi gõ; nếu UX cần clear old content ngay, thêm .startWith(.idle) ở outer inner hoặc .searching state. Không đánh đồng error với empty.
 
 ### UIKit binding
@@ -153,7 +153,7 @@ final class CatalogSearchController: UIViewController {
 }
 ```
 
-Ví dụ dùng label để tập trung reactive pipeline. Production table/collection diffable snapshot theo ID, progress/error UI, accessibility, localization. Controller giữ bag, weak capture; nếu binding lại cần reset bag hoặc tránh tạo subscriptions trùng. Driver chỉ đảm bảo UI scheduler ở runtime, chú ý compiler actor checks với Swift 6.
+Ví dụ dùng label để tập trung reactive pipeline. Production table/collection diffable snapshot theo ID, progress/error UI, accessibility (khả năng tiếp cận của người dùng), localization (bản địa hóa ngôn ngữ/vùng). Controller giữ bag, weak capture; nếu binding lại cần reset bag hoặc tránh tạo subscriptions trùng. Driver chỉ đảm bảo UI scheduler ở runtime (thời điểm chương trình thực thi), chú ý compiler actor checks với Swift 6.
 
 ## 3. Login / submit: combineLatest, withLatestFrom, flatMapFirst
 
@@ -197,7 +197,7 @@ func loginState(email: Observable<String>,
 }
 ```
 
-Password không log; repository lưu token an toàn qua Keychain/session owner, ví dụ chỉ emit success UI. Button enable theo valid + notLoading (derive từ cùng shared state). flatMapFirst ignore tap khi request active, khác throttle. Khi logout/session đổi, cancel/invalidate request generation; auth server là source of truth. Với purchase, server idempotency, transaction verification/restore; UI gating không đủ chống duplicate charge.
+Password không log; repository lưu token an toàn qua Keychain/session owner, ví dụ chỉ emit success UI. Button enable theo valid + notLoading (derive từ cùng shared state). flatMapFirst ignore tap khi request active, khác throttle (giới hạn tốc độ phát sự kiện). Khi logout/session đổi, cancel/invalidate request generation; auth server là source of truth (nguồn dữ liệu chuẩn). Với purchase, server idempotency (tính lặp yêu cầu mà không gây thêm hiệu ứng nghiệp vụ), transaction verification/restore; UI gating không đủ chống duplicate charge.
 
 ## 4. Pagination: state và serialization
 
@@ -240,7 +240,7 @@ func appendPage(_ page: Page, to state: PageState) -> PageState {
 }
 ```
 
-Pure reducer để test dedup/hasMore. ViewModel serialize input/state transitions trên scheduler cố định hoặc actor; snapshot state khi nhận trigger, flatMapFirst request, map success/error thành action và reduce. Refresh/new query tạo generation mới hoặc flatMapLatest outer paging session. Không gọi relay.accept từ nhiều threads dựa trên relay.value vì compound read-modify-write không atomic.
+Pure reducer để test dedup/hasMore. ViewModel serialize input/state transitions trên scheduler cố định hoặc actor; snapshot state khi nhận trigger, flatMapFirst request, map success/error thành action và reduce. Refresh/new query tạo generation mới hoặc flatMapLatest outer paging session. Không gọi relay.accept từ nhiều threads dựa trên relay.value vì compound đọc, sửa rồi ghi không atomic.
 
 ## 5. Cache-then-network và offline state
 
@@ -292,7 +292,7 @@ DisposeBag hủy subscriptions lúc deinit. Nếu self giữ bag và subscriptio
 
 ## 7. RxTest: virtual time, hot/cold và assert timeline
 
-RxTest TestScheduler dùng virtual ticks, không sleep. Hot observable event theo absolute virtual time, cold theo offset từ subscription. TestScheduler.createObserver ghi Recorded events; scheduler.start() chạy virtual queue. Inject scheduler thay hardcode MainScheduler trong domain pipeline.
+RxTest TestScheduler dùng virtual ticks, không sleep. Hot observable event theo absolute virtual time, cold theo offset từ subscription. TestScheduler.createObserver ghi Recorded events; scheduler.start() chạy virtual queue. Inject scheduler thay ghi cố định MainScheduler trong domain pipeline.
 
 ### Test flatMapLatest hủy request cũ
 
@@ -403,42 +403,47 @@ Test share bằng cold source + hai observers subscribe overlap, assert upstream
 
 * [Traits, Subjects, Relays và RxCocoa](traits-subjects-relays.md): ví dụ Single API, Maybe cache, Completable save, Driver/Signal UI binding và lifecycle.
 * [Higher-order Functions](higher-order-functions.md): DTO mapping thuần Swift và Rx.
-* [Advanced Operators](operators-advanced.md): thêm RxTest edge cases, groupBy, batching, custom operator.
+* [Advanced Operators](operators-advanced.md): thêm RxTest các trường hợp ngoại lệ, groupBy, batching, custom operator.
 
+## Thiết kế pipeline như state machine
+
+Search query rỗng phải chuyển idle/empty và hủy work cũ; input mới tạo latest task; lỗi request chuyển failed có retry; response chỉ thuộc state hiện hành. Login dùng submit event lấy credential mới nhất, chặn double tap khi đang xử lý và chỉ emit success sau khi session được thiết lập an toàn. Pagination lưu cursor/loading/hasMore và dedup stable ID; không dùng index cuối xuất hiện như bảo đảm event duy nhất.
 
 ## Kiểm tra kiến thức
 
-**Search A chậm, B nhanh, A ghi đè B?**
+### 1. Search A chậm, B nhanh, A ghi đè B?
 
-flatMapLatest + producer cancellation, generation nếu side effect không cancel; debounce và distinct phù hợp.
+Dùng flatMapLatest để dispose inner A ngay khi query B được chuyển vào pipeline. Nếu debounce ở outer trước switch, A vẫn có thể emit trong cửa sổ chờ; đặt delay trong inner hoặc guard generation. Repository cần nối dispose với cancellation nơi có thể. UI error/empty khác nhau, chỉ apply result query hiện hành.
+
+### 2. Double tap login khi request mất 5s?
+
+withLatestFrom lấy credential đúng lúc submit; flatMapFirst bỏ submit mới khi inner login đang active, UI disable button/loading. Không chỉ dựa vào throttle thời gian ngắn vì request có thể dài hơn cửa sổ. Sau success phải có session hợp lệ và lưu credential theo quy ước; backend bảo vệ rate limit/idempotency nếu cần.
+
+### 3. RxTest kiểm tra cancellation bằng gì?
+
+Tạo hot/cold observables và TestScheduler để điều khiển event tại virtual time. Assert emitted state và subscriptions của inner A kết thúc khi B đến; không sleep thật. Test error trong inner không terminate outer, empty query hủy, retry dùng latest query.
+
+### Câu hỏi ôn tập bổ sung
 
 **Tại sao empty query không clear?**
 
-filter empty trước flattening làm mất event; branch empty trong flatMapLatest để dispose cũ và emit idle.
+Nếu filter bỏ chuỗi rỗng trước flatMapLatest, pipeline không nhận tín hiệu để cancel request cũ và phát empty/idle. Biểu diễn empty query như một event hợp lệ, chuyển inner sang Just(idle/empty) và hủy trước đó; check kết quả cũ không còn phù hợp ở owner nếu cần.
 
 **Retry button dùng combineLatest hay withLatestFrom?**
 
-withLatestFrom(query), chỉ tap trigger. combineLatest tự phát khi query đổi.
-
-**Double tap login khi request mất 5s?**
-
-flatMapFirst/state gate bỏ tap trong suốt inner; throttle 500ms không đủ. Server idempotency nếu operation yêu cầu.
+Retry/submit là trigger một lần, cần lấy latest query/credential chỉ khi người dùng tap. withLatestFrom phù hợp. combineLatest phát lại mỗi khi bất kỳ source thay đổi, có thể tạo request khi chỉ nhập text mà không tap. Cần initial state và loading policy rõ.
 
 **API response lỗi làm search không chạy nữa?**
 
-Catch inner thành error state; outer catch fallback complete làm input stream kết thúc.
+Trong Rx, error terminal của outer Observable kết thúc subscription. Nếu request fail trong flattening và không catch ở inner, input sau đó không được xử lý. Map error của từng request thành state `.failed` ở inner, outer giữ sống; retry button phát request mới khi phù hợp.
 
 **Khi nào Driver không thích hợp?**
 
-Domain stream cần error/worker scheduler, dùng Observable/Single; Driver ở UI boundary.
+Không dùng cho mọi stream. Business layer cần trả typed error, background work hoặc stream không phải UI state không cần MainScheduler/replay. Navigation/toast có thể cần Signal hoặc event consumed; upstream API dùng Observable/Single và map UI state ở presentation boundary.
 
 **Chia sẻ loading/data/error thế nào?**
 
-Một shared state stream rồi derive outputs, không subscribe API riêng. Scope theo screen/session.
-
-**RxTest kiểm tra cancellation bằng gì?**
-
-Recorded subscription start/end của cold inner, output timeline; integration test kiểm tra task.cancel.
+Thay vì ba stream rời có thể ra state mâu thuẫn, dùng enum state idle/loading/content/empty/failed và một pipeline share theo vòng đời. View render từ state. Nếu cần các projection riêng, map từ cùng shared source để tránh ba subscription tạo ba HTTP requests. State và one-shot event vẫn tách.
 
 **RxSwift vs async/await?**
 

@@ -1,14 +1,14 @@
 # WatchConnectivity và WCSession
 
-Điện thoại và Watch có connectivity thay đổi, không phải lúc nào cũng reachable. Chọn sendMessage cho trao đổi tương tác, application context cho snapshot mới nhất và transfer cho dữ liệu cần queue. Mỗi phương thức có delivery expectation khác nhau.
+WatchConnectivity (framework trao đổi dữ liệu iPhone và Watch) là framework trao đổi dữ liệu giữa ứng dụng iPhone và ứng dụng Apple Watch. Ví dụ, khi người dùng lưu một mặt đồng hồ trên iPhone, Watch cần nhận thông tin mới. Do hai thiết bị không phải lúc nào cũng liên lạc trực tiếp, chúng ta cần chọn phương thức phù hợp cho từng loại dữ liệu.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
 Bắt đầu từ việc kích hoạt WCSession ở từng phía. Activation hoàn tất không bảo đảm peer reachable. Sau đó chọn phương thức gửi: snapshot chỉ cần bản mới nhất, event/file cần queue, interactive message cần peer reachable. Khi nhận dữ liệu hãy reconcile version/ID trước khi cập nhật UI.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-WatchConnectivity chuyển dữ liệu giữa companion iOS/watchOS app. WCSession.default, delegate, activate(); isSupported kiểm tra support. Activation asynchronous; reachable không đồng nghĩa paired/installed.
+WatchConnectivity chuyển dữ liệu giữa companion iOS/watchOS app. WCSession.default, delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác), activate(); isSupported kiểm tra support. Activation asynchronous (bất đồng bộ); reachable không đồng nghĩa paired/installed.
 
 | API | Mục đích |
 | --- | --- |
@@ -60,14 +60,14 @@ final class WatchSync: NSObject, WCSessionDelegate {
 }
 ```
 
-Giữ instance sống theo lifecycle; delegate callback không mặc định main. iOS kiểm tra isPaired/isWatchAppInstalled, xử lý đổi watch.
+Giữ instance sống theo lifecycle (vòng đời); delegate callback (hàm được gọi lại khi có sự kiện hoặc kết quả) không mặc định main. iOS kiểm tra isPaired/isWatchAppInstalled, xử lý đổi watch.
 
 ### Đồng bộ thực tế
 
 * Context cho latest favorites/settings; userInfo cho event có ID/dedup; file cho asset lớn. Không gửi ảnh lớn qua sendMessage.
 * File nhận ở URL tạm: move/copy trong didReceive file trước system cleanup; validate size/type, không tin path metadata.
 * Không giả định transfer giao ngay hoặc đúng thứ tự giữa các loại; version/schema/timestamp, conflict policy (server-authoritative hoặc local merge).
-* Subscription entitlement xác minh StoreKit/server; sync state chỉ cho UI, không tin message làm proof purchase.
+* Subscription entitlement (quyền sử dụng sản phẩm hoặc capability theo ngữ cảnh) xác minh StoreKit/server; sync state chỉ cho UI, không tin message làm proof purchase.
 * Test iPhone + watch thật, airplane mode, paired nhưng app không cài, reachable false, đổi watch, duplicate transfer.
 
 **Liên hệ:** Watch Faces – content sync.
@@ -78,7 +78,7 @@ Giữ instance sống theo lifecycle; delegate callback không mặc định mai
 
 ### Session lifecycle và interactive message
 
-Activation asynchronous; iOS có thể inactive/deactivated khi đổi watch, phải activate lại. isPaired/isWatchAppInstalled chỉ iOS; reachable có thể đổi bất kỳ lúc nào. Background transfer không cần reachable nhưng không đảm bảo deadline.
+Activation asynchronous; iOS có thể inactive/deactivated khi đổi watch, phải activate lại. isPaired/isWatchAppInstalled chỉ iOS; reachable có thể đổi bất kỳ lúc nào. Background (đang ở hậu cảnh) transfer không cần reachable nhưng không đảm bảo deadline.
 
 ```swift
 import WatchConnectivity
@@ -96,7 +96,7 @@ func sendSelection(id: String,
 }
 ```
 
-Reachability có thể đổi sau guard; luôn xử lý errorHandler. Receiver implement didReceiveMessage với replyHandler, reply đúng một lần. Nếu action cần giao sau, queue userInfo với event ID; không gửi cả hai đường mà thiếu dedup.
+Reachability (khả năng liên lạc tại thời điểm hiện tại) có thể đổi sau guard; luôn xử lý errorHandler. Receiver implement didReceiveMessage với replyHandler, reply đúng một lần. Nếu action cần giao sau, queue userInfo với event ID; không gửi cả hai đường mà thiếu dedup.
 
 ### Latest snapshot vs event queue
 
@@ -125,7 +125,7 @@ func decodeFavorites(_ context: [String: Any]) throws -> FavoritesSnapshot? {
 }
 ```
 
-Đây là phiên bản thay thế schema `favorites` trong ví dụ đầu; phải nâng cấp cả sender lẫn receiver cùng schema, không gửi `snapshot` rồi đọc `favorites`. Dictionary dùng property-list compatible types, Data Codable có schema rõ. Receiver decode/validate và ignore stale version. Version chỉ đủ nếu có authority thống nhất; multi-writer cần conflict policy, ví dụ server revision/merge. Application context latest state, không dùng cho event increment. transferUserInfo phù hợp event có UUID, persist dedup/idempotent apply.
+Đây là phiên bản thay thế schema (cấu trúc và quy tắc dữ liệu) `favorites` trong ví dụ đầu; phải nâng cấp cả sender lẫn receiver cùng schema, không gửi `snapshot` rồi đọc `favorites`. Dictionary dùng property-list compatible types, Data Codable (giao thức hỗ trợ mã hóa và giải mã dữ liệu) có schema rõ. Receiver decode/validate và ignore stale version. Version chỉ đủ nếu có authority thống nhất; multi-writer cần conflict policy, ví dụ server revision/merge. Application context latest state, không dùng cho event increment. transferUserInfo phù hợp event có UUID, persist dedup/idempotent (không phát sinh hiệu ứng lặp ngoài ý muốn) apply.
 
 ### File transfer
 
@@ -135,38 +135,47 @@ func queueImageFile(url: URL, assetID: String) {
 }
 ```
 
-Receiver didReceive file phải copy/move khỏi temporary URL trước callback return, validate file size/type, map metadata ID sang safe path. Không dùng path do metadata cung cấp tùy ý. didFinish fileTransfer:error theo dõi lỗi/retry; outstanding transfers/cancel theo lifetime. Downsample trước khi transfer để giảm memory/storage/pin. Delegate callback không mặc định main, chuyển UI update về main actor.
+Receiver didReceive file phải copy/move khỏi temporary URL trước callback return, validate file size/type, map metadata ID sang safe path. Không dùng path do metadata cung cấp tùy ý. didFinish fileTransfer:error theo dõi lỗi/retry; outstanding transfers/cancel theo vòng đời. Downsample trước khi transfer để giảm memory/storage/pin. Delegate callback không mặc định main, chuyển UI update về main actor.
 
 ### So sánh REST và WCSession
 
-WCSession sync giữa companion devices, không thay backend cho nhiều user/device. REST giữ catalog/entitlement authoritative; local sync tối ưu UX/offline. Watch app independent có thể có network riêng. Không gửi receipt/token nếu không cần.
+WCSession sync giữa companion devices, không thay backend (máy chủ cung cấp dữ liệu và nghiệp vụ) cho nhiều user/device. REST (kiểu thiết kế API theo tài nguyên) giữ catalog/entitlement authoritative; local sync tối ưu UX/offline. Watch app independent có thể có network riêng. Không gửi receipt/token nếu không cần.
 
+## Chọn kênh truyền theo ý nghĩa của dữ liệu
+
+Favorites là snapshot mới nhất, nếu nhận bản 10 thay bản 9 là đủ; thao tác increment hoặc add cần event ID để không mất khi update mới. WCSession updateApplicationContext giữ latest state, transferUserInfo queue event, transferFile cho file lớn, sendMessage tương tác khi counterpart reachable. Không coi activation thành công là counterpart luôn reachable.
 
 ## Kiểm tra kiến thức
 
-**sendMessage vs transferUserInfo?**
+### 1. sendMessage vs transferUserInfo?
 
-sendMessage cần reachable, phản hồi tức thời; transferUserInfo queue giao sau.
+sendMessage phù hợp thao tác cần reply nhanh khi reachable; reachability có thể đổi sau check, cần error handler. transferUserInfo queue dictionary giao khi hệ thống có điều kiện, không guarantee thời điểm. Với action durable, lưu event ID/version và reconcile; nếu cần cả hai kênh, dedup.
 
-**Context có mất update không?**
+### 2. Context có mất update không?
 
-Chỉ giữ latest state, không dùng cho event log.
+updateApplicationContext đại diện bản latest, một update mới có thể thay bản chưa giao trước. Hợp settings/favorites snapshot; không dùng cho mỗi increment nếu phải xử lý đủ sự kiện. Receiver validate schema/version, bỏ stale theo authority. Event queue phù hợp các record cần giao riêng.
+
+### 3. File transfer receiver cần làm gì?
+
+URL file nhận là vị trí tạm do hệ thống quản lý; copy/move vào nơi app sở hữu trước khi callback kết thúc, validate size/type/assetID và xử lý lỗi. Không tin đường dẫn từ metadata, không giữ URL tạm dài hạn. Dùng file transfer thay nhét bitmap (ảnh đã biểu diễn theo pixel) lớn vào message dictionary.
+
+### Câu hỏi ôn tập bổ sung
 
 **Vì sao UI không update ngay?**
 
-Delegate có thể background, chuyển main actor.
+WCSessionDelegate có thể gọi trên queue không phải main. Receiver decode/validate snapshot và chuyển việc cập nhật UI lên MainActor (actor dùng cho state và công việc UI); không truy cập ViewModel/UI từ callback tùy ý. Hệ thống còn có lịch truyền riêng, nên UI chỉ phản ánh bản đã nhận thành công, không hứa sync realtime.
 
 **transferUserInfo có giao ngay khi offline?**
 
-Không, queue và system giao khi có điều kiện, không guarantee thời điểm.
+Không. transferUserInfo đưa dictionary vào queue do hệ thống giao khi có điều kiện; offline có thể chờ lâu. Quản lý outstanding transfer, event ID/expiry và reconcile ở receiver. Không dùng để xác nhận ngay một thao tác phải có reply; sendMessage phù hợp interactive khi reachable.
 
 **Có gửi UIImage trong dictionary?**
 
-Không trực tiếp; property-list types, Data nhỏ hoặc transferFile.
+WCSession dictionary yêu cầu kiểu tương thích property list. UIImage là object, không gửi trực tiếp; có thể encode Data nhỏ, với asset lớn ưu tiên transferFile và metadata ID/schema. Downsample nếu chỉ cần thumbnail, validate file ở receiver và không nhét ảnh full-size làm message.
 
 **Duplicate khi retry?**
 
-Event ID, persist dedup, idempotent apply và version.
+Retry có thể gửi lại event đã được receiver xử lý. Gắn stable event ID, persist trạng thái đã áp dụng và viết thao tác idempotent để duplicate không tạo favorite/credit hai lần. Với snapshot dùng revision/authority và bỏ dữ liệu stale.
 
 **isPaired, isWatchAppInstalled và isReachable khác nhau?**
 
@@ -176,13 +185,9 @@ Paired/installed mô tả companion presence trên iOS; reachable cho interactiv
 
 iOS inactive/deactivate callbacks, reactivate session và reconcile watch-specific state; không dùng stale queued state tùy ý.
 
-**File transfer receiver cần làm gì?**
-
-Copy/move temporary URL trong callback trước system cleanup, validate metadata/file, dedup/version; không giữ URL tạm.
-
 **Multi-device conflict favorites?**
 
-Stable item IDs + authority/version/merge policy, event dedup; applicationContext chỉ latest snapshot, không event log.
+Dùng stable item ID và chính sách ownership/revision; nếu hai device cùng sửa, backend hoặc một authority thống nhất quyết định merge. applicationContext chỉ latest snapshot, không bảo toàn từng event. Nếu cần event log, gửi event ID, dedup và reconcile theo source of truth.
 
 ## Bài thực hành
 

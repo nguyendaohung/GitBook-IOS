@@ -1,6 +1,6 @@
 # Xcode: Target, Scheme, Configuration và Environment
 
-Một app Watch Faces có main app, widget và có thể có Watch app. Mỗi sản phẩm build có target riêng, trong khi scheme điều phối Run/Test/Archive. Staging và Production là môi trường backend; không đồng nghĩa Debug và Release.
+Trong Xcode, Target (đơn vị sản phẩm build), Scheme (cấu hình hành động build/run/test của Xcode) và Build Configuration (tập tham số cấu hình) là ba khái niệm thường gặp khi tạo bản build. Ví dụ, ứng dụng Watch Faces có thể có một Target chính, một Target Widget và một Target kiểm thử. Chúng ta cần biết mỗi thành phần quyết định điều gì trước khi thiết lập staging, production hoặc CI/CD (tích hợp và chuyển giao/phát hành tự động).
 
 ## Bốn khái niệm, bốn câu hỏi
 
@@ -11,13 +11,13 @@ Một app Watch Faces có main app, widget và có thể có Watch app. Mỗi s�
 | Configuration | Build settings nào được áp dụng? | Debug, Release, StagingDebug |
 | Environment | App nói chuyện với backend nào? | Dev, Staging, Production |
 
-Trong cùng project có thể có nhiều target sử dụng chung mã nguồn nhưng bundle ID, signing, entitlements khác nhau. Không nhất thiết tạo target mới cho từng environment: thường chỉ cần configuration và scheme thích hợp, trừ khi sản phẩm thực sự khác nhau.
+Trong cùng project có thể có nhiều target sử dụng chung mã nguồn nhưng bundle ID (định danh app/target), signing (ký mã hoặc dữ liệu), entitlements khác nhau. Không nhất thiết tạo target mới cho từng environment: thường chỉ cần configuration và scheme thích hợp, trừ khi sản phẩm thực sự khác nhau.
 
 Vào Xcode Project → Info → Configurations để xác định cấu hình; lưu setting dùng chung trong xcconfig. Tại Manage Schemes, đánh dấu shared nếu CI cần sử dụng. Chọn destination simulator/device riêng, không nhầm destination là environment.
 
 ## Build configuration
 
-Target định nghĩa sản phẩm/sources/resources/signing. Scheme chọn Build/Run/Test/Profile/Analyze/Archive action, target và configuration. Destination chọn device/simulator. Development/Staging/Production thường map vào configurations + xcconfig; launch arguments/environment variables khi Run không phải secret store, không tự tồn tại trong App Store build.
+Target định nghĩa sản phẩm/sources/resources/signing. Scheme chọn Build/Run/Test/Profile/Analyze/Archive (gói build phục vụ phân phối) action, target và configuration. Destination chọn device/simulator. Development/Staging/Production thường map vào configurations + xcconfig; launch arguments/environment variables khi Run không phải secret store, không tự tồn tại trong App Store build.
 
 ```text
 // Staging.xcconfig
@@ -26,13 +26,23 @@ API_HOST = staging.example.com
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) STAGING
 ```
 
-Info.plist có thể expand build settings. Không nhúng API secret/token vào binary. Extension/watch target có bundle ID/entitlements/signing riêng; target membership đúng. Shared scheme để CI dùng, version Xcode pinned.
+Info.plist có thể expand build settings. Không nhúng API (giao diện giao tiếp giữa các thành phần/hệ thống) secret/token vào binary. Extension/watch target có bundle ID/entitlements/signing riêng; target membership đúng. Shared scheme để CI dùng, version Xcode pinned.
+
+## Theo dõi một bản build từ source tới môi trường
+
+Target định nghĩa sản phẩm được build (app, widget, test); scheme định nghĩa hành động build/run/test/archive và các target liên quan; configuration là tập build settings. Staging và production là môi trường dịch vụ, có thể ánh xạ qua configurations và xcconfig. Ví dụ widget phải cùng App Group phù hợp app target của môi trường tương ứng, nếu không extension không đọc được data.
 
 ## Kiểm tra kiến thức
 
-**Scheme vs target?**
+### 1. Scheme vs target?
 
-Target sản phẩm cần build; scheme điều phối actions/target/configuration.
+Target là đơn vị build có source membership, bundle ID, settings và capabilities. Scheme chọn target nào tham gia Build, Run, Test hoặc Archive cùng configuration tương ứng. Một scheme có thể build main app và widget/test; thay scheme không tạo thêm app binary nếu vẫn cùng target và config.
+
+### 2. API key trong xcconfig có an toàn?
+
+xcconfig tốt để tách configuration và tránh ghi cố định trực tiếp. Nhưng giá trị được đưa vào app bundle hoặc Info.plist có thể bị đọc sau khi build; không phải nơi giữ secret lâu dài. Secret ký request hoặc private key nên nằm trên backend/CI secret store, client dùng credential (thông tin chứng thực) phát hành phù hợp.
+
+### Câu hỏi ôn tập bổ sung
 
 **Debug/Release vs staging/prod?**
 
@@ -41,10 +51,6 @@ Debug/Release là build configuration; staging/prod là environment nghiệp v�
 **Tại sao CI không thấy scheme?**
 
 Scheme chưa shared/commit hoặc sai workspace/project; kiểm tra xcodebuild -list.
-
-**API key trong xcconfig có an toàn?**
-
-Không nếu nhúng binary; secret backend/CI, client dùng public config và short-lived credential.
 
 ## Bài thực hành
 

@@ -1,14 +1,14 @@
 # VIPER: View, Interactor, Presenter, Entity và Router
 
-Với module nhiều nghiệp vụ, VIPER tách presentation, business và routing thành các vai trò rõ ràng. Đổi lại số interface, wiring và chi phí maintain tăng. Đừng tạo đầy đủ module phức tạp cho một màn hình tĩnh chỉ vì template.
+VIPER (View–Interactor–Presenter–Entity–Router) chia một module thành View, Interactor (thành phần thực thi nghiệp vụ), Presenter (thành phần chuyển dữ liệu thành nội dung hiển thị), Entity và Router. Mục đích là tách việc hiển thị, xử lý nghiệp vụ, dữ liệu và điều hướng thành các thành phần rõ ràng. Càng nhiều thành phần thì việc lắp ghép và bảo trì càng cần cân nhắc; không nhất thiết dùng VIPER cho mọi màn hình.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-User chạm View, Presenter nhận input và gọi Interactor; Interactor dùng Entity/Repository, trả kết quả để Presenter quyết định presentation. Router nhận route khi cần chuyển màn hình. Đánh giá mỗi interface có thực sự làm giảm coupling hay chỉ tăng boilerplate.
+User chạm View, Presenter nhận input và gọi Interactor; Interactor dùng Entity/Repository (ranh giới truy xuất dữ liệu), trả kết quả để Presenter quyết định presentation. Router nhận route khi cần chuyển màn hình. Đánh giá mỗi interface có thực sự làm giảm coupling (mức độ phụ thuộc giữa các thành phần) hay chỉ tăng boilerplate.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-VIPER = View, Interactor, Presenter, Entity, Router. View hiển thị và forward user actions; Presenter điều phối presentation, gọi Interactor, nhận result và điều hướng qua Router; Interactor xử lý business/use case; Entity là domain data; Router tạo module và navigation.
+VIPER = View, Interactor, Presenter, Entity, Router. View hiển thị và forward các thao tác người dùng; Presenter điều phối presentation, gọi Interactor, nhận result và điều hướng qua Router; Interactor xử lý business/use case; Entity là domain data; Router tạo module và navigation.
 
 ```text
 View <-> Presenter <-> Interactor -> Repository
@@ -60,22 +60,31 @@ final class ArticlePresenter {
 }
 ```
 
-Ví dụ synchronous để minh họa responsibility; production Interactor async + loading/error state, Presenter main actor, Router weak VC để tránh Presenter→Router→VC→Presenter cycle. Module builder lắp ghép dependencies. Entity không chứa UIKit. Test Presenter với mock View/Router, fake Interactor; test Interactor riêng.
+Ví dụ synchronous (đồng bộ, caller phải chờ) để minh họa trách nhiệm; production Interactor async + loading/error state, Presenter main actor, Router weak VC để tránh Presenter→Router→VC→Presenter cycle. Module builder lắp ghép dependencies. Entity không chứa UIKit (framework giao diện truyền thống của iOS). Test Presenter với mock View/Router, fake Interactor; test Interactor riêng.
 
 ### Khi dùng VIPER?
 
-Module nhiều nghiệp vụ, team lớn cần boundary rõ, reuse/test; nhược điểm protocol/file nhiều, navigation complexity. MVP nhẹ hơn (Presenter có thể gọi service), MVVM data binding/state thuận tiện cho SwiftUI/UIKit reactive. Clean Architecture là nguyên tắc dependency, VIPER là tổ chức presentation/module, có thể kết hợp nhưng không bắt buộc.
+Module nhiều nghiệp vụ, team lớn cần boundary rõ, reuse/test; nhược điểm protocol/file nhiều, navigation complexity. MVP (Model–View–Presenter, kiến trúc lớp trình bày) nhẹ hơn (Presenter có thể gọi service), MVVM (Model–View–ViewModel, kiến trúc lớp trình bày) data binding/state thuận tiện cho SwiftUI/UIKit reactive. Clean Architecture là nguyên tắc dependency, VIPER là tổ chức presentation/module, có thể kết hợp nhưng không bắt buộc.
 
+## Tách module theo trách nhiệm khi feature đủ phức tạp
+
+VIPER phân View, Interactor, Presenter, Entity và Router. Presenter nhận intent, Interactor thực hiện nghiệp vụ, Presenter chuẩn bị state, View render, Router điều hướng và lắp ghép module. Với detail đơn giản, lượng quy ước có thể nhiều hơn lợi ích; với module phức tạp có nhiều flow và dependency, separation dễ test hơn.
 
 ## Kiểm tra kiến thức
+
+### 1. Router có business logic?
+
+Router điều hướng, tạo destination/module và chuyển route parameters phù hợp. Quyết định người dùng có quyền premium hay voucher hợp lệ thuộc Interactor/use case/backend, không nằm ở router. Presenter có thể quyết định route intent dựa trên response; router thực hiện transition.
+
+### 2. Router giữ VC mạnh có rủi ro?
+
+Nếu VC sở hữu presenter/router, router strong trỏ lại VC tạo vòng. Dùng weak reference khi router không sở hữu VC, hoặc coordinator có vòng đời riêng. Khi pop, kiểm tra dismissal/child coordinator cleanup và hủy callback. Không chọn weak bừa nếu object thật sự cần owner.
+
+### Câu hỏi ôn tập bổ sung
 
 **Presenter vs Interactor?**
 
 Presenter format UI state và điều phối action; Interactor business rule/domain.
-
-**Router có business logic?**
-
-Không; route/module composition, navigation; auth/business decision ở domain/presenter theo contract.
 
 **VIPER có phù hợp mọi screen?**
 
@@ -84,10 +93,6 @@ Không, nhiều protocol/module builder/boilerplate; chọn khi boundary/testabi
 **Test Router và Presenter thế nào?**
 
 Mock View/Router ghi calls, fake Interactor trả result; assert render/route. Test business Interactor riêng.
-
-**Router giữ VC mạnh có rủi ro?**
-
-Có, VC→Presenter→Router→VC cycle; weak reference khi phù hợp, owner navigation giữ đúng lifetime.
 
 ## Bài thực hành
 

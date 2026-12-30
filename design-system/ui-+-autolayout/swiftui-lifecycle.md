@@ -1,10 +1,10 @@
 # SwiftUI: View Lifecycle, Identity và Task
 
-View SwiftUI là value mô tả, có thể được khởi tạo hoặc tính body nhiều lần. State tồn tại theo identity, còn .task và onAppear liên quan tới visibility và lifecycle do framework quản lý. Không đối chiếu từng callback UIKit một cách máy móc.
+Vòng đời View trong SwiftUI (framework mô tả giao diện theo state) khác UIViewController của UIKit (framework giao diện truyền thống của iOS) vì View thường là một Struct mô tả giao diện. SwiftUI có thể tạo lại giá trị View nhiều lần mà vẫn giữ trạng thái phù hợp. Chúng ta sẽ lần lượt tìm hiểu init, body, onAppear, onDisappear và task, đồng thời xem chúng phù hợp với từng công việc nào.
 
 ## View lifecycle và identity
 
-Khác với UIViewController là một class instance có lifecycle callbacks, SwiftUI View thường là struct mô tả UI. Cần phân biệt ba vòng đời: **View value** (init/body có thể chạy nhiều lần), **View identity/state** (tồn tại khi identity được framework giữ) và **appearance/task** (gắn với việc view xuất hiện hoặc biến mất). Không có một chuỗi callback cố định tương đương hoàn toàn UIKit.
+Khác với UIViewController là một class instance có lifecycle (vòng đời) callbacks, SwiftUI View thường là struct mô tả UI. Cần phân biệt ba vòng đời: **View value** (init/body có thể chạy nhiều lần), **View identity/state** (tồn tại khi identity được framework giữ) và **appearance/task** (gắn với việc view xuất hiện hoặc biến mất). Không có một chuỗi callback (hàm được gọi lại khi có sự kiện hoặc kết quả) cố định tương đương hoàn toàn UIKit.
 
 ### 1. Sơ đồ vòng đời SwiftUI
 
@@ -58,14 +58,14 @@ Parent / Navigation / Conditional UI
 #### init(...)
 
 * Được gọi khi một View value được tạo. Có thể gọi nhiều lần khi parent body chạy lại, kể cả khi màn hình đang hiển thị.
-* Dùng để nhận input, dependency và thiết lập giá trị ban đầu; không gọi API, tracking hoặc khởi tạo resource nặng tại đây.
-* Không tương đương viewDidLoad. @State/@StateObject đã được gắn vào identity sẽ không tự reset chỉ vì init chạy lại.
+* Dùng để nhận input, dependency và thiết lập giá trị ban đầu; không gọi API (giao diện giao tiếp giữa các thành phần/hệ thống), tracking hoặc khởi tạo resource nặng tại đây.
+* Không tương đương viewDidLoad. @State/@StateObject (wrapper sở hữu ObservableObject theo identity) đã được gắn vào identity sẽ không tự reset chỉ vì init chạy lại.
 
 #### body
 
 * Mô tả UI dựa trên state/dependency hiện tại; SwiftUI có thể đọc body nhiều lần, gộp các thay đổi hoặc bỏ qua subtree không cần cập nhật.
 * Body chạy lại không đồng nghĩa toàn bộ màn hình được render lại hoặc onAppear chạy lại.
-* Giữ body nhẹ, không mutate state, gọi API, đăng ký observer hoặc thực hiện side effect tại đây.
+* Giữ body nhẹ, không mutate state, gọi API, đăng ký observer (bên nhận sự kiện) hoặc thực hiện side effect tại đây.
 
 #### onAppear
 
@@ -92,7 +92,7 @@ Text("Product")
 
 * .task bắt đầu async work gắn với view; SwiftUI có thể hủy task khi view biến mất. Khi xuất hiện lại task có thể chạy lại.
 * .task(id:) hủy task trước và bắt đầu task mới khi giá trị id thay đổi.
-* Cancellation là cooperative: kiểm tra Task.checkCancellation() sau await, không ghi stale response; service phải hỗ trợ cancellation nếu muốn dừng work.
+* Cancellation (yêu cầu hủy tác vụ) là cooperative: kiểm tra Task.checkCancellation() sau await, không ghi phản hồi cũ không còn phù hợp; service phải hỗ trợ cancellation nếu muốn dừng work.
 * Task { } tự tạo trong onAppear không tự được ràng buộc cancellation giống .task; cần giữ handle và cancel nếu phù hợp.
 * Dùng .task để gọi API, search, quan sát AsyncSequence; không dùng body/init.
 
@@ -106,7 +106,7 @@ Text("Product")
 ```
 
 * Theo dõi thay đổi của giá trị Equatable trong quá trình cập nhật view; không phải callback cho mọi assignment.
-* iOS 17 có overload initial: true để chạy cả lần đầu; iOS 14+ có overload closure nhận newValue (deprecated từ iOS 17).
+* iOS 17 có overload (nạp chồng hàm theo signature) initial: true để chạy cả lần đầu; iOS 14+ có overload closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài) nhận newValue (deprecated từ iOS 17).
 * Dùng side effect nhẹ khi selection/filter thay đổi; dùng .task(id:) nếu cần async cancellation. Tránh cập nhật chính giá trị đang quan sát gây vòng lặp.
 
 #### Layout
@@ -122,13 +122,13 @@ Text("Live room")
     }
 ```
 
-* Được gọi khi view biến mất theo semantics của container; thời điểm phụ thuộc loại view. Không bảo đảm object đã giải phóng, transition đã kết thúc hoặc app đã vào background.
+* Được gọi khi view biến mất theo semantics của container; thời điểm phụ thuộc loại view. Không bảo đảm object đã giải phóng, transition đã kết thúc hoặc app đã vào background (đang ở hậu cảnh).
 * Dùng dừng timer/animation hoặc visibility-scoped subscription, flush tracking nếu phù hợp.
-* Không tự disconnect WebSocket dùng chung toàn app chỉ vì một screen biến mất; chọn owner theo phạm vi connection.
+* Không tự disconnect WebSocket (kết nối hai chiều duy trì) dùng chung toàn app chỉ vì một screen biến mất; chọn owner theo phạm vi connection.
 
 #### Kết thúc identity và deinit
 
-View struct copyable thông thường không có deinit. Khi identity bị loại bỏ, framework kết thúc state storage tương ứng; class ViewModel chỉ deinit khi không còn strong owner (có thể muộn hơn do Task, cache, coordinator hoặc subscription). onDisappear khác deinit.
+View struct copyable thông thường không có deinit (hàm chạy khi đối tượng được giải phóng). Khi identity bị loại bỏ, framework kết thúc state storage tương ứng; class ViewModel (thành phần xử lý state và intent cho View) chỉ deinit khi không còn strong owner (có thể muộn hơn do Task, cache, coordinator hoặc subscription). onDisappear khác deinit.
 
 ### 3. So sánh với UIViewController lifecycle
 
@@ -249,7 +249,7 @@ B model deinit (khi hết strong references)
 // A count vẫn là 1 nếu identity được giữ.
 ```
 
-NavigationStack thường giữ state của destination còn trong stack. Container/OS có thể tạo view trước, giữ lại view/model hoặc sắp xếp callbacks khác nhau; log model deinit có thể đến muộn. Không dùng số lần init/body/onAppear hoặc thứ tự log trên làm business contract.
+NavigationStack thường giữ state của destination còn trong stack. Container/OS có thể tạo view trước, giữ lại view/model hoặc sắp xếp callbacks khác nhau; log model deinit có thể đến muộn. Không dùng số lần init/body/onAppear hoặc thứ tự log trên làm quy ước nghiệp vụ.
 
 | Tình huống | Điều thường xảy ra | State |
 | --- | --- | --- |
@@ -265,7 +265,7 @@ NavigationStack thường giữ state của destination còn trong stack. Contai
 
 ### 5. Identity và lifetime của state
 
-Structural identity phụ thuộc vị trí và kiểu view trong hierarchy; explicit identity có thể dùng .id hoặc stable ID của ForEach.
+Structural identity phụ thuộc vị trí và kiểu view trong hierarchy; explicit identity có thể dùng .id hoặc stable ID (định danh ổn định) của ForEach.
 
 ```swift
 struct IdentityDemo: View {
@@ -309,7 +309,7 @@ struct LocalCounter: View {
 | @Binding | Trỏ tới source of truth của owner |
 | @State + @Observable (iOS 17+) | Giữ observable reference theo identity; expression tạo default object vẫn có thể được evaluate khi View value init |
 
-Nếu parameter truyền vào StateObject thay đổi nhưng identity không đổi, model cũ vẫn được giữ; dùng method update, .task(id:) hoặc ownership khác, chỉ đổi .id khi thực sự muốn reset toàn subtree.
+Nếu parameter truyền vào StateObject thay đổi nhưng identity không đổi, model cũ vẫn được giữ; dùng method update, .task(id:) hoặc ownership (quyền sở hữu và quản lý vòng đời) khác, chỉ đổi .id khi thực sự muốn reset toàn subtree.
 
 ### 6. Gọi API lần đầu, refresh và cancellation
 
@@ -384,7 +384,7 @@ Guard loadedID giúp tránh load lại sau khi thành công cùng ID; nếu requ
 
 ### 7. App/Scene lifecycle trong SwiftUI
 
-App lifecycle không phải View lifecycle. iOS 14+ dùng App/WindowGroup và scenePhase; có thể dùng UIApplicationDelegateAdaptor khi cần tích hợp delegate SDK.
+App lifecycle không phải View lifecycle. iOS 14+ dùng App/WindowGroup và scenePhase; có thể dùng UIApplicationDelegateAdaptor khi cần tích hợp delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác) SDK (bộ công cụ và thư viện phát triển).
 
 ```text
 App.init -> App.body -> Scene / WindowGroup
@@ -426,7 +426,7 @@ struct SceneLifecycleView: View {
 ```
 
 * active: scene tương tác được; refresh token/data theo policy nếu cần.
-* inactive: scene không active tạm thời (interruption/transition); không mặc định user đã logout.
+* inactive: scene không active tạm thời (interruption/transition); không mặc định người dùng đã logout.
 * background: lưu state cần thiết, dừng tác vụ không cần thiết; iOS giới hạn background execution.
 * App quay lại foreground không nhất thiết gọi onAppear vì screen identity và appearance có thể không đổi. Dùng scenePhase cho app/scene resume. Multi-window cần xác định scope từng scene; không giả định một scene background nghĩa toàn app background.
 
@@ -454,52 +454,57 @@ struct SceneLifecycleView: View {
 * [Apple — StateObject](https://developer.apple.com/documentation/swiftui/stateobject)
 * [Apple — ScenePhase](https://developer.apple.com/documentation/swiftui/scenephase)
 
+## Ba vòng đời cần tách biệt
+
+View value được SwiftUI khởi tạo và đánh giá body theo nhu cầu; identity xác định state storage tồn tại qua những lần tạo lại; task/appearance liên quan sự hiện diện của view. App scenePhase là phạm vi thứ tư ở cấp scene. Ví dụ push Detail làm Gallery không xuất hiện nhưng state query có thể vẫn được giữ. Nếu đổi .id vô điều kiện, SwiftUI coi view là identity mới và có thể tạo state/task mới.
 
 ## Kiểm tra kiến thức
 
+### 1. init và body được gọi bao nhiêu lần?
+
+Không có số lần bảo đảm. Parent update, dependency thay đổi, layout/reconciliation có thể dẫn tới tạo lại View value hoặc body evaluation. init không phải viewDidLoad, body không phải dấu hiệu pixel đã render. Giữ body thuần mô tả; công việc cần vòng đời dùng .task / onAppear có điều kiện và state owner.
+
+### 2. .task khác Task trong onAppear thế nào?
+
+Modifier .task liên kết tác vụ async với sự hiện diện của view; SwiftUI hủy khi view rời vòng đời phù hợp, còn .task(id:) restart khi ID đổi. Task { } tạo trong onAppear là unstructured task; cần lưu handle, cancel và quản lý vòng đời nếu công việc không được phép chạy tiếp. Dù dùng cách nào, cancellation là cooperative và cần chống kết quả cũ.
+
+### 3. Push B rồi pop về A, @State có reset không?
+
+Có thể không reset nếu A còn cùng identity trong navigation hierarchy. Nhưng nếu A bị loại khỏi tree hoặc identity thay đổi thì state có thể khởi tạo lại. Không dựa vào push/pop như bảo đảm persistence. State cần tồn tại lâu hơn màn hình nên nằm trong owner có vòng đời phù hợp như ViewModel/repository.
+
+### Câu hỏi ôn tập bổ sung
+
 **SwiftUI có viewDidLoad không?**
 
-Không có callback tương đương 1:1. Dùng .task cho async initial load, guard theo model identity nếu chỉ cần một lần.
-
-**init và body được gọi bao nhiêu lần?**
-
-Có thể nhiều lần, framework quyết định; không đặt side effects ở đó.
+Không có callback tương đương một-một với UIViewController.viewDidLoad. View struct có thể được tạo lại; onAppear có thể lặp khi entry xuất hiện, .task gắn async work theo lifecycle view. Nếu cần load once theo feature vòng đời, ViewModel/owner giữ state đã load và retry/cancel policy.
 
 **State đổi thì onAppear có gọi lại không?**
 
-Không mặc định. State change có thể invalidate body; appearance thay đổi mới liên quan onAppear.
-
-**Push B rồi pop về A, @State có reset không?**
-
-Thường không nếu identity A vẫn giữ trong stack. Nếu identity bị remove/đổi thì state có thể reset.
+Không nhất thiết. State mutation có thể invalidation/body evaluation nhưng không khiến view biến mất rồi xuất hiện. Nếu state làm điều kiện hiển thị hoặc identity thay đổi, appearance có thể lặp. Không đặt logic dựa vào giả định mỗi body eval sinh onAppear.
 
 **onAppear có tương đương viewDidAppear không?**
 
-Không; không bảo đảm animation đã hoàn thành hay frame thực sự đã hiển thị.
+Không có bảo đảm timing/transition giống UIKit. onAppear liên quan sự xuất hiện của view trong hierarchy, có thể gọi nhiều lần tùy container/identity. Công việc cần UI transition hoàn tất phải dùng cơ chế phù hợp, không ánh xạ máy móc lifecycle UIKit.
 
 **onDisappear có nghĩa ViewModel deinit không?**
 
-Không. Model có thể vẫn được owner khác giữ, hoặc screen chỉ tạm bị che.
-
-**.task khác Task trong onAppear thế nào?**
-
-.task gắn cancellation với view; Task tự tạo cần quản lý handle/lifetime nếu muốn cancel khi screen biến mất.
+Không. View có thể không còn visible trong push navigation/tab nhưng owner hoặc state storage vẫn tồn tại. Model được retain bởi parent/coordinator/task cũng có thể sống lâu hơn. Kết nối callback cancel theo vòng đời cần thiết, kiểm tra deinit/Memory Graph khi owner đáng ra đã mất.
 
 **.task(id:) hoạt động thế nào?**
 
-Khi ID đổi, task cũ được cancel và task mới bắt đầu; cần cooperative cancellation và chống stale result.
+SwiftUI tạo task cho view và khi id thay đổi theo Equatable quy ước, task cũ được yêu cầu cancel và task mới chạy với ID mới. Ví dụ .task(id: query) tải kết quả query hiện tại. Kiểm tra Task.isCancelled/generation trước apply, vì cancellation không tự dừng mọi code hay server work.
 
 **Khi nào @StateObject được tạo lại?**
 
-Khi ownership/identity mới được tạo; init của View chạy lại không đồng nghĩa tạo lại owned model.
+Model StateObject được giữ theo identity của view, không khởi tạo mới chỉ vì parent tạo View struct lại. Khi view thật sự bị loại khỏi hierarchy/identity thay, state storage có thể tạo mới. Input initializer đổi không mặc định recreate model; truyền dependency/explicit update hoặc đổi identity khi thật sự muốn reset.
 
 **App vào background có gọi onDisappear không?**
 
-Không bảo đảm. Quan sát scenePhase để xử lý scene lifecycle.
+Không bảo đảm. App scene đổi phase có thể không loại view khỏi hierarchy. Dùng scenePhase/app lifecycle để dừng timer/refresh theo active/background, onDisappear để xử lý view appearance. Với app kill không trông chờ callback; persist dữ liệu đúng lúc.
 
 **Tại sao không dùng UUID() làm .id mỗi body?**
 
-Identity đổi liên tục có thể reset state, tạo lại model/task và gây performance overhead.
+Một UUID mới mỗi lần body đánh giá làm SwiftUI coi subtree là identity mới, có thể reset @State, StateObject, task hoặc animation, tăng recreation. Dùng model remoteID/stable identity; chỉ đổi .id có chủ đích khi cần reset một subtree.
 
 ## Bài thực hành
 

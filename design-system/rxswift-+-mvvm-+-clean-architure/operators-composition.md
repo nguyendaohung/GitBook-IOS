@@ -1,14 +1,14 @@
 # RxSwift: Flattening, Combining, Error và Sharing
 
-Khi mỗi query tạo một API stream, ta phải chọn chạy song song, tuần tự, giữ latest hay bỏ trigger mới. Ngoài ra kết hợp nhiều nguồn có quy tắc khác nhau về việc chờ và phát. Chọn theo nghiệp vụ, không chỉ vì flatMapLatest phổ biến.
+Trong RxSwift, nhiều thao tác không chỉ tạo một giá trị mà còn tạo một Observable (luồng sự kiện có thể subscribe) khác. Ví dụ, mỗi từ khóa tìm kiếm khởi động một yêu cầu API (giao diện giao tiếp giữa các thành phần/hệ thống). Các Operator như flatMap, flatMapLatest, concatMap và combineLatest cho phép chọn cách xử lý hoặc kết hợp những luồng này.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Hãy đặt lựa chọn theo ba câu hỏi: inner request có được chạy song song không, event mới có hủy/bỏ/đợi request hiện tại không, và hai nguồn được kết hợp từ event mới nhất hay theo cặp. Sau đó đặt error handling đúng tầng và share nơi cần dùng chung execution.
+Hãy đặt lựa chọn theo ba câu hỏi: inner request có được chạy song song không, event mới có hủy/bỏ/đợi request hiện tại không, và hai nguồn được kết hợp từ event mới nhất hay theo cặp. Sau đó đặt xử lý lỗi đúng tầng và share nơi cần dùng chung execution.
 
 ## 1. Flattening: map, flatMap, flatMapLatest, concatMap, flatMapFirst
 
-map chuyển T sang R; nếu R là Observable<T>, kết quả là stream lồng nhau. Flattening quản lý subscription của inner observable. Chọn theo yêu cầu nghiệp vụ, không theo sở thích.
+map chuyển T sang R; nếu R là Observable<T>, kết quả là stream lồng nhau. Flattening (chuyển luồng lồng thành luồng kết quả) quản lý subscription của inner observable. Chọn theo yêu cầu nghiệp vụ, không theo sở thích.
 
 | Toán tử | Khi outer phát event mới | Use case |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ concatMap:                   a----------b----------c
 flatMapFirst:                a---------------->
 ```
 
-flatMap result không bảo đảm thứ tự A,B,C nếu response latency khác. concatMap chờ inner hoàn thành, nếu inner không complete thì queue bị kẹt. flatMapLatest dispose inner cũ; không bảo đảm server rollback side effect. flatMapFirst bỏ event chứ không queue.
+flatMap result không bảo đảm thứ tự A,B,C nếu response latency khác. concatMap chờ inner hoàn thành, nếu inner không complete thì queue bị kẹt. flatMapLatest dispose (hủy đăng ký tài nguyên Rx) inner cũ; không bảo đảm server rollback (hoàn tác thay đổi chưa commit theo phạm vi) side effect. flatMapFirst bỏ event chứ không queue.
 
 ```swift
 import RxSwift
@@ -59,15 +59,15 @@ func parallelUploads(ids: [String], api: any ProductAPI)
 }
 ```
 
-Các inner phải cold hoặc deferred để subscription mới bắt đầu work; tạo eager Future-like work trước merge/concat sẽ phá giới hạn thực tế. merge maxConcurrent giới hạn subscriptions, không giới hạn queue memory nếu outer phát vô hạn. Cần bounded input/backpressure policy. RxSwift Observable không có demand-based backpressure như Combine.
+Các inner phải cold hoặc deferred để subscription mới bắt đầu work; tạo eager Future-like work trước merge/concat sẽ phá giới hạn thực tế. merge (gộp lịch sử nhánh) maxConcurrent giới hạn subscriptions, không giới hạn queue memory nếu outer phát vô hạn. Cần bounded input/backpressure (điều tiết lượng dữ liệu nguồn phát theo khả năng xử lý) policy. RxSwift Observable không có demand-based backpressure như Combine.
 
 ### Thực tế: chọn toán tử
 
-* Gõ search/camera viewport: flatMapLatest, debounce và state error inner.
-* Tap login khi request chạy: flatMapFirst, disable button; backend vẫn idempotent nếu cần.
+* Gõ search/camera viewport (vùng nội dung đang hiển thị): flatMapLatest, debounce (chờ yên lặng trước khi phát) và state error inner.
+* Tap login khi request chạy: flatMapFirst, disable button; backend (máy chủ cung cấp dữ liệu và nghiệp vụ) vẫn idempotent (không phát sinh hiệu ứng lặp ngoài ý muốn) nếu cần.
 * Sync event cần đúng thứ tự: concatMap; handle error per item để queue không chết nếu policy cho phép.
-* Download nhiều thumbnail: bounded merge, cache, cancel theo screen lifetime.
-* Mutation như charge/redeem: không dùng flatMapLatest để "hủy giao dịch"; server idempotency và query status.
+* Download nhiều thumbnail: bounded merge, cache (bộ nhớ đệm), cancel theo screen vòng đời.
+* Mutation như charge/redeem: không dùng flatMapLatest để "hủy giao dịch"; server idempotency (tính lặp yêu cầu mà không gây thêm hiệu ứng nghiệp vụ) và query status.
 * Switch user/session: switchLatest vào session stream mới, invalidate old credentials/cache và guard generation.
 
 ## 2. Combining: merge, concat, zip, combineLatest, withLatestFrom
@@ -100,7 +100,7 @@ let valid = Observable.combineLatest(email.asObservable(),
 .distinctUntilChanged()
 ```
 
-Ví dụ UI validation đơn giản, backend vẫn kiểm tra. BehaviorRelay initial values giúp emit ngay. Nếu PublishSubject chưa emit, combineLatest chưa có đủ tuple. Không dùng combineLatest để tự submit mỗi lần user gõ.
+Ví dụ UI validation đơn giản, backend vẫn kiểm tra. BehaviorRelay initial values giúp emit ngay. Nếu PublishSubject chưa emit, combineLatest chưa có đủ tuple. Không dùng combineLatest để tự submit mỗi lần người dùng gõ.
 
 ### withLatestFrom – submit form
 
@@ -118,7 +118,7 @@ let credentials = Observable.combineLatest(email.asObservable(),
 let submitCredentials = submit.withLatestFrom(credentials)
 ```
 
-Chỉ tap trigger request; dùng filter/validation và flatMapFirst tiếp theo. Không log password trong debug/operator. withLatestFrom khác combineLatest: thay password không tự submit. Secondary latest state không nhất thiết phải Relay nếu đã có value phù hợp.
+Chỉ tap trigger request; dùng filter/validation và flatMapFirst tiếp theo. Không log password trong debug/operator. withLatestFrom khác combineLatest: thay password không tự submit. Secondary latest state không nhất thiết phải Relay (nguồn Rx không phát terminal error/completed) nếu đã có value phù hợp.
 
 ### zip – ghép kết quả API
 
@@ -132,7 +132,7 @@ func dashboard(profile: Single<Profile>, balance: Single<Int>)
 }
 ```
 
-Hai Single được subscribe, có thể chạy concurrent nếu sources async; zip chỉ trả khi cả hai success, một error làm kết quả error. Không dùng zip cho hai event stream lệch tốc độ vô hạn nếu buffer có thể lớn. Nếu cần profile trước để biết account ID, dùng flatMap chứ không zip.
+Hai Single (trait một success hoặc failure khi kết thúc) được subscribe, có thể chạy concurrent nếu sources async; zip chỉ trả khi cả hai success, một error làm kết quả error. Không dùng zip cho hai event stream lệch tốc độ vô hạn nếu buffer có thể lớn. Nếu cần profile trước để biết account ID, dùng flatMap chứ không zip.
 
 ### merge vs concat
 
@@ -234,7 +234,7 @@ shared.subscribe(onNext: { data in
 }).disposed(by: bag)
 ```
 
-requestData là cold URLSession wrapper ở bài Foundation; url và bag do caller cung cấp. Nếu hai subscribers overlap, một upstream request. Nếu source synchronous/complete trước subscriber thứ hai, .whileConnected có thể tạo connection mới. Không hứa "chỉ gọi API một lần mãi mãi".
+requestData là cold URLSession wrapper ở bài Foundation; url và bag do bên gọi cung cấp. Nếu hai subscribers overlap, một upstream request. Nếu source synchronous/complete trước subscriber thứ hai, .whileConnected có thể tạo connection mới. Không hứa "chỉ gọi API một lần mãi mãi".
 
 | API / scope | Ý nghĩa |
 | --- | --- |
@@ -255,11 +255,11 @@ let connection = connectable.connect()
 connection.disposed(by: bag)
 ```
 
-connect() là disposable riêng; cần giữ lifetime. replay có thể giữ object lớn hoặc self trong buffer, chú ý memory. withUnretained trước replay/share buffer có thể giữ tuple chứa owner; đặt weak capture ở subscriber hoặc thiết kế ownership phù hợp.
+connect() là disposable riêng; cần giữ vòng đời. replay có thể giữ object lớn hoặc self trong buffer, chú ý memory. withUnretained trước replay/share buffer có thể giữ tuple chứa owner; đặt weak capture ở subscriber hoặc thiết kế ownership phù hợp.
 
 ## 5. Scheduler và lifetime operators
 
-subscribe(on:) điều khiển subscription/unsubscription side effects, không cam kết callback producer chạy ở scheduler đó. observe(on:) điều khiển downstream event delivery. URLSession tự quản lý network, parse CPU-heavy có thể chuyển scheduler trước map.
+subscribe(on:) điều khiển subscription/unsubscription tác động bên ngoài, không cam kết callback producer chạy ở scheduler đó. observe(on:) điều khiển downstream event delivery. URLSession tự quản lý network, parse CPU-heavy có thể chuyển scheduler trước map.
 
 ```swift
 let worker = ConcurrentDispatchQueueScheduler(qos: .userInitiated)
@@ -272,7 +272,7 @@ requestData(url)
     .disposed(by: bag)
 ```
 
-observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler checks biến mất; bridge UIKit/Swift Concurrency theo SDK annotations. MainScheduler.instance có thể thực thi ngay trên main; asyncInstance luôn enqueue async. SerialDispatchQueueScheduler cho serialized work; ConcurrentDispatchQueueScheduler có thể concurrent source work nhưng Observable event contract phải serialize. CurrentThreadScheduler/trampoline hữu ích nội bộ; không block scheduler với semaphore đợi network.
+observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler checks biến mất; bridge UIKit/Swift Concurrency theo SDK annotations. MainScheduler.instance có thể thực thi ngay trên main; asyncInstance luôn enqueue async. SerialDispatchQueueScheduler cho serialized work; ConcurrentDispatchQueueScheduler có thể concurrent source work nhưng Observable event quy ước phải serialize. CurrentThreadScheduler/trampoline hữu ích nội bộ; không block scheduler với semaphore đợi network.
 
 * DisposeBag: dispose khi deinit; replace bag cho cell/screen binding mới.
 * CompositeDisposable: thêm/xóa disposable động, dispose toàn bộ.
@@ -286,47 +286,52 @@ observe(on: MainScheduler.instance) không tự làm mọi @MainActor compiler c
 
 ### Đọc tiếp
 
-* [Advanced Operators](operators-advanced.md): edge cases, batching, groupBy, amb, custom operators, async/await bridge.
+* [Advanced Operators](operators-advanced.md): các trường hợp ngoại lệ, batching, groupBy, amb, custom operators, async/await bridge.
 * [Traits và Subjects](traits-subjects-relays.md): chọn Single/Maybe/Completable/Driver/Signal, conversion và binding.
 
+## Chọn flattening theo business semantics
+
+Search chỉ cần response query hiện hành (latest); submit login khi đang gửi thì bỏ tap mới (first), event ghi cần giữ thứ tự (concat), upload độc lập có thể merge với giới hạn concurrency. Với form, combineLatest phát khi bất kỳ field đổi; withLatestFrom chỉ lấy latest state khi submit phát. Hãy quyết định trước error có terminate outer stream không.
 
 ## Kiểm tra kiến thức
 
-**flatMapLatest có cancel HTTP thật không?**
+### 1. flatMapLatest có cancel HTTP thật không?
 
-Dispose subscription cũ; producer phải cancel URLSessionTask. Server có thể vẫn xử lý side effect.
+Operator dispose subscription inner cũ khi outer emit mới. Nếu underlying Observable nối disposal với URLSessionTask.cancel, HTTP task có thể được hủy phía client; server vẫn có thể đã xử lý. Nếu phần triển khai không hỗ trợ, chỉ ngừng nhận event theo subscription quy ước. Không dùng latest cancellation cho charge POST như cơ chế undo.
+
+### 2. zip vs combineLatest?
+
+zip ghép phần tử theo index, đợi mỗi source có phần tử tương ứng. combineLatest phát khi cả hai có ít nhất một value, rồi mỗi update gửi cặp latest. Form validate dùng combineLatest; ghép results từng cặp có ý nghĩa dùng zip. Nếu một nguồn không emit, cả hai có thể chờ; set initial state khi phù hợp.
+
+### 3. catch ngoài flatMapLatest vì sao search chết?
+
+Inner request lỗi có thể làm outer chain error; catch ngoài thay toàn bộ chain bằng fallback Observable rồi complete, những query sau không được xử lý. Catch bên trong mỗi request thành error UI state hoặc retry theo policy, outer input stream vẫn sống. Phân biệt error state với danh sách rỗng.
+
+### Câu hỏi ôn tập bổ sung
 
 **flatMapFirst vs throttle?**
 
-First bỏ event khi inner active bất kể duration; throttle chỉ giới hạn thời gian.
+flatMapFirst bỏ outer event trong khi inner hiện tại chưa hoàn thành, phù hợp login submit đang loading. throttle giới hạn event theo thời gian cố định; nếu request mất 5 giây còn window 1 giây thì vẫn có thể khởi động thêm. Không dùng throttle thay cơ chế chống double-submit theo vòng đời.
 
 **concatMap và merge(maxConcurrent:1) khác gì?**
 
-Đều serialize subscription inner trong use case cold; concatMap trực tiếp map+queue; cần chú ý selector eager work.
-
-**zip vs combineLatest?**
-
-zip ghép theo index, combineLatest dùng latest của mỗi nguồn khi một nguồn đổi sau initial values.
+Cả hai có thể serialize inner subscription, nhưng cách tạo inner, thời điểm map/subscribe và phần triển khai quy ước cần xem operator cụ thể. concatMap diễn đạt rõ xử lý từng outer event theo thứ tự. Phải xử lý error/cancel và backlog; serial client không bảo đảm server exactly-once.
 
 **withLatestFrom khi secondary chưa emit?**
 
-Trigger bị bỏ, không đợi để replay. Dùng initial state nếu phù hợp.
+Trigger không có latest value từ secondary thì không tạo output phù hợp quy ước. Ví dụ submit tap trước khi form stream có initial state, chưa có credential để gửi. Cung cấp initial value nếu nghiệp vụ cho phép hoặc disable submit cho đến khi dữ liệu sẵn sàng.
 
 **retry(3) bao nhiêu lần?**
 
-Tối đa 3 attempts gồm lần đầu, tức tối đa 2 retry.
-
-**catch ngoài flatMapLatest vì sao search chết?**
-
-Inner error terminate flattened stream, fallback complete; catch inner giữ outer sống.
+Trong RxSwift retry(3) tối đa ba lần subscribe kể cả lần đầu, nếu lỗi thì có hai lần thử lại. Chỉ áp dụng khi lỗi retryable; dùng policy backoff, rate limit và idempotency. Source eager/cached có thể không tạo request mới như mong muốn, nên để ý deferred factory.
 
 **share replay 1 có là cache vĩnh viễn?**
 
-Không. Scope/connection/terminal quyết định lifetime, cần repository cache riêng.
+Không. `share(replay: 1, scope: .whileConnected)` chia sẻ execution và replay latest cho subscriber trong connection; khi không còn subscriber, connection có thể kết thúc và cache reset theo scope. .forever có semantics khác nhưng không phải persisted cache. Dùng owner/repository cho state cần tồn tại.
 
 **observe(on:) vs subscribe(on:)?**
 
-Downstream delivery vs subscription/unsubscription; callback của producer có scheduler riêng.
+observe(on:) quy định scheduler delivery của event downstream. subscribe(on:) ảnh hưởng việc subscribe/unsubscribe upstream theo quy ước, không chuyển toàn bộ event của mọi source sang scheduler đó. Với UI, observe trên main scheduler; với Swift actors kiểm tra isolation riêng. Đo xử lý CPU và đừng thêm scheduler rải rác.
 
 ## Bài thực hành
 

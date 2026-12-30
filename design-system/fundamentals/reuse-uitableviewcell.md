@@ -1,6 +1,6 @@
 # UITableView và UICollectionView: Cell Reuse
 
-Gallery có hàng trăm ảnh nhưng chỉ vài ảnh hiện trong viewport. UIKit tái sử dụng view thay vì tạo một instance cho từng record; vì vậy, một cell có thể hiển thị nhiều ID khác nhau trong suốt lifetime. Đây là nguyên nhân thường gặp của ảnh sai khi scroll.
+TableView và CollectionView có thể hiển thị danh sách rất dài mà không nhất thiết tạo tất cả các ô cùng lúc. Chúng sử dụng lại các Cell đã rời khỏi vùng nhìn thấy. Cơ chế này tiết kiệm bộ nhớ nhưng cũng có thể làm ô hiển thị ảnh hoặc dữ liệu cũ nếu chúng ta không cấu hình lại đúng cách.
 
 ## Cơ chế tái sử dụng cell
 
@@ -11,9 +11,9 @@ Cuộn:
                [Cell B: 2] [Cell C: 3] [Cell A: 4]
 ```
 
-Table view yêu cầu cell cho item cần hiển thị. Khi cell không còn cần, nó có thể đưa lại vào reuse pool; dequeue theo identifier trả cell có sẵn hoặc tạo mới. Số cell phụ thuộc viewport/prefetch, không phải một con số cố định. Collection view cũng có cơ chế reuse tương tự.
+Table view yêu cầu cell cho item cần hiển thị. Khi cell không còn cần, nó có thể đưa lại vào reuse pool; dequeue theo identifier trả cell có sẵn hoặc tạo mới. Số cell phụ thuộc viewport/prefetch (tải trước), không phải một con số cố định. Collection view cũng có cơ chế reuse tương tự.
 
-Vì Cell A từng phục vụ item 1 nhưng hiện là item 4, một request ảnh của item 1 trả muộn sẽ sai nếu gán vô điều kiện. Configure phải reset placeholder và state, cancel task cũ, sau đó kiểm tra stable ID trước khi render kết quả mới. Không giả định indexPath luôn ổn định sau khi danh sách thay đổi.
+Vì Cell A từng phục vụ item 1 nhưng hiện là item 4, một request ảnh của item 1 trả muộn sẽ sai nếu gán vô điều kiện. Configure phải reset placeholder (nội dung tạm/mẫu trước khi có dữ liệu) và state, cancel task cũ, sau đó kiểm tra stable ID (định danh ổn định) trước khi render kết quả mới. Không giả định indexPath luôn ổn định sau khi danh sách thay đổi.
 
 ## Cell reuse thực tế: async image và stable ID
 
@@ -56,18 +56,23 @@ final class ProductCell: UITableViewCell {
 }
 ```
 
-Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text, image, selected, hidden). Cell không tương đương record; async callback phải verify stable ID, cancel cũ. prepareForReuse không gọi khi reconfigureItems của diffable data source, nên configure tự reset. Prefetch có thể chạy trước visible; không giả định số cells cố định. Giới hạn concurrent transfer bằng TaskGroup/OperationQueue đúng async operation lifecycle, không block main bằng semaphore.
+Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text, image, selected, hidden). Cell không tương đương record; async callback (hàm được gọi lại khi có sự kiện hoặc kết quả) phải verify stable ID, cancel cũ. prepareForReuse không gọi khi reconfigureItems của diffable data source (nguồn dữ liệu cập nhật dựa trên định danh), nên configure tự reset. Prefetch có thể chạy trước visible; không giả định số cells cố định. Giới hạn concurrent transfer bằng TaskGroup/OperationQueue (hàng đợi Operation có trạng thái và dependency) đúng async operation lifecycle (vòng đời), không block main bằng semaphore (cơ chế đếm quyền truy cập).
 
+## Điều xảy ra khi ảnh về sau khi cuộn
+
+Cell không đại diện cố định cho một index path. Khi cuộn, cell cũ được dùng lại cho item mới; request ảnh cũ có thể hoàn tất sau configure mới. Cell cần reset nội dung trong prepareForReuse, cancel request và lưu representedID để kiểm tra kết quả. Cancellation (yêu cầu hủy tác vụ) giảm work, kiểm tra identity bảo vệ correctness ngay cả khi cancellation không kịp.
 
 ## Kiểm tra kiến thức
 
-**Tại sao cell hiện ảnh sai?**
+### 1. Tại sao cell hiện ảnh sai?
 
-Callback request cũ sau reuse; cancel, reset placeholder, verify representedID.
+Ví dụ cell được configure cho mặt đồng hồ A, request chậm. Khi cuộn, cell dùng cho B; response của A ghi vào cell đang hiển thị B. Sửa bằng cancellation và so sánh stable item ID với ID đang render trước khi gán ảnh. IndexPath có thể đổi khi insert/reorder; dùng domain ID. Đặt placeholder khi configure, không chỉ reset ảnh lúc reuse.
 
-**reloadData vs diffable snapshot?**
+### 2. reloadData vs diffable snapshot?
 
-reloadData refresh rộng; diffable dựa stable unique IDs, apply/reconfigure phù hợp, không tự sửa model.
+reloadData yêu cầu table lấy lại dữ liệu hiển thị rộng hơn, đơn giản nhưng không diễn đạt thay đổi chi tiết. Diffable snapshot dùng item/section identifier ổn định để mô tả state mới, framework tính khác biệt và update. Không dùng ID thay đổi mỗi lần hoặc indexPath như ID nếu dữ liệu có reorder; performance vẫn cần đo.
+
+### Câu hỏi ôn tập bổ sung
 
 **Prefetch có cần cancel?**
 

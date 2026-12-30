@@ -1,10 +1,10 @@
 # Generics, Optional và Codable
 
-API catalog trả nhiều dạng danh sách với envelope chung, nhưng mỗi phần tử có kiểu khác nhau và một số trường có thể vắng mặt. Generic giữ contract của envelope, Optional biểu diễn dữ liệu thiếu, Codable chuyển JSON thành kiểu Swift. Ba công cụ phối hợp để ta không phải cast và unwrap tùy tiện.
+Giả sử ứng dụng có nhiều API (giao diện giao tiếp giữa các thành phần/hệ thống) trả danh sách mặt đồng hồ, sản phẩm và tài khoản. Cấu trúc phản hồi có thể giống nhau nhưng kiểu phần tử khác nhau. Generics giúp tái sử dụng code mà vẫn giữ kiểu dữ liệu rõ ràng; Optional (kiểu có thể chứa giá trị hoặc nil) giúp xử lý trường chưa có giá trị; Codable (giao thức hỗ trợ mã hóa và giải mã dữ liệu) giúp chuyển đổi dữ liệu JSON (định dạng dữ liệu văn bản có cấu trúc) sang model Swift.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Generic giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time. Protocol constraint giới hạn hành vi cần thiết; associatedtype biểu diễn kiểu phụ thuộc vào conforming type.
+Generic (tham số hóa kiểu dữ liệu) giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time (thời điểm biên dịch). Protocol constraint (ràng buộc bố cục) giới hạn hành vi cần thiết; associatedtype (kiểu liên quan do implementation xác định) biểu diễn kiểu phụ thuộc vào conforming type.
 
 ```swift
 func first<T: Equatable>(_ items: [T], matching value: T) -> T? {
@@ -21,12 +21,12 @@ struct Product: Codable, Equatable, Hashable {
 }
 ```
 
-* `some Protocol`: opaque type, một concrete type cố định do hàm chọn.
-* `any Protocol`: existential chứa một giá trị conform protocol; có thể đổi concrete type, nhưng có giới hạn với associated type.
-* Generic `T: Protocol`: caller chọn concrete type, compiler giữ được quan hệ giữa các kiểu.
-* Optional là enum có .some/.none; dùng guard let, if let, nil-coalescing thay vì force unwrap. Optional chaining trả về optional.
+* `some Protocol`: opaque type (kiểu cụ thể được ẩn với caller), một kiểu cụ thể cố định do hàm chọn.
+* `any Protocol`: existential (kiểu bao gói một giá trị tuân protocol) chứa một giá trị conform protocol; có thể đổi kiểu cụ thể, nhưng có giới hạn với associated type.
+* Generic `T: Protocol`: bên gọi chọn kiểu cụ thể, compiler giữ được quan hệ giữa các kiểu.
+* Optional là enum có .some/.none; dùng guard let, if let, nil-coalescing thay vì force unwrap (ép mở Optional, có thể crash nếu nil). Optional chaining trả về optional.
 * Equatable so sánh giá trị; Hashable dùng với Set/Dictionary, giá trị bằng nhau phải có hash nhất quán trong cùng execution. Comparable thêm thứ tự.
-* Array/Dictionary/String có value semantics và thường dùng copy-on-write: chỉ copy storage khi mutate và storage không còn unique. Struct chứa class vẫn có thể chia sẻ reference.
+* Array/Dictionary/String có value semantics (ngữ nghĩa giá trị) và thường dùng copy-on-write: chỉ copy storage khi mutate và storage không còn unique. Struct chứa class vẫn có thể chia sẻ reference.
 
 ### Parse JSON và Error Handling
 
@@ -43,13 +43,13 @@ func decodeProduct(_ data: Data) throws -> Product {
 
 * Codable = Encodable + Decodable; CodingKeys đổi tên field; decoder có date/key decoding strategy.
 * Field bắt buộc thiếu hoặc sai type gây DecodingError; optional xử lý missing/null, không che lỗi type mismatch.
-* SwiftyJSON thuận tiện khi JSON động; Codable tốt hơn cho contract ổn định và compile-time type safety.
+* SwiftyJSON thuận tiện khi JSON động; Codable tốt hơn cho quy ước ổn định và compile-time type safety.
 * throws/try/catch truyền lỗi; Result phù hợp với callback, async throws phù hợp Swift Concurrency.
 * Log codingPath khi decode fail, không log token hay dữ liệu riêng tư.
 
 **Liên hệ:** DaPass/BIDU parse JSON; Map4D, Call ID và Watch Faces dùng model rõ ràng để mapping API sang domain.
 
-## Mở rộng và vận dụng
+## Những trường hợp cần lưu ý
 
 ### Generic constraint, associatedtype và type erasure
 
@@ -68,7 +68,7 @@ struct LoadItems<R: Repository> {
 }
 ```
 
-Generic LoadItems giữ được quan hệ giữa Repository và Entity; compiler không cần cast. Khi cần lưu nhiều implementation khác concrete type, dùng protocol có primary associated type (Swift 5.7+) hoặc type erasure. Ví dụ:
+Generic LoadItems giữ được quan hệ giữa Repository và Entity; compiler không cần cast. Khi cần lưu nhiều phần triển khai khác kiểu cụ thể, dùng protocol có primary associated type (Swift 5.7+) hoặc type erasure. Ví dụ:
 
 ```swift
 struct AnyLoader<Item> {
@@ -82,7 +82,7 @@ struct AnyLoader<Item> {
 }
 ```
 
-Type erasure che concrete type nhưng vẫn giữ Item. Đổi lại có thêm abstraction, có thể có dynamic dispatch. Không cần ép mọi service thành generic nếu protocol thường đủ.
+Type erasure che kiểu cụ thể nhưng vẫn giữ Item. Đổi lại có thêm abstraction, có thể có dynamic dispatch. Không cần ép mọi service thành generic nếu protocol thường đủ.
 
 ### Codable: DTO khác Domain Model
 
@@ -118,46 +118,51 @@ func parseUser(_ data: Data) throws -> User {
 }
 ```
 
-DTO phản ánh server contract; Domain dùng kiểu và invariant của nghiệp vụ. Không đưa default 0/empty vào mọi field để che API lỗi. Khi API đổi kiểu Int thành String, xác nhận contract hoặc custom decoder có test rõ ràng. Khi decode lỗi, đọc DecodingError.keyNotFound/typeMismatch/valueNotFound/dataCorrupted và codingPath.
+DTO phản ánh server quy ước; Domain dùng kiểu và invariant của nghiệp vụ. Không đưa default 0/empty vào mọi field để che API lỗi. Khi API đổi kiểu Int thành String, xác nhận quy ước hoặc custom decoder có test rõ ràng. Khi decode lỗi, đọc DecodingError.keyNotFound/typeMismatch/valueNotFound/dataCorrupted và codingPath.
 
 ### Value semantics và ARC
 
-Array/Dictionary/String có value semantics và thường dùng COW. Struct chứa class vẫn có thể chia sẻ reference. Chi tiết cơ chế, chi phí sao chép và ví dụ retain cycle đã trình bày tại [Copy-on-Write](copy-on-write.md) và [ARC](memory-leaks.md); ở đây tập trung type safety và JSON contract.
+Array/Dictionary/String có value semantics và thường dùng COW. Struct chứa class vẫn có thể chia sẻ reference. Chi tiết cơ chế, chi phí sao chép và ví dụ retain cycle đã trình bày tại [Copy-on-Write](copy-on-write.md) và [ARC](memory-leaks.md); ở đây tập trung type safety và JSON quy ước.
 
+## Từ JSON không đáng tin đến domain model
+
+Server có thể trả JSON thiếu key, sai type hoặc schema mới. DTO (Data Transfer Object, kiểu dữ liệu trao đổi) dùng Codable để phản ánh quy ước JSON; domain model biểu diễn dữ liệu đã được kiểm tra để app sử dụng. Ví dụ API trả title optional nhưng UI yêu cầu title hợp lệ, repository có trách nhiệm map DTO hoặc báo lỗi phù hợp. Không biến tất cả trường thành Optional rồi ép ?. ở mọi view, vì sẽ làm mất thông tin lỗi ở boundary.
 
 ## Kiểm tra kiến thức
 
-**Generic khác Any?**
+### 1. Generic khác Any?
 
-Generic giữ thông tin type để compiler kiểm tra; Any cần cast runtime.
+Generic biểu diễn một kiểu chưa biết nhưng vẫn nhất quán và có constraint tại compile time. `func first<T>(_ items: [T]) -> T?` giữ kiểu đầu vào và đầu ra; bên gọi không cần ép kiểu. Với Any, hàm có thể nhận nhiều kiểu không liên quan nhưng phải kiểm tra runtime. Dùng Generic khi thuật toán giống nhau mà kiểu dữ liệu thay đổi, ví dụ API decode<T: Decodable>.
+
+### 2. API thiếu field có nên dùng optional toàn bộ?
+
+Không. Khai báo Optional khi quy ước thật sự cho phép thiếu/null. Với remoteID bắt buộc để xác định item, thiếu ID phải là lỗi decode hoặc validation, không tự tạo ID mới làm sai dữ liệu đồng bộ. Phân loại field bắt buộc và field tùy chọn, chuyển DTO sang domain tại repository rồi render state lỗi phù hợp.
+
+### 3. Missing field và null decode khác gì?
+
+Với decodeIfPresent, cả key không tồn tại và giá trị JSON null thường trả nil. Với decode bắt buộc, thiếu key và null tạo lỗi khác nhau. Nếu business cần phân biệt (PATCH: thiếu nghĩa giữ nguyên, null nghĩa xóa), dùng custom decoding kiểm tra contains và decodeNil. Không dùng Optional một mình để đại diện ba trạng thái đó.
+
+### Câu hỏi ôn tập bổ sung
 
 **Struct có luôn nằm trên stack?**
 
 Không. Vị trí allocation phụ thuộc compiler, capture, boxing, storage; value semantics mới là đặc tính cần nhớ.
 
-**API thiếu field có nên dùng optional toàn bộ?**
-
-Không. Phân biệt field bắt buộc và field thực sự nullable; validate dữ liệu tại boundary.
-
 **any và some có thay thế nhau?**
 
-Không. some che một concrete type ổn định; any cho phép nhiều concrete type nhưng mất một số quan hệ kiểu.
+Không. some Protocol ẩn một kiểu cụ thể nhưng giữ identity type ổn định theo quy ước, compiler biết quan hệ kiểu ở phía phần triển khai; any Protocol lưu một existential có phần triển khai thay đổi lúc chạy. Với View `some View`, framework cần một kiểu kết quả đã ẩn; với DI nhiều phần triển khai repository, any có thể phù hợp.
 
 **Codable và SwiftyJSON chọn gì?**
 
-API contract ổn định ưu tiên Codable; JSON động có thể dùng SwiftyJSON/JSONSerialization và validate tại boundary.
+API quy ước ổn định ưu tiên Codable; JSON động có thể dùng SwiftyJSON/JSONSerialization và validate tại boundary.
 
 **Generic constraint có thể dùng where?**
 
-Có, where biểu diễn quan hệ nhiều generic/associatedtype, ví dụ T.Element == U.Element; compiler kiểm tra compile time.
+Có. Constraint nội tuyến như T: Decodable biểu diễn yêu cầu đơn giản; where hữu ích khi liên hệ associatedtype hoặc hai tham số generic, ví dụ T.Element == U.Element. Compiler kiểm tra quan hệ đó, bên gọi không cần cast Any. Dùng để biểu diễn quy ước thật, không làm signature phức tạp vô ích.
 
 **Hashable có dùng hashValue làm persistent ID?**
 
-Không, hash có thể thay giữa process/run; dùng domain ID ổn định, equality/hash nhất quán.
-
-**Missing field và null decode khác gì?**
-
-decodeIfPresent xử lý cả missing/null thành nil; nếu cần phân biệt, kiểm tra contains/decodeNil; type mismatch vẫn lỗi.
+Không. Swift hash không cam kết cùng kết quả giữa process/run; collision cũng có thể xảy ra. Hashable hỗ trợ lookup/equality trong collection, không phải business identity. Dùng remote ID/UUID được lưu bền hoặc key nghiệp vụ, bảo đảm equality và hash nhất quán.
 
 ## Bài thực hành
 

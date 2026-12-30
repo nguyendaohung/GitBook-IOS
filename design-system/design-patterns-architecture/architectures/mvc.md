@@ -1,6 +1,6 @@
 # MVC: Model, View và Controller
 
-Với UIKit, controller là đầu mối nối model với view và nhận event. MVC là cách đơn giản để tổ chức một màn hình; vấn đề xuất hiện khi controller nhận quá nhiều responsibility. Cần tách service và presentation formatting theo nhu cầu.
+MVC (Model–View–Controller, kiến trúc lớp trình bày) là viết tắt của Model, View và Controller. Model chứa dữ liệu và logic liên quan, View hiển thị và nhận thao tác của người dùng, Controller kết nối hai phần này. Hãy theo dõi một lần người dùng bấm nút Favorite để hiểu dữ liệu đi qua các thành phần ra sao.
 
 ## Luồng dữ liệu
 
@@ -10,9 +10,9 @@ User → View → Controller → Model/Service
              → View hiển thị dữ liệu
 ```
 
-Model giữ dữ liệu, invariant và business logic phù hợp; View hiển thị và phát event; Controller nhận event, điều phối và cập nhật View. UIKit UIViewController thường đảm nhiệm vai trò Controller, nhưng không bắt buộc mọi business logic nằm ở nó.
+Model giữ dữ liệu, invariant (điều kiện phải luôn được bảo toàn) và logic nghiệp vụ phù hợp; View hiển thị và phát event; Controller nhận event, điều phối và cập nhật View. UIKit (framework giao diện truyền thống của iOS) UIViewController thường đảm nhiệm vai trò Controller, nhưng không bắt buộc mọi logic nghiệp vụ nằm ở nó.
 
-MVC có ít abstraction, thuận tiện cho feature đơn giản và có thể mở rộng khi service/dependency rõ. Massive View Controller xảy ra nếu Controller xử lý thêm networking, parse, cache, navigation và validation. Tách các trách nhiệm đó, không đổ lỗi cho tên architecture.
+MVC có ít abstraction (trừu tượng hóa), thuận tiện cho feature đơn giản và có thể mở rộng khi service/dependency rõ. Massive View Controller xảy ra nếu Controller xử lý thêm networking, parse, cache (bộ nhớ đệm), navigation và validation. Tách các trách nhiệm đó, không đổ lỗi cho tên architecture.
 
 ## MVC thực tế
 
@@ -37,17 +37,23 @@ final class ItemsController: UITableViewController {
 }
 ```
 
-Ví dụ tối giản để thấy controller kết nối Model và View; production register/dequeue cell, repository fetch, state loading/error, cancellation. MVC không buộc controller chứa network/business logic; tách service/domain, child VC, data source, coordinator để tránh massive VC. Dùng MVC cho feature đơn giản hoặc app lớn có boundary rõ, không giới hạn project nhỏ.
+Ví dụ tối giản để thấy controller kết nối Model và View; production register/dequeue cell, repository (ranh giới truy xuất dữ liệu) fetch, state loading/error, cancellation (yêu cầu hủy tác vụ). MVC không buộc controller chứa network/business logic; tách service/domain, child VC, data source, coordinator (đối tượng điều phối điều hướng) để tránh massive VC. Dùng MVC cho feature đơn giản hoặc app lớn có boundary rõ, không giới hạn project nhỏ.
+
+## MVC không có nghĩa Controller làm tất cả
+
+Controller tiếp nhận input, kết nối Model và View. Với Gallery, model/repository trả faces, controller quản lý màn hình và render list. Nếu controller phải tự tạo URLRequest, decode, quản lý cache, payment và navigation toàn app, trách nhiệm trở nên khó test. MVC có thể sạch khi logic ngoài UI được tách thành service/domain.
 
 ## Kiểm tra kiến thức
 
-**Massive ViewController là gì?**
+### 1. Massive ViewController là gì?
 
-VC làm quá nhiều network/business/layout/navigation; tách responsibilities và dependency.
+Là hiện tượng controller phình vì giữ quá nhiều trách nhiệm và dependency, không chỉ vì số dòng. Dấu hiệu sửa API (giao diện giao tiếp giữa các thành phần/hệ thống) phải sửa layout/controller, unit test khó dựng dependencies. Tách repository, formatter, flow coordinator; controller giữ lifecycle/render/action. Đừng tạo 10 lớp nếu thực sự chỉ có screen rất đơn giản.
 
-**MVC có test được?**
+### 2. MVC có test được?
 
-Domain/service thuần test dễ, controller phụ thuộc UI test phức tạp hơn; inject dependencies.
+Có. Test model/domain/service thuần và inject fake vào controller; kiểm tra state/rendering mapping phù hợp. Nếu logic nghiệp vụ nằm hết trong UIViewController, test khó và phụ thuộc UI. Vấn đề là ranh giới trách nhiệm chứ không phải chữ MVC.
+
+### Câu hỏi ôn tập bổ sung
 
 **MVC vs MVP?**
 

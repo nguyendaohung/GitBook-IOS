@@ -1,14 +1,14 @@
 # Instruments và Production Debugging
 
-Khi người dùng phản ánh scroll lag hoặc memory tăng, ta không sửa code theo cảm giác. Bắt đầu reproduce, đo baseline, tìm bottleneck bằng trace, thay đổi một nguyên nhân và đo lại. Leak, spike, cache và hang cần công cụ khác nhau.
+Khi người dùng phản ánh ứng dụng chậm, giật hoặc tốn RAM, chúng ta cần tìm nguyên nhân trước khi sửa. Instruments (bộ công cụ phân tích hiệu năng của Apple) cung cấp các công cụ đo CPU, bộ nhớ và quá trình hiển thị. Bài học giúp phân biệt các loại vấn đề, cách đo và cách kiểm tra thay đổi có thật sự cải thiện hiệu năng hay không.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
 Workflow: reproduce trên cùng device/build → ghi chỉ số baseline → chọn instrument (Time Profiler, Allocations, Memory Graph, Hitches) → khoanh vùng root cause → sửa đúng nguyên nhân → đo lại cùng điều kiện. Ưu tiên số đo đáng tin cậy thay vì chỉ nhìn RAM tức thời.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-Performance optimization dựa trên đo lường, không chỉ cảm giác. Main thread xử lý UI; long synchronous task, decode ảnh lớn, layout liên tục và I/O gây hitch/hang. Memory leak khác memory spike và cache hợp lệ.
+Performance optimization dựa trên đo lường, không chỉ cảm giác. Main thread (luồng thực thi) xử lý UI; long synchronous (đồng bộ, caller phải chờ) task, decode ảnh lớn, layout liên tục và I/O gây hitch/hang. Memory leak (rò rỉ bộ nhớ) khác memory spike (bộ nhớ tăng đột biến) và cache (bộ nhớ đệm) hợp lệ.
 
 | Công cụ | Mục đích |
 | --- | --- |
@@ -25,7 +25,7 @@ Performance optimization dựa trên đo lường, không chỉ cảm giác. Mai
 1. Reproduce trên build/device tương tự production, ghi OS/version, network, steps.
 2. Đo baseline (launch time, scrolling hitch, memory peak, API p95, crash rate).
 3. Xác định bottleneck bằng trace; sửa một nguyên nhân và đo lại.
-4. Regression test, rollout có kiểm soát, theo dõi metrics. Không đưa số liệu cải thiện vào CV khi chưa đo.
+4. Regression (lỗi tái xuất hiện sau thay đổi) test, rollout có kiểm soát, theo dõi metrics. Không đưa số liệu cải thiện vào CV khi chưa đo.
 
 ```swift
 import os
@@ -37,7 +37,7 @@ func logRequest(status: Int) {
 }
 ```
 
-Không log access token, SMS, số điện thoại hay dữ liệu thanh toán. Crash report cần symbolication bằng dSYM đúng build UUID; xem exception type, crashed thread, stack và breadcrumbs đã redact. MetricKit có diagnostic/metric payload tùy OS. Dùng breakpoint symbolic, LLDB po, view debugger, network inspection với dữ liệu test.
+Không log access token (token gọi API được bảo vệ), SMS, số điện thoại hay dữ liệu thanh toán. Crash report (báo cáo ứng dụng bị dừng bất thường) cần symbolication (chuyển địa chỉ stack thành tên hàm/dòng mã) bằng dSYM (thông tin ký hiệu debug của binary) đúng build UUID; xem exception type, crashed thread, stack và breadcrumbs đã redact. MetricKit có diagnostic/metric payload tùy OS. Dùng breakpoint symbolic, LLDB po, view debugger, network inspection với dữ liệu test.
 
 **Liên hệ:** BIDU scrolling/Texture, Watch Faces ảnh lớn, Map4D rendering, Call ID extension memory, FastVPN test transfer.
 
@@ -48,13 +48,13 @@ Không log access token, SMS, số điện thoại hay dữ liệu thanh toán. 
 1. Reproduce trên device thật/release build phù hợp; ghi iOS version, data size, steps.
 2. Chọn metric: cold/warm launch, frame hitch, peak memory, CPU, network elapsed/p95, energy, crash rate.
 3. Capture baseline bằng Instruments/Xcode Organizer; tìm bottleneck bằng call stack/allocations/metrics.
-4. Sửa một nguyên nhân, đo lại cùng workload, kiểm tra regression và trade-off.
+4. Sửa một nguyên nhân, đo lại cùng khối lượng công việc, kiểm tra regression và trade-off.
 
 Không kết luận tối ưu chỉ từ cảm giác hoặc simulator; không tự gán số liệu cải thiện khi chưa đo.
 
 ### Main thread, scrolling và layout
 
-60Hz có khoảng 16.7ms mỗi frame, 120Hz khoảng 8.3ms; đây là tổng frame budget, app không sở hữu toàn bộ thời gian. Main thread bận sync I/O, JSON decode, image decode, layout repeated, expensive cell configuration gây hitch. Time Profiler tìm hot stack; Animation Hitches/Core Animation phân tích frame; System Trace xem thread scheduling. Giảm data work trên main, downsample ảnh, stable cell IDs, pagination và prefetch bounded.
+60Hz có khoảng 16.7ms mỗi frame, 120Hz khoảng 8.3ms; đây là tổng frame budget (khoảng thời gian dành cho mỗi khung hình), app không sở hữu toàn bộ thời gian. Main thread bận sync I/O, JSON decode, image decode, layout repeated, expensive cell configuration gây hitch. Time Profiler tìm hot stack; Animation Hitches/Core Animation phân tích frame; System Trace xem thread scheduling. Giảm data work trên main, downsample ảnh, stable cell IDs, pagination và prefetch bounded.
 
 ### Memory: leak vs growth vs spike
 
@@ -89,7 +89,7 @@ func measureLoad<T>(_ work: () throws -> T) rethrows -> T {
 }
 ```
 
-Dùng iOS 15+ và Instruments Points of Interest/OS signpost để đo interval, không log PII/token. Logger structured privacy, correlation ID không chứa user data. URLSessionTaskMetrics phân tích network phases; cache/connection reuse ảnh hưởng metrics.
+Dùng iOS 15+ và Instruments Points of Interest/OS signpost để đo interval, không log PII/token. Logger structured privacy, correlation ID không chứa dữ liệu người dùng. URLSessionTaskMetrics phân tích network phases; cache/connection reuse ảnh hưởng metrics.
 
 ### Production crash investigation
 
@@ -105,16 +105,33 @@ Crash report cần đúng build/architecture/dSYM UUID để symbolicate. Xem ex
 | Address Sanitizer | Memory corruption/use-after-free |
 | LLDB | Breakpoint, inspect variables, symbolic breakpoint |
 
+## Đi từ triệu chứng đến phép đo
+
+User báo gallery cuộn giật: ghi reproduce steps, device/OS/build/data, đo animation hitches và Time Profiler. Nếu main block vì decode thumbnail, giảm decode size và concurrency; nếu constraint/layout lặp, tách nguyên nhân; nếu RAM tăng qua mỗi pop, trace retained objects. Đo trước-sau cùng khối lượng công việc, không quyết định tối ưu bằng cảm giác.
 
 ## Kiểm tra kiến thức
 
+### 1. Memory Graph không thấy leak nhưng RAM tăng?
+
+Có thể retention hợp lệ hoặc bloat: cache không giới hạn, decoded images, retained snapshot, buffer hoặc resource ngoài object graph; Memory Graph không thể tự chứng minh mọi allocation là leak. Dùng Allocations generations, VM tracker phù hợp và quan sát lần lặp. Thu nhỏ cache/payload hoặc release resource đúng vòng đời.
+
+### 2. App lag nhưng CPU thấp?
+
+Có thể main thread bị block chờ lock/semaphore/I/O, GPU/compositing bottleneck, scheduling hoặc network latency. CPU trung bình thấp không bảo đảm frame không hitch. Dùng Time Profiler/System Trace/animation hitches và signpost để phân biệt công việc tính toán, blocking và time-to-content.
+
+### 3. dSYM dùng sai build có symbolicate được?
+
+Cần dSYM UUID khớp binary/build architecture tương ứng. Sai dSYM có thể không symbolicate hoặc cho kết quả không đáng tin. Lưu artifact/dSYM theo build, verify UUID và dùng symbolication phù hợp, đối chiếu OS/version và crash context.
+
+### Câu hỏi ôn tập bổ sung
+
 **Leak vs memory spike?**
 
-Leak object không giải phóng dù không cần; spike do tải/decode/tạm thời; đo lifecycle và allocations.
+Leak là resource không còn cần mà vẫn bị giữ, ví dụ VC sau pop. Spike là RAM tăng tạm do decode ảnh, import nhiều records hoặc batch payload, rồi có thể giảm. Dùng Allocations/Memory Graph qua nhiều lần lặp để phân biệt retention và peak; giải pháp tương ứng ownership hoặc giới hạn memory/concurrency.
 
 **News feed lag?**
 
-Profile main thread, image downsample/cache, reuse, batch updates; không tối ưu vô căn cứ.
+Reproduce scroll trên thiết bị thật và đo hitches/Time Profiler. Kiểm tra image decode full-size, cache miss, main-thread mapping, constraint/layout lặp và cell reuse. Tối ưu bottleneck, giới hạn prefetch và apply snapshot theo batch; đo lại cùng dữ liệu, không mặc định đổi framework.
 
 **Crash production không reproduce?**
 
@@ -122,19 +139,7 @@ Symbolicate, phân nhóm OS/version/device, tìm pattern, thêm log an toàn, t�
 
 **ARC có tự xử lý retain cycle?**
 
-Không, strong cycle giữ count khác 0; sửa ownership/capture.
-
-**App lag nhưng CPU thấp?**
-
-Có thể main blocked I/O/lock, GPU rendering hoặc scheduling; dùng trace/frame metrics.
-
-**dSYM dùng sai build có symbolicate được?**
-
-Không đáng tin; match UUID/build/architecture, giữ archive/dSYM theo release, xem crashed thread.
-
-**Memory Graph không thấy leak nhưng RAM tăng?**
-
-Cache/growth/spike hoặc retain không phải cycle; Allocations generation, VM tracking, profile workload và purge.
+Không. Nếu A và B giữ strong nhau và không còn owner bên ngoài, retain count vẫn khác 0, ARC không tự phá vòng. Dùng weak/unowned theo vòng đời phù hợp, hủy callbacks/subscriptions/task dài và kiểm tra Memory Graph. Không dùng weak tất cả vì có thể làm owner mất quá sớm.
 
 **60Hz vs 120Hz frame budget?**
 

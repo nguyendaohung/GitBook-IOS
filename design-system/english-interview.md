@@ -84,6 +84,23 @@ Try to answer in English first. For every concept, explain the mechanism, trade-
 
 > In [real project], we needed to [requirement]. I considered [alternatives]. I chose [solution] because [trade-off]. My contribution was [action], and I verified it by [test or observation].
 
+## Từ vựng chuyên ngành trong câu trả lời
+
+Giữ câu trả lời tiếng Anh nguyên vẹn để luyện nói. Khi gặp từ khóa, hãy hiểu ý nghĩa trong ngữ cảnh kỹ thuật thay vì dịch từng chữ.
+
+| Term | Nghĩa trong phỏng vấn |
+| --- | --- |
+| trade-off | Sự đánh đổi giữa các mục tiêu, ví dụ performance và độ phức tạp. |
+| deployment target | Phiên bản OS tối thiểu app hỗ trợ. |
+| maintainability | Khả năng bảo trì, sửa đổi và kiểm thử code. |
+| stale response | Phản hồi cũ không còn phù hợp với request/state hiện tại. |
+| bottleneck | Thành phần giới hạn hiệu năng của toàn flow. |
+| ownership / lifetime | Ai sở hữu đối tượng và thời điểm đối tượng tồn tại/được dọn. |
+| race condition | Lỗi phụ thuộc thứ tự hoặc timing của công việc đồng thời. |
+| regression test | Bài test ngăn một lỗi đã sửa xuất hiện trở lại. |
+| acceptance criteria | Các điều kiện xác nhận task đã hoàn thành. |
+| measurable result | Kết quả có thể kiểm chứng bằng số liệu hoặc quan sát. |
+
 ## 5. Thực hành
 
 Record a 60-second introduction, a STAR story and two technical answers. Listen for clarity rather than memorizing a perfect script. If asked a follow-up you do not know, explain what you understand and how you would confirm the missing detail.

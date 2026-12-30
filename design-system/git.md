@@ -1,6 +1,6 @@
 # Git: Branch, Commit, Merge, Rebase và Pull Request
 
-Git cho phép tách công việc khỏi nhánh đang phát hành và review changes trước khi tích hợp. Merge bảo toàn lịch sử, rebase replay commit lên base mới và thay commit ID; chọn theo chính sách nhóm, không theo sở thích.
+Git là công cụ quản lý phiên bản mã nguồn. Chúng ta có thể lưu thay đổi bằng Commit (bản ghi thay đổi mã nguồn), phát triển tính năng trên Branch (nhánh tham chiếu tới lịch sử commit) riêng và dùng Pull Request (đề xuất thay đổi để review) để trao đổi, kiểm tra code trước khi đưa vào nhánh chung. Bài này giải thích Merge (gộp lịch sử nhánh), Rebase (phát lại commit trên base mới), Revert và các tình huống xung đột thường gặp.
 
 ## Merge và Rebase khác nhau thế nào?
 
@@ -14,11 +14,11 @@ Merge:   A─B─C────M  (merge commit nếu cần)
 Rebase:  A─B─C─D'─E'  feature
 ```
 
-Merge tích hợp hai lịch sử; nếu target chưa phân nhánh có thể fast-forward. Rebase replay các commit feature trên base mới, tạo commit ID mới. Interactive rebase có thể squash/drop theo chủ đích, rebase thông thường không tự xóa commit.
+Merge tích hợp hai lịch sử; nếu target (đơn vị sản phẩm build) chưa phân nhánh có thể fast-forward. Rebase replay (phát lại giá trị trước đó cho subscriber mới) các commit feature trên base mới, tạo commit ID mới. Interactive rebase có thể squash/drop theo chủ đích, rebase thông thường không tự xóa commit.
 
 Dùng merge khi cần giữ lịch sử nhánh hoặc branch đang chia sẻ. Dùng rebase local feature theo quy ước team khi muốn lịch sử tuyến tính; không rebase main hoặc nhánh người khác đang dùng khi chưa thống nhất.
 
-Với conflict, đọc cả hai thay đổi, quyết định behavior đúng, chạy build/test rồi stage và tiếp tục. Không xử lý conflict chỉ bằng accept ours/theirs một cách máy móc.
+Với conflict (xung đột thay đổi), đọc cả hai thay đổi, quyết định behavior đúng, chạy build/test rồi stage và tiếp tục. Không xử lý conflict chỉ bằng accept ours/theirs một cách máy móc.
 
 ## Git thực tế
 
@@ -35,19 +35,25 @@ git push -u origin feature/catalog
 
 Rebase rewrite commit IDs, không xóa commit tùy ý nếu không interactive/squash/drop. Không rebase shared branch mà không thống nhất team; force-with-lease chỉ khi cần và được phép, tránh force push main. Merge có thể fast-forward (không merge commit) hoặc tạo merge commit; preserve history. Squash merge gộp changes thành commit mới. revert tạo commit đảo changes, reset di chuyển ref/index/worktree theo mode; reset --hard có thể mất local work. Cherry-pick copy commit patch, conflict vẫn cần review.
 
+## Một thay đổi đi từ branch tới main
+
+Commit ghi snapshot và lịch sử; branch là ref trỏ commit; PR là đề xuất review trước khi merge. Với giáo trình hoặc app, tạo nhánh feature/docs, commit nhỏ theo mục tiêu, push, review diff/test. Merge giữ lịch sử branch; rebase viết lại commit trên base mới; không rebase/force-push nhánh chung tùy ý.
+
 ## Kiểm tra kiến thức
 
-**merge vs rebase?**
+### 1. merge vs rebase?
 
-Merge kết hợp history, rebase replay commit trên base mới và rewrite IDs.
+Merge kết hợp lịch sử hai branch, có thể tạo merge commit. Rebase phát lại commit của branch trên base mới, tạo SHA mới và lịch sử tuyến tính. Rebase hữu ích với branch cá nhân; nếu branch nhiều người dùng, rewrite lịch sử gây divergence. Chọn theo team convention, kiểm tra conflict và tests.
 
-**revert vs reset?**
+### 2. revert vs reset?
 
-Revert an toàn cho shared history vì commit mới; reset thay local ref, có thể mất work.
+revert tạo commit đảo thay đổi và giữ lịch sử, thích hợp commit đã merge/shared. reset dịch ref/working tree theo mode và có thể làm mất commit khỏi branch, nguy hiểm nếu shared hoặc có uncommitted work. Kiểm tra status, tạo backup khi cần; không force-push main để undo release.
 
-**Conflict xử lý?**
+### 3. Conflict xử lý?
 
-Đọc cả hai changes, resolve theo behavior, build/test, stage và continue/commit.
+Đọc cả hai phiên bản và ý định thay đổi, không chọn ours/theirs máy móc. Merge/rebase rồi sửa conflict, stage, chạy tests/link checks và xem diff cuối. Với markdown mục lục, bảo đảm path mới và navigation; với code, kiểm tra business behavior sau khi gộp.
+
+### Câu hỏi ôn tập bổ sung
 
 **GitBook sync nên sửa main trực tiếp?**
 

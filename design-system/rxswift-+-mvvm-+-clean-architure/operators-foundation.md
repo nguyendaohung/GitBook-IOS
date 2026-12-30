@@ -1,14 +1,14 @@
 # RxSwift: Creation, Transformation, Filtering và Time
 
-Một pipeline bắt đầu bằng nguồn event, biến đổi dữ liệu, lọc khi không cần và có thể áp dụng quy tắc theo thời gian. Học từng operator qua input, output, terminal event và cleanup trước khi dùng vào UI.
+Operator trong RxSwift là phương thức giúp tạo, biến đổi, lọc hoặc điều chỉnh thời điểm phát dữ liệu của Observable (luồng sự kiện có thể subscribe). Hãy tưởng tượng một luồng ký tự người dùng đang nhập: chúng ta có thể bỏ ký tự trùng liên tiếp, đợi người dùng ngừng nhập và chỉ gửi chuỗi hợp lệ tới API (giao diện giao tiếp giữa các thành phần/hệ thống).
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Đọc pipeline từ trên xuống: nguồn tạo event, transform/filter chọn data, time operator quyết định thời điểm phát, subscribe nhận kết quả; disposal cleanup được định nghĩa bởi nguồn. Không operator nào tự làm API thành hot hay tự chuyển thread chỉ vì tên.
+Đọc pipeline (chuỗi bước xử lý) từ trên xuống: nguồn tạo event, transform/filter chọn data, time operator quyết định thời điểm phát, subscribe nhận kết quả; disposal cleanup được định nghĩa bởi nguồn. Không operator nào tự làm API thành hot hay tự chuyển thread (luồng thực thi) chỉ vì tên.
 
 ## 1. Cách đọc một Rx pipeline
 
-Observable phát 0...n next, sau đó có thể completed hoặc error. Một stream có thể không bao giờ terminate. Operator nhận stream và trả stream mới, thường không thực hiện work cho tới khi subscribe. Mỗi subscription có lifetime riêng; dispose ngừng quan sát, không tự đảm bảo hủy side effect ở producer nếu producer không hỗ trợ.
+Observable phát 0...n next, sau đó có thể completed hoặc error. Một stream có thể không bao giờ terminate. Operator nhận stream và trả stream mới, thường không thực hiện work cho tới khi subscribe. Mỗi subscription có vòng đời riêng; dispose (hủy đăng ký tài nguyên Rx) ngừng quan sát, không tự đảm bảo hủy side effect ở producer nếu producer không hỗ trợ.
 
 ```swift
 import RxSwift
@@ -59,7 +59,7 @@ source.subscribe(onNext: { print($0) }).disposed(by: bag) // 1
 source.subscribe(onNext: { print($0) }).disposed(by: bag) // 2
 ```
 
-Ví dụ chạy trên một thread; production shared mutable state cần isolation. deferred không tự chuyển background, chỉ trì hoãn tạo source tới subscription. just(expensiveWork()) thực hiện expensiveWork khi tạo biểu thức, không đợi subscribe. Cold network source phải tạo/resume request mỗi subscribe để retry đúng.
+Ví dụ chạy trên một thread; production shared mutable state cần isolation. deferred không tự chuyển background (đang ở hậu cảnh), chỉ trì hoãn tạo source tới subscription. just(expensiveWork()) thực hiện expensiveWork khi tạo biểu thức, không đợi subscribe. Cold network source phải tạo/resume request mỗi subscribe để retry đúng.
 
 ### create và cleanup
 
@@ -89,7 +89,7 @@ func requestData(_ url: URL) -> Observable<Data> {
 }
 ```
 
-Mỗi subscription tạo task riêng; dispose cancel task. Server có thể vẫn hoàn tất operation đã nhận; không dùng cancellation như bảo đảm rollback. Producer callback phải serialize event và không phát sau terminal; Rx disposal ngừng nhận event theo contract. Với một HTTP response, Single phù hợp hơn; ví dụ Observable giúp thấy onNext/onCompleted. Swift 6 strict concurrency cần kiểm tra annotations/bridge isolation của RxSwift và URLSession theo phiên bản SDK.
+Mỗi subscription tạo task riêng; dispose cancel task. Server có thể vẫn hoàn tất operation đã nhận; không dùng cancellation (yêu cầu hủy tác vụ) như bảo đảm rollback (hoàn tác thay đổi chưa commit theo phạm vi). Producer callback (hàm được gọi lại khi có sự kiện hoặc kết quả) phải serialize event và không phát sau terminal; Rx disposal ngừng nhận event theo quy ước. Với một HTTP (giao thức trao đổi request và response) response, Single (trait một success hoặc failure khi kết thúc) phù hợp hơn; ví dụ Observable giúp thấy onNext/onCompleted. Swift 6 strict concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) cần kiểm tra annotations/bridge isolation của RxSwift và URLSession (API Apple để thực hiện network transfer) theo phiên bản SDK (bộ công cụ và thư viện phát triển).
 
 ### timer / interval
 
@@ -105,7 +105,7 @@ Observable<Int>.interval(.seconds(1), scheduler: MainScheduler.instance)
 // 0,1,2 rồi completed
 ```
 
-Timer scheduler không đảm bảo đúng giờ khi app suspend. Countdown production tính remaining từ deadline/monotonic time, không chỉ trừ 1 mỗi tick.
+Timer scheduler (cơ chế lập lịch thao tác hoặc delivery) không đảm bảo đúng giờ khi app suspend. Countdown production tính remaining từ deadline/monotonic time, không chỉ trừ 1 mỗi tick.
 
 ## 3. Transform operators – biến đổi giá trị
 
@@ -166,7 +166,7 @@ let count = actions.scan(0) { current, action in
 .distinctUntilChanged()
 ```
 
-State reducer pure dễ test. Serialize action source, không read-modify-write BehaviorRelay.value từ nhiều threads. UI subscribe count trên main; business state phải có owner rõ ràng.
+State reducer pure dễ test. Serialize action source, không đọc, sửa rồi ghi BehaviorRelay.value từ nhiều threads. UI subscribe count trên main; business state phải có owner rõ ràng.
 
 ## 4. Filtering operators – chọn hoặc bỏ event
 
@@ -247,39 +247,44 @@ Search dùng debounce để giảm request. Button throttle chỉ giới hạn t
 ### Đọc tiếp
 
 * [Higher-order Functions trong Swift và RxSwift](higher-order-functions.md): đối chiếu Array/Optional/Observable, map/flatMap/compactMap, reduce/scan.
-* [Advanced Operators](operators-advanced.md): groupBy, amb, takeLast, custom operators, resource lifetime.
+* [Advanced Operators](operators-advanced.md): groupBy, amb, takeLast, custom operators, resource vòng đời.
 * [Traits](traits-subjects-relays.md): first(), take(1), single() và asSingle() khác kiểu kết quả/contract.
 
+## Đọc operator theo output và thời điểm emit
+
+Đừng chỉ nhớ tên. Với scan, accumulator phát giá trị từng mốc; reduce đợi stream complete để trả kết quả cuối. Với debounce, chờ khoảng yên lặng; throttle giới hạn event theo cửa sổ và tùy latest quy ước. Khi nguồn là NotificationCenter/Relay luôn sống, operator cần complete như toArray/reduce có thể không trả kết quả khi bạn mong đợi.
 
 ## Kiểm tra kiến thức
 
+### 1. scan vs reduce?
+
+scan tạo state tích lũy sau từng event, hợp counter hoặc reducer UI. reduce chỉ phát kết quả cuối khi source complete. Nếu source là PublishRelay không complete, reduce không có final event tự nhiên. Với Swift Collection, reduce xử lý tập hữu hạn ngay; Rx xử lý timeline và completion.
+
+### 2. Debounce hay throttle cho search?
+
+Debounce thường phù hợp text search vì chờ người dùng ngừng gõ một khoảng; throttle giới hạn tốc độ event, có thể phát theo cửa sổ phù hợp tap/scroll tùy cấu hình. Debounce không tự hủy request trước khi query mới được emit. Dùng flatMapLatest đúng vị trí và xử lý empty/error để search tiếp tục.
+
+### 3. distinctUntilChanged có bỏ mọi duplicate?
+
+Không. Nó bỏ giá trị trùng liền kề theo comparator; A, A, B, A vẫn emit A, B, A. Nếu muốn dedup toàn bộ ID event trong phiên, cần set/ledger với vòng đời và memory policy khác. Không dùng distinctUntilChanged thay idempotency backend.
+
+### Câu hỏi ôn tập bổ sung
+
 **just và from khác gì?**
 
-just(array) phát một array, from(array) phát từng element.
+just(x) phát đúng một value x rồi complete, kể cả x là Array (một value Array). from([a,b]) phát từng phần tử a rồi b rồi complete. Nếu cần list nguyên khối cho UI, just(array); nếu cần xử lý từng item, from(array). Khác output type và timeline.
 
 **map vs compactMap?**
 
 map giữ mỗi input thành output; compactMap bỏ kết quả nil. Không tự catch error.
 
-**scan vs reduce?**
-
-scan emit mỗi bước, reduce emit cuối khi complete; state UI dài hạn dùng scan.
-
-**distinctUntilChanged có bỏ mọi duplicate?**
-
-Chỉ bỏ duplicate liên tiếp theo equality/comparer.
-
-**Debounce hay throttle cho search?**
-
-Debounce chờ user dừng nhập; throttle giới hạn tần suất, phù hợp progress/gesture. Search vẫn cần latest cancellation.
-
 **take(1) có nghĩa timeout không?**
 
-Không; nếu source không emit/complete, vẫn chờ. Dùng timeout hoặc lifetime cancellation.
+Không. take(1) phát tối đa value đầu rồi complete/dispose upstream. Nếu source không emit và không terminal, nó có thể đợi vô hạn. timeout là operator khác đặt giới hạn chờ theo scheduler; chọn phù hợp API và xử lý lỗi.
 
 **toArray trên NotificationCenter stream?**
 
-Không emit nếu stream không complete, có thể tích tụ memory; giới hạn take/buffer.
+toArray thu thập đến lúc source complete rồi trả collection. NotificationCenter stream thường sống tới khi dispose và không tự complete, nên không có mảng cuối; buffer cũng có thể tăng. Dùng take(n) hoặc window/buffer có giới hạn nếu muốn thu một đợt hữu hạn.
 
 ## Bài thực hành
 

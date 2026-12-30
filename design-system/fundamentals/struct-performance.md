@@ -1,10 +1,10 @@
 # Performance của Struct và Class
 
-Sau khi xác định đúng semantics, hãy đặt câu hỏi tiếp theo: workload đang tốn allocation, ARC, copy hay cache miss? Các kết luận như struct luôn nhanh hơn class hoặc class luôn nằm heap là quá đơn giản. Bài này giải thích cách đo chứ không đưa ra tỷ lệ performance cố định.
+Sau khi hiểu sự khác nhau giữa Struct và Class, chúng ta thường đặt câu hỏi: kiểu nào nhanh hơn và tốn ít bộ nhớ hơn? Không có một câu trả lời đúng cho mọi trường hợp. Để hiểu lý do, cần xem Swift tạo, truyền, sao chép và giải phóng dữ liệu như thế nào.
 
 ## Performance: phân tích chi tiết
 
-Không kết luận struct luôn nhanh hơn class. Cần tách chi phí allocation, ARC, copy, dispatch và memory locality; so sánh cùng workload và cùng semantics.
+Không kết luận struct luôn nhanh hơn class. Cần tách chi phí allocation (cấp phát bộ nhớ), ARC (cơ chế đếm tham chiếu tự động), copy, dispatch (cơ chế lựa chọn hoặc lên lịch thực thi) và memory locality; so sánh cùng khối lượng công việc và cùng semantics.
 
 ### 1. Memory allocation: Stack, Heap và Register
 
@@ -30,13 +30,13 @@ final class Player {
 ```
 
 * Stack allocation thường chỉ cần điều chỉnh stack pointer; giá trị nhỏ có thể nằm trong CPU register hoặc được tối ưu hoàn toàn.
-* Heap allocation thường cần allocator, object header, quản lý lifetime và deallocation; có thể phát sinh fragmentation.
+* Heap allocation thường cần allocator, object header, quản lý vòng đời và deallocation (giải phóng bộ nhớ); có thể phát sinh fragmentation.
 * PointValue nằm trong Player instance nên có thể nằm trên heap. Struct không đồng nghĩa stack; class không tuyệt đối luôn heap (escape analysis/optimization).
 * Khi tạo 100.000 PointValue trong Array, các phần tử thường nằm trực tiếp trong một buffer. Với PointObject, thường có buffer reference và allocation riêng cho mỗi object.
 
 ### 2. ARC overhead
 
-Class assignment có thể phát sinh retain/release. Runtime có thể cần cập nhật reference count; compiler có thể loại bỏ các thao tác không cần thiết hoặc truyền giá trị theo borrowing convention. Không nên suy ra retain count chính xác chỉ từ số dòng assignment.
+Class assignment có thể phát sinh retain/release. Runtime (thời điểm chương trình thực thi) có thể cần cập nhật reference count (số tham chiếu mạnh); compiler có thể loại bỏ các thao tác không cần thiết hoặc truyền giá trị theo borrowing convention. Không nên suy ra retain count chính xác chỉ từ số dòng assignment.
 
 ```swift
 final class Storage {}
@@ -50,7 +50,7 @@ let b = a
 print(a.storage === b.storage) // true
 ```
 
-Struct không cần ARC cho bản thân, nhưng String, Array và reference properties có thể có ARC cho backing storage. Nếu struct chứa nhiều reference properties, copy có thể cần retain nhiều storage; class wrapper có thể chỉ cần giữ một reference tới wrapper. Đổi lại class cần heap allocation và chia sẻ identity.
+Struct không cần ARC cho bản thân, nhưng String, Array và reference properties có thể có ARC cho backing storage. Nếu struct chứa nhiều reference properties, copy có thể cần retain nhiều storage; class wrapper có thể chỉ cần giữ một reference tới wrapper. Đổi lại class cần heap allocation và chia sẻ identity (định danh để nhận biết cùng một thực thể).
 
 ### 3. Copying cost
 
@@ -66,9 +66,9 @@ copy.a = 99
 print(original.a) // 1
 ```
 
-Vector8 có dữ liệu inline khoảng 64 bytes; một class reference thường 8 bytes trên iOS 64-bit. Copy một giá trị lớn có thể tốn bandwidth bộ nhớ, nhưng compiler có thể loại bỏ copy hoặc dùng borrow/inout. Không có ngưỡng kích thước cố định mà cứ vượt qua là class nhanh hơn.
+Vector8 có dữ liệu inline khoảng 64 bytes; một class reference thường 8 bytes trên iOS 64-bit. Copy một giá trị lớn có thể tốn bandwidth (năng lực truyền dữ liệu) bộ nhớ, nhưng compiler có thể loại bỏ copy hoặc dùng borrow/inout. Không có ngưỡng kích thước cố định mà cứ vượt qua là class nhanh hơn.
 
-Class assignment không tạo bản sao độc lập; nếu cần snapshot độc lập phải thiết kế copy/deep copy phù hợp. Struct chứa Array lớn không đồng nghĩa struct có kích thước inline lớn nhờ COW.
+Class assignment không tạo bản sao độc lập; nếu cần snapshot độc lập phải thiết kế copy/deep copy (sao chép cả đối tượng con) phù hợp. Struct chứa Array lớn không đồng nghĩa struct có kích thước inline lớn nhờ COW (sao chép khi ghi).
 
 ### 4. Method dispatch
 
@@ -102,7 +102,7 @@ print(calculator.sum(10, 20))
 | Generic (T: P) | Có thể specialize thành concrete call |
 | @objc dynamic | Objective-C runtime dispatch |
 
-Compiler có thể devirtualize khi biết concrete implementation. Dynamic dispatch không phải luôn là bottleneck; cần đo trước khi tối ưu. Final chỉ loại bỏ khả năng override, không tự loại bỏ heap/ARC.
+Compiler có thể devirtualize khi biết phần triển khai cụ thể. Dynamic dispatch (lựa chọn triển khai hàm lúc chạy) không phải luôn là bottleneck; cần đo trước khi tối ưu. Final chỉ loại bỏ khả năng override (ghi đè phương thức kế thừa), không tự loại bỏ heap/ARC.
 
 ### 5. Memory layout và CPU cache locality
 
@@ -117,7 +117,7 @@ Array<PointObject>:
   object1 object2 object3     (heap allocations)
 ```
 
-CPU tải dữ liệu theo cache line. Các struct nhỏ nằm liên tục thường giúp tận dụng cache và prefetch khi duyệt tuần tự. Array class cần pointer indirection để lấy properties; objects có thể nằm rải rác, gây cache miss. Tuy nhiên struct rất lớn cũng có thể làm giảm cache density nếu chỉ đọc một property; class có thể hữu ích khi cần chia sẻ dữ liệu lớn.
+CPU tải dữ liệu theo cache (bộ nhớ đệm) line. Các struct nhỏ nằm liên tục thường giúp tận dụng cache và prefetch (tải trước) khi duyệt tuần tự. Array class cần pointer indirection để lấy properties; objects có thể nằm rải rác, gây cache miss. Tuy nhiên struct rất lớn cũng có thể làm giảm cache density nếu chỉ đọc một property; class có thể hữu ích khi cần chia sẻ dữ liệu lớn.
 
 ### 6. Ước tính memory footprint
 
@@ -143,11 +143,11 @@ Không phải kết quả đo thực tế; chưa tính allocator overhead, align
 
 ## Ứng dụng thực tế và tối ưu iOS
 
-* Chat / Livestream: Message struct giúp giảm allocation riêng lẻ; ChatState chứa Array COW, thay isLoading không cần copy danh sách. Nếu giữ snapshot mỗi khi append, có thể copy danh sách tăng dần và tổng thời gian/bộ nhớ O(n²). Batch events, pagination, giới hạn history và chỉ lưu snapshot cần thiết.
+* Chat / Livestream: Message struct giúp giảm allocation riêng lẻ; ChatState chứa Array COW, thay isLoading không cần copy danh sách. Nếu giữ snapshot mỗi khi append, có thể copy danh sách tăng dần và tổng thời gian/bộ nhớ O(n²). Batch events, pagination (phân trang dữ liệu), giới hạn history và chỉ lưu snapshot cần thiết.
 * Form Edit/Cancel/Save: dùng struct để tạo draft độc lập, collection COW giúp tránh copy toàn bộ khi sửa field khác.
 * SwiftUI: View là mô tả UI, @State được framework quản lý theo identity; hiệu năng còn phụ thuộc dependency tracking và update granularity.
 * UIKit: UIView/Cell cần identity và lifecycle. Cell reuse giảm allocation; không kết luận SwiftUI nhanh hơn UIKit chỉ vì struct.
-* Network/Auth/WebSocket: class hoặc actor quản lý connection/token lifetime; dữ liệu response dùng struct. Dùng actor hoặc isolation khi chia sẻ mutable state.
+* Network/Auth/WebSocket: class hoặc actor quản lý connection/token vòng đời; dữ liệu response dùng struct. Dùng actor hoặc isolation khi chia sẻ mutable state.
 
 ### Khi nào class có lợi về performance?
 
@@ -205,6 +205,28 @@ Ví dụ đo combined allocation/iteration/lifetime, chưa loại trừ hoàn to
 Các runtime symbols chỉ là dấu hiệu điều tra, không tự chứng minh nguyên nhân. Xem [Performance](../production/performance.md).
 
 [Copy-on-Write](copy-on-write.md) giải thích thời điểm và chi phí sao chép backing storage.
+
+## Từ phép gán đến chi phí thật trên thiết bị
+
+Performance (hiệu năng) cần tách ít nhất ba phép đo: thời gian tạo object, thời gian đọc hoặc duyệt collection, và thời gian mutate khi có nhiều bản sao. Struct nhỏ chứa Int/Bool có thể được truyền rất rẻ; struct gồm nhiều reference hoặc buffer lớn có thể tốn retain/release và copy. Class có chi phí allocation và ARC, nhưng chia sẻ một object lớn không cần sao chép toàn bộ payload mỗi lần truyền. Khi đo, giữ cùng dữ liệu, Release build và cùng thiết bị; không đánh giá từ một lần chạy Playground.
+
+## Kiểm tra kiến thức
+
+### 1. Struct có luôn chạy nhanh hơn class không?
+
+Không. Với dữ liệu nhỏ và truy cập tuần tự trong Array, struct thường có lợi về locality và ít allocation hơn. Với một object lớn cần nhiều nơi cùng quan sát, reference có thể tránh copying đắt đỏ. Swift optimizer còn có thể inline hoặc bỏ một số allocation/copy. Vì vậy hãy chọn semantics trước, rồi đo khối lượng công việc thật bằng Instruments và benchmark ở Release.
+
+### 2. Struct luôn trên stack, class luôn trên heap phải không?
+
+Không nên dùng quy tắc đó như bảo đảm. Struct có thể nằm trong storage của một class, trong Array buffer trên heap hoặc existential box; compiler có thể giữ một phần trong register. Class thường có heap allocation và reference, nhưng optimizer có quyền thay đổi phần triển khai. Value/reference semantics là quy ước ngôn ngữ; vùng nhớ cụ thể là chuyện triển khai.
+
+### 3. MemoryLayout<MyClass>.size có cho biết toàn bộ RAM object không?
+
+Không. Trên môi trường 64 bit, kích thước giá trị class thường là kích thước reference, không bao gồm instance heap, object header, buffer String/Array hoặc object được giữ. Dùng Allocations/Memory Graph để quan sát allocations thật; MemoryLayout hữu ích khi xem layout inline của value type, không phải tổng footprint.
+
+### 4. Tại sao final class có thể tối ưu dispatch?
+
+final ngăn subclass thay đổi phần triển khai nên compiler có thêm cơ hội direct dispatch và inline. Nhưng nó không xóa ARC, heap allocation hay các chi phí truy cập reference. Không thêm final chỉ để hy vọng nhanh, mà dùng khi thiết kế không cho kế thừa và profiler xác nhận bottleneck.
 
 ## Bài thực hành
 

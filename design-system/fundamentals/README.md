@@ -1,16 +1,16 @@
 # Phần 1. Nền tảng Swift
 
-Trước khi xây giao diện hoặc gọi API, chúng ta cần hiểu Swift lưu trữ dữ liệu, giới hạn quyền truy cập và quản lý vòng đời đối tượng như thế nào. Những kiến thức này giúp bạn tự giải thích lỗi thay vì chỉ áp dụng một công thức như dùng struct hay thêm weak self.
+Trước khi xây giao diện hoặc gọi API (giao diện giao tiếp giữa các thành phần/hệ thống), chúng ta cần hiểu Swift lưu trữ dữ liệu, giới hạn quyền truy cập và quản lý vòng đời đối tượng như thế nào. Những kiến thức này giúp bạn tự giải thích lỗi thay vì chỉ áp dụng một công thức như dùng struct hay thêm weak self.
 
-**Mục tiêu:** Tự viết model, lựa chọn value/reference type, dùng Optional và protocol đúng mục đích, xác định owner của một đối tượng.
+**Mục tiêu:** Tự viết model, lựa chọn value/reference type (kiểu tham chiếu), dùng Optional (kiểu có thể chứa giá trị hoặc nil) và protocol đúng mục đích, xác định owner của một đối tượng.
 
 ## Lộ trình trong phần này
 
-1. [Swift Standard Library, Foundation và UIKit](uikit-vs-foundation.md) — Khi tạo một project iOS, chúng ta thường thấy import UIKit hoặc Foundation.
+1. [Swift Standard Library, Foundation và UIKit](uikit-vs-foundation.md) — Khi tạo một project iOS, chúng ta thường thấy import UIKit (framework giao diện truyền thống của iOS) hoặc Foundation (framework cung cấp dịch vụ hệ thống cơ bản).
 2. [Swift căn bản: kiểu dữ liệu, hàm và control flow](swift-basics.md) — Trước khi thiết kế model, chúng ta cần đọc được code Swift, hiểu vì sao compiler yêu cầu kiểu dữ liệu rõ ràng và cách điều khiển chương trình khi dữ liệu thiếu.
 3. [Struct và Class: Value Type hay Reference Type?](struct-vs-class.md) — Giả sử màn hình Gallery giữ một mặt đồng hồ đang hiển thị, còn màn hình Edit tạo bản chỉnh sửa.
-4. [Performance của Struct và Class](struct-performance.md) — Sau khi xác định đúng semantics, hãy đặt câu hỏi tiếp theo: workload đang tốn allocation, ARC, copy hay cache miss?
-5. [Copy-on-Write và tối ưu chi phí sao chép](copy-on-write.md) — Value semantics không bắt buộc phải sao chép toàn bộ bộ nhớ mỗi lần gán.
+4. [Performance của Struct và Class](struct-performance.md) — Sau khi xác định đúng semantics, hãy đặt câu hỏi tiếp theo: khối lượng công việc đang tốn allocation (cấp phát bộ nhớ), ARC (cơ chế đếm tham chiếu tự động), copy hay cache (bộ nhớ đệm) miss?
+5. [Copy-on-Write và tối ưu chi phí sao chép](copy-on-write.md) — Value semantics (ngữ nghĩa giá trị) không bắt buộc phải sao chép toàn bộ bộ nhớ mỗi lần gán.
 6. [OOP: bốn tính chất và cách dùng trong Swift](oop.md) — Trong ứng dụng, một model vừa cần bảo vệ dữ liệu vừa phải cho các module khác sử dụng hành vi hợp lệ.
 7. [Protocol-Oriented Programming (POP)](pop.md) — Khi mọi model đều kế thừa cùng base class, một loại mới có thể bị buộc triển khai hành vi mà nó không có.
 8. [Access Control: phạm vi truy cập và bảo vệ invariant](access-levels.md) — Khi tách app thành framework hoặc Swift Package, cần quyết định API nào là public, chi tiết nào chỉ được phép thay đổi bên trong.

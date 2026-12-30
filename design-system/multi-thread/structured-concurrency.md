@@ -1,10 +1,10 @@
 # Swift Concurrency: Task, TaskGroup, Actor và Sendable
 
-Khi nhiều người dùng thao tác cùng lúc hoặc nhiều request trả 401, state phải được quản lý đúng isolation. Structured concurrency giúp giới hạn lifetime child task; actor bảo vệ dữ liệu cô lập nhưng reentrancy tại await vẫn cần kiểm soát. Bài này nối concurrency với bài toán production.
+Swift Concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) cung cấp Task, TaskGroup (nhóm tác vụ con có phạm vi quản lý), Actor và các công cụ giúp quản lý công việc bất đồng bộ. Ví dụ, tải hai API (giao diện giao tiếp giữa các thành phần/hệ thống) độc lập cùng lúc hoặc đảm bảo chỉ một yêu cầu refresh token (token yêu cầu access token mới) được gửi khi nhiều API hết hạn. Chúng ta cần hiểu vòng đời tác vụ, việc hủy và cách bảo vệ dữ liệu khi nhiều tác vụ cùng truy cập.
 
-## Các khái niệm cần nắm
+## Các khái niệm và cách sử dụng
 
-async biểu diễn hàm có thể suspend; await là điểm có thể tạm dừng, không đồng nghĩa chạy background thread. Executor quyết định nơi chạy; @MainActor dùng cho state UI. Structured concurrency giữ lifetime của child task trong scope cha.
+async biểu diễn hàm có thể suspend; await là điểm có thể tạm dừng, không đồng nghĩa chạy background (đang ở hậu cảnh) thread (luồng thực thi). Executor (cơ chế lập lịch thực thi task) quyết định nơi chạy; @MainActor dùng cho state UI. Structured concurrency (quản lý lifetime tác vụ theo cấu trúc) giữ vòng đời của child task (tác vụ con) trong scope cha.
 
 | API | Ý nghĩa |
 | --- | --- |
@@ -73,9 +73,9 @@ final class SearchViewModel {
 
 ### Cơ chế hoạt động và giới hạn
 
-* Cancellation là cooperative: Task.cancel() đặt flag; checkCancellation/Task.isCancelled, API hỗ trợ cancellation hoặc hủy request tương ứng. Không đảm bảo dừng ngay.
-* Actor reentrancy: qua await, actor có thể xử lý task khác. Không giả định state không đổi; kiểm tra lại invariant/version sau await.
-* Swift 6 strict concurrency phát hiện nhiều data race tại compile time. Dùng immutable value types, actor, @MainActor; @unchecked Sendable chỉ khi tự đảm bảo thread safety.
+* Cancellation (yêu cầu hủy tác vụ) là cooperative: Task.cancel() đặt flag; checkCancellation/Task.isCancelled, API hỗ trợ cancellation hoặc hủy request tương ứng. Không đảm bảo dừng ngay.
+* Actor reentrancy (actor có thể xử lý việc khác khi task suspend): qua await, actor có thể xử lý task khác. Không giả định state không đổi; kiểm tra lại invariant/version sau await.
+* Swift 6 strict concurrency phát hiện nhiều data race (truy cập đồng thời không đồng bộ vào dữ liệu có ghi) tại compile time (thời điểm biên dịch). Dùng immutable value types, actor, @MainActor; @unchecked Sendable (contract kiểu dữ liệu truyền an toàn qua miền concurrency) chỉ khi tự đảm bảo thread safety (tính an toàn khi truy cập đa luồng).
 * Không block cooperative executor bằng semaphore.wait hay sleep đồng bộ. Dùng async API, Task.sleep, continuation (resume đúng một lần); CPU-heavy cần thiết kế isolation/executor phù hợp.
 * MainActor không phải cơ chế tự động đẩy mọi công việc nặng sang background. Đặc biệt chú ý actor inheritance của Task.
 * Swift 5.5 là thời điểm giới thiệu concurrency; kiểm tra deployment target của từng API (URLSession async iOS 15+).
@@ -147,7 +147,7 @@ actor RefreshGate {
 }
 ```
 
-Shared refresh task có lifetime do gate sở hữu; một caller cancel không nên hủy refresh cho tất cả callers. Logout cần thiết kế session generation, hủy in-flight và chặn token cũ ghi vào session mới. Actor không đảm bảo fairness hay tránh mọi logical race.
+Shared refresh task có vòng đời do gate sở hữu; một bên gọi cancel không nên hủy refresh cho tất cả các bên gọi. Logout cần thiết kế session generation, hủy in-flight và chặn token cũ ghi vào session mới. Actor không đảm bảo fairness hay tránh mọi logical race.
 
 ### Continuation và callback cũ
 
@@ -174,40 +174,45 @@ Callback phải gọi đúng một lần. Checked continuation hỗ trợ phát 
 
 Không gọi DispatchQueue.main.sync từ main queue (deadlock). Không dùng semaphore để chờ async network trên main/cooperative executor. CPU-bound lớn cần chia nhỏ hoặc executor phù hợp, đo UI responsiveness.
 
+## Actor bảo vệ state, không đóng băng thời gian
+
+Giả sử SessionManager nhận ba lỗi 401. Actor serialize truy cập mutable state, nhưng khi refresh await server, actor có thể nhận request khác; nếu chưa lưu in-flight task trước await, mỗi request có thể khởi động refresh. Lưu task dùng chung và generation trước suspend, recheck khi resume. Khi logout, kết quả phiên cũ không được phép ghi token mới dù refresh vừa thành công.
 
 ## Kiểm tra kiến thức
 
-**TaskGroup khác DispatchGroup?**
+### 1. TaskGroup khác DispatchGroup?
 
-TaskGroup quản lý child task, cancellation và lifetime theo scope; DispatchGroup đếm công việc GCD, không tự quản lý cancellation.
+TaskGroup quản lý child task theo lexical scope, có cơ chế propagate cancellation/error theo API throwing và chờ children kết thúc trước rời scope; trả kết quả typed. DispatchGroup chỉ đếm callback pending; không quản lý child vòng đời hoặc error. TaskGroup cũng không tự giới hạn request nếu add hàng nghìn task cùng lúc; giới hạn số task active.
 
-**Actor có tránh mọi race?**
+### 2. Actor có tránh mọi race?
 
-Tránh data race trên state isolated; vẫn có logical race qua suspension point.
+Actor ngăn truy cập mutable actor-isolated state đồng thời trái quy ước. Nhưng logical race vẫn có khi logic kéo dài qua await: sau kiểm tra token hết hạn và suspend, một bên gọi khác có thể refresh/logout. Cần invariant qua await bằng single-flight task, version/generation và revalidation. Actor isolation không thay business transaction trên backend.
+
+### 3. Sendable class được không?
+
+Có nếu class đáp ứng quy ước an toàn truyền giữa concurrency domains, ví dụ final class immutable chứa các property Sendable phù hợp hoặc phần triển khai tự đồng bộ. @unchecked Sendable là cam kết lập trình viên phải tự chứng minh, không nên thêm chỉ để hết compiler warning. Managed object/context, UIView hoặc mutable object không được truyền bừa giữa actors.
+
+### Câu hỏi ôn tập bổ sung
 
 **Search API trả kết quả cũ sau query mới?**
 
-Cancel task cũ, kiểm tra cancellation hoặc request generation trước update state.
+Cancellation giảm work nhưng request cũ có thể đã hoàn tất hoặc underlying API không dừng kịp. Tạo generation cho mỗi query, hủy task cũ rồi chỉ apply result nếu generation hiện tại vẫn khớp; check cancellation trước cập nhật. Khi empty query, invalidate generation và chuyển state idle/empty.
 
 **async let tạo task lúc nào?**
 
-Khi khai báo, child thực thi đồng thời theo scheduler; scope chờ/cancel khi thoát.
+Child task bắt đầu khi khai báo async let được thực thi, không đợi tới dòng await mới tạo. Ví dụ async let a = loadA(); async let b = loadB() cho hai request tiến triển concurrent. Scope phải await/cancel và chờ children theo structured quy ước; nếu B phụ thuộc A, đừng khởi tạo song song vô điều kiện.
 
 **Task.detached có kế thừa MainActor?**
 
-Không. Chỉ dùng khi hiểu isolation/lifetime; vẫn phải chuyển UI update về MainActor.
-
-**Sendable class được không?**
-
-Có nếu immutable/thread-safe hoặc actor; compiler kiểm tra theo rule. @unchecked Sendable là cam kết của developer.
+Không theo cách Task {} tạo từ actor context. Detached task không kế thừa actor context/task-local theo quy ước; closure và giá trị qua boundary cần Sendable phù hợp. Không dùng detached đơn thuần để né lỗi actor isolation; lựa chọn executor và vòng đời rõ, hủy handle nếu cần.
 
 **Actor reentrancy khi await refresh token?**
 
-Task khác có thể vào actor trong suspension. Dùng in-flight task + session generation, kiểm tra invariant sau await.
+Trong actor, khi await, công việc khác có thể vào actor. Nếu check token expired rồi await network trước lưu in-flight handle, bên gọi khác có thể tạo refresh thứ hai. Lưu shared task trước await; mỗi bên gọi đợi cùng kết quả. Recheck session generation sau await và invalidate khi logout.
 
 **TaskGroup kết thúc khi child còn chạy?**
 
-Scope đợi children hoàn tất; throw/cancel yêu cầu cooperative cancellation, child phải cooperate.
+Structured task group không rời scope trước children kết thúc. Nếu cancelAll hay throw, cancellation là cooperative: children phải kiểm tra cancellation hoặc API hỗ trợ, group vẫn đợi chúng kết thúc. Không dùng child có tác vụ treo không timeout; giới hạn concurrency và thiết kế error policy.
 
 **Swift 6 Sendable error với NSManagedObject?**
 
@@ -215,7 +220,7 @@ Không truyền managed reference qua isolation; DTO/objectID và resolve ở co
 
 ## Bài thực hành
 
-- Viết search cancel cũ, task group tối đa 4 request, actor token refresh. Test cancellation và concurrent callers.
+- Viết search cancel cũ, task group tối đa 4 request, actor token refresh. Test cancellation và concurrent các bên gọi.
 - Mô phỏng nhiều request cần refresh token, test chỉ có một lần refresh đang chạy và không dùng chung object mutable tùy tiện.
 
 **Bài trước:** [Async/Await: suspension, error và cancellation](async-await.md)

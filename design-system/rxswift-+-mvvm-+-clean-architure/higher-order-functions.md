@@ -1,16 +1,16 @@
 # Higher-order Functions: từ Swift Collection đến RxSwift
 
-map trên Array xử lý collection, map trên Observable xử lý từng event theo thời gian. Tên giống nhau nhưng lifetime và input/output khác. Hãy đọc type signature và phân biệt map, filter, compactMap, flatMap, reduce và scan trước khi ghép pipeline.
+Higher-order Function (hàm bậc cao) là hàm nhận một hàm khác làm tham số hoặc trả về hàm. map, filter và reduce là các ví dụ quen thuộc khi xử lý Array. RxSwift cũng có nhiều Operator cùng tên, nhưng chúng xử lý sự kiện đến theo thời gian thay vì chỉ một tập phần tử có sẵn.
 
-## Cơ chế hoạt động
+## Cách hoạt động
 
-Lấy một Array<FaceDTO>, map biến từng DTO thành model, filter chọn favorites, compactMap bỏ nil, reduce tính tổng. Với Observable, operator được áp dụng theo các event nhận được trong subscription; scan phát kết quả trung gian còn reduce thường đợi hoàn tất. Nhìn vào chữ ký kiểu trước.
+Lấy một Array<FaceDTO>, map biến từng DTO (đối tượng truyền dữ liệu) thành model, filter chọn favorites, compactMap bỏ nil, reduce tính tổng. Với Observable (luồng sự kiện có thể subscribe), operator được áp dụng theo các event nhận được trong subscription; scan phát kết quả trung gian còn reduce thường đợi hoàn tất. Nhìn vào chữ ký kiểu trước.
 
-Các ví dụ sử dụng Swift Standard Library, Foundation cho xử lý text và RxSwift 6.x. Thêm import Foundation và import RxSwift khi ghép snippets vào playground/target.
+Các ví dụ sử dụng Swift Standard Library (thư viện chuẩn Swift), Foundation (framework cung cấp dịch vụ hệ thống cơ bản) cho xử lý text và RxSwift 6.x. Thêm import Foundation và import RxSwift khi ghép snippets vào playground/target (đơn vị sản phẩm build).
 
 ## 1. Higher-order function là gì?
 
-Higher-order function (hàm bậc cao) nhận function/closure làm argument, trả function/closure, hoặc cả hai. Swift function là first-class value: có thể gán biến, truyền tham số và trả về. Higher-order không đồng nghĩa async, reactive hoặc functional programming thuần túy. map/filter/reduce là ví dụ quen thuộc; RxSwift dùng closure để compose event streams.
+Higher-order function (hàm bậc cao) nhận function/closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài) làm argument, trả function/closure, hoặc cả hai. Swift function là first-class value: có thể gán biến, truyền tham số và trả về. Higher-order không đồng nghĩa async, reactive hoặc functional programming thuần túy. map/filter/reduce là ví dụ quen thuộc; RxSwift dùng closure để compose event streams.
 
 ```swift
 func apply(_ number: Int, transform: (Int) -> Int) -> Int {
@@ -25,7 +25,7 @@ let double = multiplier(by: 2)
 print(double(5)) // 10
 ```
 
-Closure parameter mặc định nonescaping; nếu lưu hoặc truyền sang escaping API cần @escaping. Return closure capture factor; nếu capture reference type, xem ownership. @Sendable liên quan concurrency safety, không đồng nghĩa @escaping.
+Closure parameter mặc định nonescaping; nếu lưu hoặc truyền sang escaping API (giao diện giao tiếp giữa các thành phần/hệ thống) cần @escaping. Return closure capture factor; nếu capture reference type (kiểu tham chiếu), xem ownership (quyền sở hữu và quản lý vòng đời). @Sendable liên quan concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian) safety, không đồng nghĩa @escaping.
 
 ## 2. map – biến đổi từng phần tử
 
@@ -48,7 +48,7 @@ let products = [ProductDTO(id: 1, title: "Coffee", priceInCents: 250)]
 let rows = products.map { ProductRow(id: $0.id, text: $0.title) }
 ```
 
-Array.map trả array mới, giữ số phần tử và thứ tự; thông thường O(n) nếu transform O(1). Không mutate input tự động, nhưng closure có side effects hoặc reference values vẫn có thể mutate shared object. Map DTO sang Domain/Presentation model, không để UI xử lý raw JSON. Use key path products.map(\.title) khi phù hợp.
+Array.map trả array mới, giữ số phần tử và thứ tự; thông thường O(n) nếu transform (phép biến đổi hình học) O(1). Không mutate input tự động, nhưng closure có tác động bên ngoài hoặc reference values vẫn có thể mutate shared object. Map DTO sang Domain/Presentation model, không để UI xử lý raw JSON (định dạng dữ liệu văn bản có cấu trúc). Use key path products.map(\.title) khi phù hợp.
 
 ```swift
 import RxSwift
@@ -60,7 +60,7 @@ Observable.from(numbers)
 // 2, 4, 6 (3 next events)
 ```
 
-Array map chạy khi gọi; Observable map tạo pipeline, transform khi upstream phát next trong subscription. Observable.just(numbers).map { $0.map { $0 * 2 } } phát một [Int], không phải 3 events.
+Array map chạy khi gọi; Observable map tạo pipeline (chuỗi bước xử lý), transform khi upstream phát next trong subscription. Observable.just(numbers).map { $0.map { $0 * 2 } } phát một [Int], không phải 3 events.
 
 ## 3. filter – chọn phần tử theo điều kiện
 
@@ -81,7 +81,7 @@ queries
     .disposed(by: bag)
 ```
 
-Filter empty chỉ phù hợp nếu muốn bỏ event. Trong search UI, empty phải clear/cancel old request nên branch trong flatMapLatest thay filter trước. filter { $0 != nil } vẫn giữ Optional type; compactMap unwrap tốt hơn.
+Filter empty chỉ phù hợp nếu muốn bỏ event. Trong search UI, empty phải clear/cancel old request nên branch (nhánh tham chiếu tới lịch sử commit) trong flatMapLatest thay filter trước. filter { $0 != nil } vẫn giữ Optional (kiểu có thể chứa giá trị hoặc nil) type; compactMap unwrap tốt hơn.
 
 ## 4. compactMap – biến đổi và bỏ nil
 
@@ -114,7 +114,7 @@ let expanded = [1, 2, 3].flatMap { n in [n, n * 10] }
 // [1,10,2,20,3,30]
 ```
 
-Sequence.flatMap nhận closure T -> Sequence<U>, nối từng sequence thành array U. Flatten một cấp, không recursive flatten mọi nested levels. Old Swift flatMap bỏ optional đã được thay bằng compactMap. Optional.flatMap có contract khác: unwrap optional rồi transform T -> U?, tránh Optional<Optional<U>>.
+Sequence.flatMap nhận closure T -> Sequence<U>, nối từng sequence thành array U. Flatten một cấp, không recursive flatten mọi nested levels. Old Swift flatMap bỏ optional đã được thay bằng compactMap. Optional.flatMap có quy ước khác: unwrap optional rồi transform T -> U?, tránh Optional<Optional<U>>.
 
 ```swift
 let input: String? = "42"
@@ -133,7 +133,7 @@ Observable.of(1, 2, 3)
     .disposed(by: bag)
 ```
 
-RxSwift flatMap nhận T -> ObservableConvertibleType<U>, subscribe inner sources và merge next events. Không đảm bảo order nếu inner async; outer complete còn phải chờ active inner hoàn thành, error mặc định terminate result. Nó không tự tạo threads. Single.flatMap nối Single -> Single theo one-result contract; Observable.flatMap có nhiều inner tùy outer events.
+RxSwift flatMap nhận T -> ObservableConvertibleType<U>, subscribe inner sources và merge next events. Không đảm bảo order nếu inner async; outer complete còn phải chờ active inner hoàn thành, error mặc định terminate result. Nó không tự tạo threads. Single.flatMap nối Single -> Single theo one-result quy ước; Observable.flatMap có nhiều inner tùy outer events.
 
 | Kiểu input | Closure | Kết quả |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ RxSwift flatMap nhận T -> ObservableConvertibleType<U>, subscribe inner source
 | Observable<T>.flatMap | T -> Observable<U> hoặc trait convertible | Observable<U> |
 | Single<T>.flatMap | T -> Single<U> | Single<U> |
 
-**Bẫy phỏng vấn:** Observable<[Product]>.flatMap { products in products.map(...) } không phải cách flatten array trực tiếp nếu closure trả Array không conform ObservableConvertibleType. Dùng .map { $0.map(...) } giữ list, hoặc .flatMap { Observable.from($0) } phát từng product. Nếu mỗi product gọi API, chọn flatMap/concatMap/merge(maxConcurrent:) theo lifetime và ordering.
+**Bẫy phỏng vấn:** Observable<[Product]>.flatMap { products in products.map(...) } không phải cách flatten array trực tiếp nếu closure trả Array không conform ObservableConvertibleType. Dùng .map { $0.map(...) } giữ list, hoặc .flatMap { Observable.from($0) } phát từng product. Nếu mỗi product gọi API, chọn flatMap/concatMap/merge(maxConcurrent:) theo vòng đời và ordering.
 
 ## 6. reduce, reduce(into:) và scan
 
@@ -159,7 +159,7 @@ let counts = ["A", "B", "A"].reduce(into: [String: Int]()) { result, item in
 // ["A":2, "B":1]
 ```
 
-reduce(initial, combine) tích lũy từng bước và trả final accumulator. Empty trả initial. reduce(into:) mutate inout accumulator, thường giảm copy khi build Array/Dictionary. Không đảm bảo mọi reduce(into:) nhanh hơn: đo workload. Tránh dùng reduce với side effects khó đọc khi for loop rõ hơn.
+reduce(initial, combine) tích lũy từng bước và trả final accumulator. Empty trả initial. reduce(into:) mutate inout accumulator, thường giảm copy khi build Array/Dictionary. Không đảm bảo mọi reduce(into:) nhanh hơn: đo khối lượng công việc. Tránh dùng reduce với tác động bên ngoài khó đọc khi for loop rõ hơn.
 
 ```swift
 Observable.from([1,2,3])
@@ -196,7 +196,7 @@ let cart = cartActions.scan(Set<Int>()) { current, action in
 .distinctUntilChanged()
 ```
 
-Pure reducer dễ test, event source serialize; Set không đảm bảo order, nếu UI order cần array + ID dedup. Không giữ mutation side effect trong reducer. Share state nếu nhiều binding, state owner cần tồn tại đúng lifetime.
+Pure reducer dễ test, event source serialize; Set không đảm bảo order, nếu UI order cần array + ID dedup. Không giữ mutation side effect trong reducer. Share state nếu nhiều binding, state owner cần tồn tại đúng vòng đời.
 
 ## 7. sorted, sort, forEach, contains, allSatisfy, first(where:)
 
@@ -247,7 +247,7 @@ let networkLog = makeLogger(prefix: "Network")
 print(networkLog("request failed"))
 ```
 
-Closure composition giúp reuse; tránh capture self mạnh trong stored operator pipeline có lifetime dài. SwiftUI View body không nên sort/filter dataset lớn mỗi recomputation; move derived data vào ViewModel/repository theo nhu cầu.
+Closure composition giúp reuse; tránh capture self mạnh trong stored operator pipeline có vòng đời dài. SwiftUI View body không nên sort/filter dataset lớn mỗi recomputation; move derived data vào ViewModel/repository theo nhu cầu.
 
 ## 9. Thực tế: DTO → Filter → UI, hai cách triển khai
 
@@ -280,7 +280,7 @@ func reactiveRows(_ items: Observable<[CatalogDTO]>) -> Observable<[CatalogRow]>
 }
 ```
 
-Một pure function xử lý business mapping, Rx compose quanh function để mỗi API response tạo list mới. Không flatMap từng row nếu UI cần snapshot cả array. distinctUntilChanged dựa Equatable row/list; expensive equality/sort trên dataset lớn cần profile, background scheduler trước map và main trước render. Nếu name bắt buộc theo backend contract, đừng compactMap bỏ lỗi âm thầm: validate DTO và emit failure/partial data theo policy.
+Một pure function xử lý business mapping, Rx compose quanh function để mỗi API response tạo list mới. Không flatMap từng row nếu UI cần snapshot cả array. distinctUntilChanged dựa Equatable row/list; expensive equality/sort trên dataset lớn cần profile, background scheduler trước map và main trước render. Nếu name bắt buộc theo backend quy ước, đừng compactMap bỏ lỗi âm thầm: validate DTO và emit failure/partial data theo policy.
 
 ### Bài tập
 
@@ -296,7 +296,25 @@ Một pure function xử lý business mapping, Rx compose quanh function để m
 * [RxSwift ObservableType](https://docs.rxswift.org/protocols/observabletype)
 * [Operators cơ bản](operators-foundation.md) · [Traits](traits-subjects-relays.md)
 
+## Collection và stream khác nhau về thời gian
+
+Array.map chạy qua collection có sẵn, còn Observable.map biến đổi từng event khi emit. Với API trả Observable cho mỗi query, map tạo Observable<Observable<Result>> vì chưa flatten inner. Chọn flattening theo yêu cầu concurrency/ordering; không dùng flatMapLatest cho hành động ghi phải xử lý đủ, và không dùng compactMap để giấu lỗi DTO bắt buộc.
+
 ## Kiểm tra kiến thức
+
+### 1. map vs compactMap vs flatMap?
+
+map biến đổi mỗi phần tử thành một output, số lượng giữ tương ứng. compactMap bỏ output nil, hợp parsing optional có chủ đích. Collection.flatMap nối các collection con thành một sequence; Observable.flatMap subscribe/merge các inner stream. Tên giống nhưng temporal semantics khác; xác định đầu vào và đầu ra type trước.
+
+### 2. Tại sao map API trả Observable<Observable<T>>?
+
+Closure trong map trả Observable<T> nên output là một Observable phát giá trị có kiểu Observable<T>, chưa subscribe vào inner. flatMap merge inner, flatMapLatest chỉ theo latest, concatMap nối tiếp. Ví dụ search ưu tiên latest, upload event cần xử lý đủ theo queue; chọn theo business semantics.
+
+### 3. Có nên dùng compactMap bỏ DTO không hợp lệ?
+
+Chỉ nếu quy ước cho phép bỏ item lỗi và có telemetry/recovery phù hợp. ID bắt buộc thiếu mà compactMap silently drop sẽ khiến danh sách không đúng và khó phát hiện backend regression. Phân biệt thành công một phần với failure rõ, map DTO đáng tin sang domain sau validation.
+
+### Câu hỏi ôn tập bổ sung
 
 **Higher-order function là gì?**
 
@@ -305,14 +323,6 @@ Nhận hoặc trả function/closure, ví dụ map và multiplier factory; khôn
 **map và forEach khác gì?**
 
 map trả collection transformed; forEach chủ yếu side effect, không return collection.
-
-**map vs compactMap vs flatMap?**
-
-map một input một output, compactMap bỏ nil, Sequence.flatMap nối nhiều sequence con; Rx flatMap merge inner observable.
-
-**Tại sao map API trả Observable<Observable<T>>?**
-
-Closure trả stream nên map giữ nested type; flatten theo use case (latest/first/parallel/sequential).
 
 **reduce vs scan?**
 
@@ -333,10 +343,6 @@ true; không có element vi phạm predicate. Validate nonempty riêng.
 **Lazy Sequence có giống Observable?**
 
 Cùng trì hoãn evaluation theo mô hình riêng, nhưng Sequence pull/iterate, Rx push events/time/error/dispose. Lazy không tự async.
-
-**Có nên dùng compactMap bỏ DTO không hợp lệ?**
-
-Tùy contract; missing optional có thể bỏ, invalid required data cần error/telemetry/partial policy.
 
 **Array(Set(values)) giữ thứ tự?**
 
