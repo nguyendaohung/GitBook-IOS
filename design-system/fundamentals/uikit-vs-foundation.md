@@ -1,11 +1,16 @@
-# UIKit vs Foundation
+# Swift Standard Library, Foundation và UIKit
 
-1. **UIKit** là một framework để xây dựng giao diện người dùng trên iOS và tvOS (macOS qua Mac Catalyst với UIKit). Nó cung cấp các lớp cho các thành phần giao diện người dùng chính như button, label, textfield, vv. Nó cũng cung cấp các lớp để quản lý và xử lý sự kiện, các animation, và các hiệu ứng giao diện người dùng.
-2. **Foundation** là một framework cơ bản của iOS và tvOS (macOS qua Mac Catalyst với UIKit). Nó cung cấp các lớp cơ bản cho lập trình, tích hợp các kiểu Swift Standard Library như String, Array, Dictionary, các lớp để làm việc với dữ liệu và thời gian, các lớp để xử lý mạng và file, và rất nhiều lớp hỗ trợ khác.
+Khi tạo một project iOS, chúng ta thường thấy import UIKit hoặc Foundation. Ba lớp thư viện này giải quyết ba phạm vi khác nhau: ngôn ngữ và cấu trúc dữ liệu, dịch vụ nền tảng, cuối cùng là giao diện. Hiểu ranh giới giúp một service không phụ thuộc UI và dễ dùng lại trong extension hay unit test.
 
-Có thể nói rằng, UIKit là một framework để xây dựng giao diện người dùng và quản lý sự kiện trong iOS và tvOS (macOS qua Mac Catalyst với UIKit), trong khi Foundation cung cấp các kiểu dữ liệu cơ bản và các lớp hỗ trợ cho lập trình.
+## Ba tầng kiến thức
 
-3. Trong iOS, một **Bundle** là một đối tượng dùng để quản lý tập hợp các tài nguyên liên quan đến một ứng dụng, chẳng hạn như các tập tin .storyboard, .xib, hình ảnh, âm thanh và các tập tin tài nguyên khác. Bundle cung cấp một cách tiện lợi để truy cập và sử dụng các tài nguyên trong ứng dụng của bạn.<br>
+| Tầng | Giải quyết việc gì? | Ví dụ |
+| --- | --- | --- |
+| Swift Standard Library | Kiểu dữ liệu, collection và thuật toán cơ bản của Swift | String, Array, Dictionary, Optional, map |
+| Foundation | Làm việc với dữ liệu, ngày giờ, file, URL và các dịch vụ nền tảng | Data, Date, URLSession, JSONDecoder |
+| UIKit | Xây dựng và quản lý UI iOS | UIView, UIViewController, UILabel |
+
+Trong một feature, API Client dùng Foundation để decode JSON thành model; UIKit nhận model và hiển thị nó. Nhờ không import UIKit vào tầng dữ liệu, ta có thể test logic độc lập hoặc tái sử dụng cho Watch/extension. SwiftUI là một framework UI khác, không thay thế Foundation.
 
 ## Foundation, Swift Standard Library và UIKit
 
@@ -21,10 +26,26 @@ func decode(_ data: Data) throws -> UserDTO {
 
 Domain/network code không cần import UIKit; UI layer dùng UIKit. Bundle.main.url(forResource:withExtension:) tìm resource theo target, Bundle.module cho SPM resources; không hardcode absolute sandbox path.
 
-**Q: Foundation vs standard library?** Foundation APIs hệ thống/data/network; standard library primitive/collection/protocol Swift.
+## Kiểm tra kiến thức
 
-**Q: UIKit có re-export Foundation không?** Thường import UIKit cho phép dùng Foundation types; import Foundation trực tiếp ở module không cần UI để thể hiện dependency.
+**Foundation vs standard library?**
 
-**Q: Bundle.main vs Bundle.module?** main bundle app executable, module SPM resource bundle; framework có bundle riêng.
+Foundation APIs hệ thống/data/network; standard library primitive/collection/protocol Swift.
 
-**Q: UIKit API gọi background được không?** UI creation/mutation theo MainActor/main-thread contract, Foundation không đồng nghĩa mọi API thread-safe.
+**UIKit có re-export Foundation không?**
+
+Thường import UIKit cho phép dùng Foundation types; import Foundation trực tiếp ở module không cần UI để thể hiện dependency.
+
+**Bundle.main vs Bundle.module?**
+
+main bundle app executable, module SPM resource bundle; framework có bundle riêng.
+
+**UIKit API gọi background được không?**
+
+UI creation/mutation theo MainActor/main-thread contract, Foundation không đồng nghĩa mọi API thread-safe.
+
+## Bài thực hành
+
+Tách một hàm parse JSON và một hàm tạo UILabel. Xác định hàm nào chỉ cần Foundation, hàm nào cần UIKit.
+
+**Bài tiếp theo:** [Swift căn bản: kiểu dữ liệu, hàm và control flow](swift-basics.md)

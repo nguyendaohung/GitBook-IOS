@@ -1,6 +1,12 @@
-# Network Framework và NetworkExtension (VPN)
+# Network.framework và NetworkExtension (VPN)
 
-### Định nghĩa
+Network monitoring trả trạng thái đường kết nối, nhưng không bảo đảm API reachable. VPN là route do hệ điều hành quản lý; app lưu configuration, xin quyền phù hợp, còn provider thực hiện tunnel tùy loại VPN. Đừng suy ra một start call đã kết nối thành công.
+
+## Cơ chế hoạt động
+
+Tách ra ba lớp: NWPathMonitor/NWConnection theo dõi và tạo kết nối; backend cung cấp configuration/credentials theo thiết kế; NetworkExtension/system quản lý VPN profile và provider. Người dùng phải cấp quyền phù hợp; observe status và timeout, không dùng network path để chứng minh tunnel hoạt động.
+
+## Các khái niệm cần nắm
 
 Network.framework cung cấp NWPathMonitor, NWConnection (TCP/UDP/TLS), NWListener. URLSession làm việc ở tầng HTTP; NetworkExtension cho system-managed VPN và network extension. Network.framework không tự tạo VPN.
 
@@ -18,6 +24,7 @@ final class NetworkMonitor {
         monitor.start(queue: queue)
     }
 
+    // Sau cancel, tạo NetworkMonitor mới nếu cần theo dõi lại.
     func stop() { monitor.cancel() }
 }
 ```
@@ -58,14 +65,6 @@ Ví dụ Personal VPN đã cấu hình. Với custom tunnel, provider startTunne
 
 CTTelephonyNetworkInfo.serviceCurrentRadioAccessTechnology có thể trả radio technology (LTE, NR...), tùy OS/hardware; không đảm bảo carrier data, signal strength hay tốc độ. Dùng NWPath để biết interface; tránh private API, hiển thị Unknown khi không có dữ liệu.
 
-### Q&A
-
-**Q: VPN khác HTTPS?** VPN tunnel bảo vệ traffic trong phạm vi route đến VPN endpoint; HTTPS mã hóa ứng dụng đến origin. VPN không thay thế HTTPS.
-
-**Q: VPN switch Wi-Fi → 5G?** Theo dõi path/status, engine reconnect/reasserting, backoff, không start song song.
-
-**Q: App bị kill thì VPN sao?** Provider do system quản lý, tùy config/on-demand/OS; không giả định app process luôn chạy.
-
 **Liên hệ:** FastVPN – kết nối một chạm, permission/state, cellular information. Xác nhận engine/protocol thực tế trước khi ghi vào CV.
 
 [Network](https://developer.apple.com/documentation/network) · [Network Extension](https://developer.apple.com/documentation/networkextension)
@@ -85,6 +84,7 @@ final class TCPProbe {
 
     func start(host: String, port: UInt16) {
         guard let port = NWEndpoint.Port(rawValue: port) else { return }
+        stop() // Không để kết nối probe cũ chạy song song.
         let connection = NWConnection(host: NWEndpoint.Host(host),
                                       port: port, using: .tcp)
         self.connection = connection
@@ -141,22 +141,46 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
 Ví dụ khung provider cố ý trả lỗi vì không có engine/server/key negotiation. Không phải VPN chạy được. Provider dùng setTunnelNetworkSettings, NEIPv4Settings/NEIPv6Settings, DNS, MTU và included/excluded routes; packetFlow đọc/ghi IP packets với engine. WireGuard/OpenVPN cần engine phù hợp; không tự viết crypto. Kiểm tra IPv6, DNS leak và route loop theo threat model.
 
-### Test và Q&A
+### Test
 
 Test permission cancel, config invalid, server unreachable, Wi-Fi→cellular, airplane mode, app kill/relaunch, stop lúc connecting, reconnect, IPv6/DNS. Test device thật và entitlement. Không log nội dung traffic.
 
-**Q: NWPathMonitor vs VPN status?** Path phản ánh network route khả dụng; NEVPNStatus phản ánh VPN session. Cả hai không chứng minh endpoint hoạt động.
 
-**Q: VPN app bị kill thì tunnel có tắt?** Provider do system quản lý, tùy configuration/OS; không giả định main app process luôn sống.
+## Kiểm tra kiến thức
 
-**Q: HTTPS có cần khi dùng VPN?** Có. VPN bảo vệ segment tới tunnel endpoint; HTTPS bảo vệ traffic ứng dụng tới origin.
+**VPN khác HTTPS?**
 
-**Bài tập:** Tạo fake VPN state reducer, test duplicate tap, permission denial, timeout, handover và reconnect.
+VPN tunnel bảo vệ traffic trong phạm vi route đến VPN endpoint; HTTPS mã hóa ứng dụng đến origin. VPN không thay thế HTTPS.
 
-## Câu hỏi phỏng vấn tình huống
+**VPN switch Wi-Fi → 5G?**
 
-**Q: VPN connected nhưng API timeout?** Kiểm tra actual request, DNS/routes/MTU/TLS/server, path/NEVPNStatus không đảm bảo endpoint reachable.
+Theo dõi path/status, engine reconnect/reasserting, backoff, không start song song.
 
-**Q: Packet Tunnel provider startTunnel completion success lúc nào?** Sau khi engine/settings/tunnel thật sự sẵn sàng theo contract; skeleton không thay VPN engine.
+**App bị kill thì VPN sao?**
 
-**Q: TCP vs UDP framing?** TCP byte stream cần framing/length prefix, UDP datagram giữ boundary nhưng có loss/reorder; protocol VPN quyết định.
+Provider do system quản lý, tùy config/on-demand/OS; không giả định app process luôn chạy.
+
+**NWPathMonitor vs VPN status?**
+
+Path phản ánh network route khả dụng; NEVPNStatus phản ánh VPN session. Cả hai không chứng minh endpoint hoạt động.
+
+**VPN connected nhưng API timeout?**
+
+Kiểm tra actual request, DNS/routes/MTU/TLS/server, path/NEVPNStatus không đảm bảo endpoint reachable.
+
+**Packet Tunnel provider startTunnel completion success lúc nào?**
+
+Sau khi engine/settings/tunnel thật sự sẵn sàng theo contract; skeleton không thay VPN engine.
+
+**TCP vs UDP framing?**
+
+TCP byte stream cần framing/length prefix, UDP datagram giữ boundary nhưng có loss/reorder; protocol VPN quyết định.
+
+## Bài thực hành
+
+- Tạo fake VPN state reducer, test duplicate tap, permission denial, timeout, handover và reconnect.
+- Vẽ luồng backend trả configuration → app cấu hình → system/provider → status update. Phân biệt lỗi permission, profile và tunnel.
+
+**Bài trước:** [REST API với URLSession, Alamofire và Moya](api-client.md)
+
+**Bài tiếp theo:** [Speed Test: Download, Upload và Latency](speed-test.md)

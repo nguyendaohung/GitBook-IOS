@@ -1,483 +1,157 @@
-# SOLID
+# SOLID: năm nguyên tắc thiết kế
 
-**TÓM TẮT**
+Giả sử một ViewController vừa tải danh sách, parse JSON, cache ảnh, xử lý quảng cáo và render UI. Thay đổi một yêu cầu khiến nhiều phần bị ảnh hưởng. SOLID cung cấp những câu hỏi để chia lại trách nhiệm và giảm coupling; không có nghĩa mỗi method phải thành class mới.
 
-* **The Single Responsibility Principle (SRP)**: 1 class chỉ nên chịu 1 trách nhiệm duy nhất
-* **The Open-Closed Principle (OCP)**: class phải dễ mở rộng nhưng khó chỉnh sửa. Nói đơn giản là bạn có thể thêm function vào class nhưng khó sửa các function hiện tại.
-* **The Liskov Substitution Principle (LSP)**: nôm na là class con nên có thể thay thế class cha mà không phá vỡ logic của ứng dụng
-* **The Interface Segregation Principle (ISP)**: Nguyên lý này nêu lên vấn đề interface quá to, khi kế thừa interface (trong swift thì là protocol) sẽ có những property/method không cần thiết ⇒ Chia ra những interface nhỏ hơn và chỉ kế thừa những interface cần thiết
-*   **The Dependency Inversion Principle (DIP)**:
+## Năm nguyên tắc nhìn từ một feature
 
-    1. High-level modules should not depend on low-level modules. Both should depend on abstractions. Mô đun cấp cao không được phụ thuộc vào mô đun cấp thấp, cả hai phải phụ thuộc vào một định nghĩa trìu tượng hay một giao diện (interface)
-    2. Abstractions should not depend upon details. Details should depend upon abstractions. Định nghĩa trìu tượng (hoặc interface) không được phụ thuộc vào mô đun cụ thể mà ngược lại mô đun cụ thể phải phụ thuộc vào khung trìu tượng.
+| Nguyên tắc | Câu hỏi thiết kế |
+| --- | --- |
+| SRP – Single Responsibility | Type/module có một nhóm trách nhiệm nhất quán hay nhiều lý do độc lập để thay đổi? |
+| OCP – Open/Closed | Thêm behavior mới có thể giữ ổn định code đang sử dụng không? |
+| LSP – Liskov Substitution | Implementation thay thế có giữ contract và kỳ vọng của caller không? |
+| ISP – Interface Segregation | Caller có bị phụ thuộc các method/property không sử dụng không? |
+| DIP – Dependency Inversion | Tầng nghiệp vụ có phụ thuộc trực tiếp chi tiết API/database không? |
 
+Đây là nguyên tắc thiết kế, không phải yêu cầu compiler. Áp dụng khi nó thực sự làm code dễ hiểu, dễ thay đổi, dễ test hơn.
 
+## 1. SRP – Single Responsibility Principle
 
-## **1. Tổng quan**
-
-**SOLID** là viết tắt của 5 chữ cái đầu trong 5 nguyên tắc thiết kế hướng đối tượng. Giúp cho lập trình viên viết ra những đoạn code dễ đọc, dễ hiểu, dễ maintain. Nó được đưa ra bởi [Robert C. Martin](http://www.goodreads.com/author/show/45372.Robert_C_Martin) và Michael Feathers. 5 nguyên tắc đó bao gồm:
-
-* **S**ingle responsibility priciple (SRP)
-* **O**pen/Closed principle (OCP)
-* **L**iskov substitution principe (LSP)
-* **I**nterface segregation principle (ISP)
-* **D**ependency inversion principle (DIP)
-
-## **2. Các nguyên tắc**
-
-### The Single Responsibility Principle (SRP)
-
-> There should never be more than one reason for a class to change. In other words, every class should have only one responsibility.
-
-Nguyên lý này nói rằng mỗi lớp chỉ nên chịu một trách nhiệm (chịu 1 công việc) cụ thể nào đó mà thôi.
-
-Do đó mỗi lần chúng ta tạo/sửa một class. Phải luôn tự hỏi trong lớp này đã đảm nhiệm bao nhiêu vai trò rồi?
-
-Hãy xem ví dụ sau:
+Một controller có thể dùng nhiều method mà vẫn chỉ có trách nhiệm trình bày một màn hình. Tuy nhiên, nếu nó gọi API, parse JSON, lưu DB và render, mỗi thay đổi backend hoặc storage lại buộc sửa UI. Hãy tách các responsibility có lý do thay đổi riêng.
 
 ```swift
-class Handler {
+protocol FaceRemoteSource {
+    func fetchNames() async throws -> [String]
+}
+protocol FaceLocalStore {
+    func save(_ names: [String]) async throws
+}
 
-    func handle() {
-        let data = requestDataToAPI()
-        let array = parse(data: data)
-        saveToDB(array: array)
-    }
+struct SyncFaces {
+    let remote: any FaceRemoteSource
+    let local: any FaceLocalStore
 
-    private func requestDataToAPI() -> Data {
-        // send API request and wait for the response
-    }
-
-    private func parse(data: Data) -> [String] {
-        // parse the data and create the array
-    }
-
-    private func saveToDB(array: [String]) {
-        // save the array in a database (CoreData/Realm/...)
+    func execute() async throws {
+        let names = try await remote.fetchNames()
+        try await local.save(names)
     }
 }
 ```
 
-Sau khi mọi người đọc đoạn code trên, thì mọi người thấy class trên chịu trách nhiệm làm bao nhiêu công việc?
+Remote source phụ trách HTTP/mapping, local store phụ trách persistence. SyncFaces điều phối đồng bộ; nó không phải class một method bắt buộc, mà là một trách nhiệm nghiệp vụ. Trong app thật, validate model trước save. Inject fake remote/local để test sync mà không cần mạng hoặc UI.
 
-Class _**Handler**_ chịu trách nhiệm lấy data từ API (1), parse data sang kiểu mảng string (2) và lưu data vào database (3). Áp dụng vào dự án thực tế, chúng ta dùng Alamofire để call API (1), ObjectMapper để parse data (2) và dùng CoreData để lưu data vào database (3). Đến lúc đó, code ở ví dụ sẽ trở nên cồng kềnh, khó bảo trì vào mở rộng.
+## 2. OCP – Open/Closed Principle
 
-Cách xử lý:
+Nếu Gallery cần hỗ trợ nhiều loại preview (ảnh local và ảnh mạng), không nên để render service sửa switch lớn mỗi khi có một nguồn mới. Định nghĩa capability ổn định, sau đó thêm implementation tại nơi phối hợp dependency.
 
 ```swift
-class Handler {
+import Foundation
 
-    let apiHandler: APIHandler
-    let parseHandler: ParseHandler
-    let dbHandler: DBHandler
-
-    init(apiHandler: APIHandler, parseHandler: ParseHandler, dbHandler: DBHandler) {
-        self.apiHandler = apiHandler
-        self.parseHandler = parseHandler
-        self.dbHandler = dbHandler
-    }
-
-    func handle() {
-        let data = apiHandler.requestDataToAPI()
-        let array = parseHandler.parse(data: data)
-        dbHandler.saveToDB(array: array)
-    }
+protocol PreviewSource {
+    func load() async throws -> Data
 }
 
-class APIHandler {
-
-    func requestDataToAPI() -> Data {
-        // send API request and wait the response
-    }
-}
-
-class ParseHandler {
-
-    func parse(data: Data) -> [String] {
-        // parse the data and create the array
-    }
-}
-
-class DBHandler {
-
-    func saveToDB(array: [String]) {
-        // save the array in a database (CoreData/Realm/...)
+struct PreviewLoader {
+    let source: any PreviewSource
+    func load() async throws -> Data {
+        try await source.load()
     }
 }
 ```
 
-Nguyên lý này giúp class của bạn clean nhất có thể. Ngoài ra, ở ví dụ đầu tiên, bạn không thể test được _**requestDataToAPI**_, _**parse**_ and _**saveToDB**_ một cách trực tiếp, vì nó là các private methods. Sau khi sửa lại code, chúng ra có thể dễ dàng testing các hàm này.
+Thêm FilePreviewSource hoặc NetworkPreviewSource conform contract không cần sửa PreviewLoader. Ví dụ code cần Foundation import; các implementation cần kiểm tra lỗi. OCP không có nghĩa tuyệt đối không sửa code; sửa bug hoặc thiết kế lại contract khi yêu cầu đổi là bình thường. Đừng thêm abstraction chỉ vì giả định tương lai.
 
-### The Open-Closed Principle (OCP)
+## 3. LSP – Liskov Substitution Principle
 
-> Software entities ... should be open for extension, but closed for modification.
+Giả sử Rectangle cho caller đặt width và height độc lập rồi tính area. Nếu Square kế thừa Rectangle nhưng buộc hai chiều luôn bằng nhau, đặt height = 7 rồi width = 5 trả area = 25 thay vì 35 như caller mong đợi. Quan hệ toán học is-a chưa đủ nếu behavior không thay thế được.
 
-Nguyên lý nói rằng chúng ta không nên sửa đổi class có sẵn, chỉ nên mở rộng nó.
-
-Nếu bạn muốn tạo một lớp dễ bảo trì, thì phải có 2 điều kiện quan trọng sau đây:
-
-* Open for extension: Có thể dễ dàng thêm và thay đổi hành vi (behaviours) của class đó 1 cách dễ dàng.
-* Close for modification: Không được thay đổi những hành vi đã có sẵn của class.
-
-Chúng ta có ví dụ sau, class _**Logger**_ có nhiệm vụ in ra chi tiết những lớp _**Car**_
+Tách contract chỉ mô tả điều chung thực sự cần: khả năng tính diện tích.
 
 ```swift
-class Logger {
+protocol AreaComputing { var area: Int { get } }
 
-    func printData() {
-        let cars = [
-            Car(name: "Batmobile", color: "Black"),
-            Car(name: "SuperCar", color: "Gold"),
-            Car(name: "FamilyCar", color: "Grey")
-        ]
-
-        cars.forEach { car in
-            print(car.printDetails())
-        }
-    }
+struct Rectangle: AreaComputing {
+    let width: Int
+    let height: Int
+    var area: Int { width * height }
 }
-
-class Car {
-    let name: String
-    let color: String
-
-    init(name: String, color: String) {
-        self.name = name
-        self.color = color
-    }
-
-    func printDetails() -> String {
-        return "I'm \(name) and my color is \(color)"
-    }
+struct Square: AreaComputing {
+    let edge: Int
+    var area: Int { edge * edge }
 }
 ```
 
-Vậy nếu chúng ta muốn class _**Logger**_ in thêm chi tiết của lớp mới khác, thì chúng ta phải thay đổi hàm _**printData()**_ mỗi lần như vậy. Điều này vi phạm nguyên lý OCP mà chúng ta đang giới thiệu.
+Trong iOS, một CacheRepository conform protocol cần tôn trọng contract fetch/save, không trả dữ liệu giả thành công khi thực tế lỗi. LSP không yêu cầu implementation giống nhau; yêu cầu caller được bảo toàn kỳ vọng, precondition/postcondition và error semantics hợp lệ.
 
-Ví dụ mình sẽ thêm 1 class _**Bicycle**_. Mọi người sẽ thấy mình phải thay đổi lại hàm _**printData()**_ của class _**Logger**_
+## 4. ISP – Interface Segregation Principle
+
+Protocol quá rộng có thể buộc một consumer chỉ cần đọc dữ liệu phải implement save, delete, sync không dùng. Tách capability để type chỉ phụ thuộc vào hành vi cần thiết.
 
 ```swift
-class Logger {
-
-    func printData() {
-        let cars = [
-            Car(name: "Batmobile", color: "Black"),
-            Car(name: "SuperCar", color: "Gold"),
-            Car(name: "FamilyCar", color: "Grey")
-        ]
-
-        cars.forEach { car in
-            print(car.printDetails())
-        }
-
-        let bicycles = [
-            Bicycle(type: "BMX"),
-            Bicycle(type: "Tandem")
-        ]
-
-        bicycles.forEach { bicycles in
-            print(bicycles.printDetails())
-        }
-    }
+protocol FaceReading {
+    func loadIDs() async throws -> [String]
 }
-
-class Car {
-    let name: String
-    let color: String
-
-    init(name: String, color: String) {
-        self.name = name
-        self.color = color
-    }
-
-    func printDetails() -> String {
-        return "I'm \(name) and my color is \(color)"
-    }
-}
-
-class Bicycle {
-    let type: String
-
-    init(type: String) {
-        self.type = type
-    }
-
-    func printDetails() -> String {
-        return "I'm a \(type)"
-    }
+protocol FaceWriting {
+    func add(id: String) async throws
+    func remove(id: String) async throws
 }
 ```
 
-**Cách giải quyết:** Chúng ta sẽ tạo ra 1 protocol **Printable**, những class phương tiện (_**Car**_, _**Bicycle**_) sẽ conform protocol này. Mà hàm _**printData()**_ sẽ in ra 1 mảng của **Printable**
+Watch widget chỉ cần FaceReading; màn hình Edit dùng thêm FaceWriting. Tương tự, button chỉ tap không nên bị yêu cầu implement long press/double tap rỗng. Tuy nhiên, không tách mọi method thành một protocol nếu chúng thực sự là một contract gắn kết.
 
-Bằng cách đó, chúng ta đã tạo thêm 1 lớp trừu tượng nằm giữa _**printData()**_ và lớp cần in dữ liệu. Cho phép thêm những lớp mới (ví dụ như _**Bicycle**_) mà không cầ phải thay đổi code trong hàm _**printData()**_
+## 5. DIP – Dependency Inversion Principle
 
-```swift
-protocol Printable {
-    func printDetails() -> String
-}
+Business rule không nên import SDK database, network hoặc UI chỉ để thực hiện một phép điều phối. High-level module và low-level implementation phụ thuộc abstraction phù hợp; chi tiết triển khai tuân theo abstraction, không ngược lại.
 
-class Logger {
+```text
+Mã nguồn: Feature/Domain -> FavoritesRepository (protocol)
+                                    ^
+                              Realm/CoreData implementation
 
-    func printData() {
-        let cars: [Printable] = [
-            Car(name: "Batmobile", color: "Black"),
-            Car(name: "SuperCar", color: "Gold"),
-            Car(name: "FamilyCar", color: "Grey"),
-            Bicycle(type: "BMX"),
-            Bicycle(type: "Tandem")
-        ]
-
-        cars.forEach { car in
-            print(car.printDetails())
-        }
-    }
-}
-
-class Car: Printable {
-    let name: String
-    let color: String
-
-    init(name: String, color: String) {
-        self.name = name
-        self.color = color
-    }
-
-    func printDetails() -> String {
-        return "I'm \(name) and my color is \(color)"
-    }
-}
-
-class Bicycle: Printable {
-    let type: String
-
-    init(type: String) {
-        self.type = type
-    }
-
-    func printDetails() -> String {
-        return "I'm a \(type)"
-    }
-}
+Runtime: ViewModel -> UseCase -> concrete Repository được inject
 ```
 
-### The Liskov Substitution Principle (LSP)
+Dependency Injection là cách đưa concrete object từ composition root vào UseCase/ViewModel. DIP là nguyên tắc về hướng dependency, DI là kỹ thuật cung cấp dependency; hai thuật ngữ không đồng nhất.
 
-> Functions that use pointers or references to base classes must be able to use objects of derived classes without knowing it
+## Vận dụng trong MVVM + Clean Architecture
 
-Nguyên lý này nói rằng: nếu class A là class con của class B. Thì những hàm trong class A phải thực hiện những hành động giống với class B. Để hiểu hơn nguyên lý này. Chúng ta hãy xem ví dụ sau:
+Một feature Favorites có View nhận action và render state, ViewModel điều phối nghiệp vụ, UseCase giữ rule, Repository abstraction mô tả contract còn Data implementation làm API/cache. Áp dụng SOLID tại boundary cần thiết, không biến một screen nhỏ thành hàng chục lớp.
 
-```swift
-class Rectangle {
-    var width: Int
-    var height: Int
+[Đọc tiếp Dependency Injection](dependency-injection.md) · [Architecture và Design Pattern](architecture-vs-design-pattern.md)
 
-    init(width: Int, height: Int) {
-        self.width = width
-        self.height = height
-    }
-
-    func area() -> Int {
-        return width * height
-    }
-}
-
-class Square: Rectangle {
-    override var width: Int {
-        didSet {
-            super.height = width
-        }
-    }
-
-    override var height: Int {
-        didSet {
-            super.width = height
-        }
-    }
-}
-```
-
-Chúng ta có class _**Rectangle**_ và 1 hàm tính diện tích (chiều dài nhân chiều rộng), class _**Square**_ vì là hình vuông nên chúng ta có chiều dài bằng chiều rộng.
-
-Chúng ta hãy xem cách tính diện tích của class _**Square**_:
-
-```swift
-func main() {
-    let square = Square(width: 10, height: 10)
-
-    let rectangle: Rectangle = square
-
-    rectangle.height = 7
-    rectangle.width = 5
-
-    print(rectangle.area())
-    // As a rectangle we should expect the area as 7 x 5 = 35, but we got 5 x 5 = 25
-}
-```
-
-Theo nguyên lý **LSP**, vì class _**Square**_ kế thừa từ class _**Rectangle**_. Nên hàm _**area()**_ phải luôn có giá trị bằng chiều dài nhân với chiều rộng (ở đây là 7x5 = 35). Tuy nhiên chúng ta lại nhận được diện tích là 25. Do đó, ví dụ trên đã vi phạm nguyên lý **LSP** này.
-
-**Cách giải quyết:** Chúng ta sử dụng protocol _**Geometrics**_ chứa hàm tính diện tích. Vậy class _**Square**_ không còn kế thừa từ class _**Rectangle**_ nữa. Mà cả 2 class này kế thừa từ protocol.
-
-```swift
-protocol Geometrics {
-    func area() -> Int
-}
-
-class Rectangle: Geometrics {
-    var width: Int
-    var height: Int
-
-    init(width: Int, height: Int) {
-        self.width = width
-        self.height = height
-    }
-
-    func area() -> Int {
-        return width * height
-    }
-}
-
-class Square: Geometrics {
-    var edge: Int
-
-    init(edge: Int) {
-        self.edge = edge
-    }
-
-    func area() -> Int {
-        return edge * edge
-    }
-}
-```
-
-```swift
-func main() {
-    let rectangle: Geometrics = Rectangle(width: 10, height: 5)
-    print(rectangle.area()) // 10*5 = 50
-
-    let rectangle2: Geometrics = Square(edge: 5)
-    print(rectangle2.area()) // 5*5 = 25
-}
-```
-
-### The Interface Segregation Principle (ISP)
-
-> Many client-specific interfaces are better than one general-purpose interface.
-
-Nguyên lý này giới thiệu 1 trong những vấn đề của lập trình hướng đối tượng: interface quá to (the fat interface). Interface quá to, nghĩa là trong interface đó (ở trong lập trình iOS có thể hiểu interface là protocol) có quá nhiều hàm/thuộc tính. Nó chứa nhiều thông tin không cần thiết. Hãy xem ví dụ sau:
-
-Chúng ta có protocol _**GestureProtocol**_ với hàm **didTap()**
-
-```swift
-protocol GestureProtocol {
-    func didTap()
-}
-```
-
-Sau 1 thời gian chúng ta làm việc, thì protocol này phình to ra. Như sau:
-
-```swift
-protocol GestureProtocol {
-    func didTap()
-    func didDoubleTap()
-    func didLongPress()
-}
-```
-
-Class _**SuperButton**_ của chúng ta cần cả 3 hàm trên, nên nó sẽ đúng khi chúng ta inform (kế thừa) _**SuperButton**_ với _**GestureProtocol**_
-
-```swift
-class SuperButton: GestureProtocol {
-    func didTap() {
-        // send tap action
-    }
-
-    func didDoubleTap() {
-        // send double tap action
-    }
-
-    func didLongPress() {
-        // send long press action
-    }
-}
-```
-
-Tuy nhiên, bắt đầu phát sinh 1 vấn đề khác là: chúng ta có 1 class _**PoorButton**_. Và class này chỉ cần duy nhất 1 hàm _**didTap()**_
-
-```swift
-class PoorButton: GestureProtocol {
-    func didTap() {
-        // send tap action
-    }
-
-    func didDoubleTap() { }
-
-    func didLongPress() { }
-}
-```
-
-Vậy là class _**PoorButton**_ này bỏ trống 2 hàm _**didDoubleTap()**_ và _**didLongPress()**_, nghĩa là chúng ta đã truyền bị dư 2 hàm không sử dụng cho class _**PoorButton**_. Do đó đã vi phạm nguyên lý **ISP** chúng ta đang đề cập ở đây.
-
-**Cách giải quyết:** Đưa những hàm này ra thành các protocol riêng lẻ. Và chỉ truyền những protocol cần thiết.
-
-```swift
-protocol TapProtocol {
-    func didTap()
-}
-
-protocol DoubleTapProtocol {
-    func didDoubleTap()
-}
-
-protocol LongPressProtocol {
-    func didLongPress()
-}
-
-class SuperButton: TapProtocol, DoubleTapProtocol, LongPressProtocol {
-    func didTap() {
-        // send tap action
-    }
-
-    func didDoubleTap() {
-        // send double tap action
-    }
-
-    func didLongPress() {
-        // send long press action
-    }
-}
-
-class PoorButton: TapProtocol {
-    func didTap() {
-        // send tap action
-    }
-}
-```
-
-### The Dependency Inversion Principle (DIP)
-
-> 1. High level modules should not depend upon low level modules. both should depend upon abstractions.
-> 2. Abstractions should not depend upon details. details should depend upon abstractions.
-
-Nguyên lý này khá quan trọng đối với lập trình viên. Và nó cũng liên quan đến **Dependency Injection** (DJ). Vậy **Dependency Inversion** (DI) là gì? Và DJ là gì? Giữa DI và DJ có mối quan hệ như thế nào? Mình sẽ giới thiệu ở bài blog sau.
-
-## **3. Kết luận**
-
-Nếu bạn làm theo nguyên lý SOLID,  bạn có thể tăng chất lượng code của mình. Code của chúng ta sẽ trở nên dễ đọc, dễ bảo trì và dễ mở rộng hơn cho sau này. Tuy nhiên, để áp dụng nguyên lý SOLID vào dự án thực tế sẽ có nhiều khó khăn hơn. Nhưng vì thế, chúng ta càng phải nên nắm vững kiến thức nền tảng này để có thể áp dụng và sửa đổi khi làm dự án thực tế nhé.
-
-## SOLID – Q&A tình huống iOS
+## SOLID: vận dụng
 
 SRP là một lý do thay đổi (actor/stakeholder), không phải chỉ một method. OCP ưu tiên extension point phù hợp, không cấm sửa code khi bug/requirement đổi. LSP subtype phải giữ contract/invariant/precondition/postcondition, không chỉ compile. ISP protocol nhỏ theo client needs. DIP dependency source hướng abstraction; DI là kỹ thuật cung cấp dependency, không đồng nghĩa DIP.
 
-**Q: SRP với ViewController 1000 dòng?** Tách presentation/state, API/repository, navigation và reusable view theo lý do thay đổi; không chia file tùy tiện.
+## Kiểm tra kiến thức
 
-**Q: OCP ví dụ?** Payment/cache strategy protocol, thêm implementation mới mà caller không sửa switch liên tục; tránh abstraction khi chưa cần.
+**SRP với ViewController 1000 dòng?**
 
-**Q: LSP ví dụ vi phạm?** Subtype làm method hợp lệ của base throw vì không hỗ trợ hành vi; tách protocol/contract đúng.
+Tách presentation/state, API/repository, navigation và reusable view theo lý do thay đổi; không chia file tùy tiện.
 
-**Q: ISP ví dụ?** ReadOnlyRepository chỉ fetch, writer protocol riêng; view read-only không implement delete rỗng.
+**OCP ví dụ?**
 
-**Q: DIP vs DI?** DIP là nguyên tắc high/low-level phụ thuộc abstraction; DI inject concrete implementation qua initializer để thực hiện.
+Payment/cache strategy protocol, thêm implementation mới mà caller không sửa switch liên tục; tránh abstraction khi chưa cần.
 
-**Q: Có phải SOLID luôn cần nhiều protocol?** Không, cân bằng complexity, testability và khả năng thay đổi; tránh lớp chỉ forward.
+**LSP ví dụ vi phạm?**
+
+Subtype làm method hợp lệ của base throw vì không hỗ trợ hành vi; tách protocol/contract đúng.
+
+**ISP ví dụ?**
+
+ReadOnlyRepository chỉ fetch, writer protocol riêng; view read-only không implement delete rỗng.
+
+**DIP vs DI?**
+
+DIP là nguyên tắc high/low-level phụ thuộc abstraction; DI inject concrete implementation qua initializer để thực hiện.
+
+**Có phải SOLID luôn cần nhiều protocol?**
+
+Không, cân bằng complexity, testability và khả năng thay đổi; tránh lớp chỉ forward.
+
+## Bài thực hành
+
+Chọn service đang có nhiều trách nhiệm, tách UI/data theo lý do thay đổi rồi viết fake repository; giải thích trade-off.
+
+**Bài trước:** [Architecture, Design Pattern và Programming Paradigm](architecture-vs-design-pattern.md)
+
+**Bài tiếp theo:** [Design Pattern: phân loại và cách lựa chọn](design-pattern/README.md)

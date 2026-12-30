@@ -1,6 +1,12 @@
-# VIP (Clean Swift)
+# VIP (Clean Swift): ViewController, Interactor và Presenter
 
-### Định nghĩa
+Một screen có thể gửi Request vào Interactor, nhận Response qua Presenter rồi render ViewModel. Luồng một chiều giúp mô tả rõ boundary nghiệp vụ và format UI. Router chịu điều hướng và truyền dữ liệu phù hợp giữa scenes.
+
+## Cơ chế hoạt động
+
+Ví dụ LoadFavorites: ViewController gửi Request chứa user intent, Interactor đọc Repository và tạo Response, Presenter format title/count thành ViewModel rồi ViewController display. Navigation là responsibility của Router; Interactor không dùng UIView.
+
+## Các khái niệm cần nắm
 
 VIP = ViewController, Interactor, Presenter. Flow unidirectional: ViewController gửi Request → Interactor xử lý business → Presenter format Response thành ViewModel → ViewController display. Router điều hướng/data passing; Worker hỗ trợ service/API/DB. Clean Swift áp dụng boundary theo scene, không phải tất cả Clean Architecture đều VIP.
 
@@ -49,14 +55,30 @@ Ví dụ cần Foundation; VC conform ProfileDisplay, inject interactor/presente
 
 Ưu: separation rõ, test Interactor/Presenter, flow predictable; phù hợp module lớn. Nhược: nhiều file/protocol/model Request/Response/ViewModel, boilerplate cho màn hình nhỏ. MVVM thường nhẹ hơn, ViewModel trực tiếp expose state. VIP Presenter không phải MVP Presenter hoàn toàn; Interactor giữ business.
 
-**Q: VIP vs VIPER?** VIP tập trung unidirectional scene cycle; VIPER có View/Interactor/Presenter/Entity/Router, Presenter điều phối View và Interactor theo module.
 
-**Bài tập:** Scene load profile success/error, test Interactor bằng fake worker và Presenter format.
+## Kiểm tra kiến thức
 
-## Câu hỏi phỏng vấn tình huống
+**VIP vs VIPER?**
 
-**Q: Request, Response, ViewModel khác nhau?** Request input của scene, Response kết quả business, ViewModel format display; boundary giúp test và tránh UIKit dependency.
+VIP tập trung unidirectional scene cycle; VIPER có View/Interactor/Presenter/Entity/Router, Presenter điều phối View và Interactor theo module.
 
-**Q: Worker và Interactor khác gì?** Worker thao tác API/DB/service; Interactor điều phối use case/business, không format UI.
+**Request, Response, ViewModel khác nhau?**
 
-**Q: VIP có tránh retain cycle tự động?** Không, Presenter weak view, Router/VC ownership rõ, cancel async task và observer.
+Request input của scene, Response kết quả business, ViewModel format display; boundary giúp test và tránh UIKit dependency.
+
+**Worker và Interactor khác gì?**
+
+Worker thao tác API/DB/service; Interactor điều phối use case/business, không format UI.
+
+**VIP có tránh retain cycle tự động?**
+
+Không, Presenter weak view, Router/VC ownership rõ, cancel async task và observer.
+
+## Bài thực hành
+
+- Scene load profile success/error, test Interactor bằng fake worker và Presenter format.
+- Vẽ một flow LoadFavorites qua Request, Response, ViewModel; test Interactor không dùng UIKit.
+
+**Bài trước:** [MVVM: Model, View và ViewModel](mvvm.md)
+
+**Bài tiếp theo:** [VIPER: View, Interactor, Presenter, Entity và Router](viper.md)

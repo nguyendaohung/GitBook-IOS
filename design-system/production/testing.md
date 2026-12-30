@@ -1,6 +1,12 @@
-# Unit Test, UI Test và Swift Testing
+# Unit Test, Integration Test, UI Test và Swift Testing
 
-### Định nghĩa
+Kiểm thử đúng giúp xác nhận behavior quan trọng mà không phụ thuộc chi tiết UI. Unit test dùng fake dependency; integration test kiểm tra boundary; UI test xác nhận user flow. Chọn XCTest hoặc Swift Testing theo loại test/toolchain.
+
+## Cơ chế hoạt động
+
+Bắt đầu với behavior: khi repository trả lỗi, ViewModel phát state failure. Unit test fake repository xác nhận state; integration test kiểm tra DTO/DB boundary; UI test mở màn hình bằng user action. Nếu mọi test đều cần network/real UI, suite chậm và không ổn định.
+
+## Các khái niệm cần nắm
 
 Unit test kiểm tra logic nhỏ độc lập; integration test kiểm tra boundary/service/database; UI test kiểm tra user flow qua XCUITest. XCTest hỗ trợ unit/UI/performance; Swift Testing (Xcode 16+, Swift 6 toolchain) cung cấp @Test, #expect, parameterized test, không thay thế XCUITest.
 
@@ -8,27 +14,24 @@ Unit test kiểm tra logic nhỏ độc lập; integration test kiểm tra bound
 
 ```swift
 import XCTest
+@testable import WatchFaces // Thay bằng tên module app của bạn.
 
 final class SpeedTests: XCTestCase {
-    func testMegabitsPerSecond() {
-        let bytes: Double = 10_000_000
-        let seconds: Double = 2
-        XCTAssertEqual(bytes * 8 / seconds / 1_000_000, 40,
-                       accuracy: 0.001)
+    func testMegabitsPerSecond() throws {
+        let actual = try XCTUnwrap(
+            megabitsPerSecond(bytes: 10_000_000, elapsed: 2)
+        )
+        XCTAssertEqual(actual, 40, accuracy: 0.001)
+    }
+
+    func testInvalidDuration() {
+        XCTAssertNil(megabitsPerSecond(bytes: 100, elapsed: 0))
+        XCTAssertNil(megabitsPerSecond(bytes: 100, elapsed: -1))
     }
 }
 ```
 
-Production nên gọi hàm thật từ app module bằng @testable import; ví dụ trên minh họa assertion. Arrange–Act–Assert; test boundary, error, cancellation, timeout và state transition.
-
-```swift
-import Testing
-
-@Test(arguments: [0, 1, 100])
-func nonNegativeCount(count: Int) {
-    #expect(count >= 0)
-}
-```
+Đưa hàm `megabitsPerSecond` trong [bài Speed Test](../networking/speed-test.md) vào app target và test target import module đó. Test phải gọi chính hàm production; nếu viết lại phép tính ngay trong assertion, lỗi trong app vẫn có thể lọt qua. Arrange–Act–Assert; test boundary, error, cancellation, timeout và state transition.
 
 ### Testability
 
@@ -38,14 +41,6 @@ func nonNegativeCount(count: Int) {
 * Core Data in-memory store cho logic, SQLite temp store cho migration; StoreKit configuration/sandbox cho purchase.
 * UI test launch arguments, accessibilityIdentifier ổn định, waitForExistence, mock backend nếu phù hợp. Test purchase/permissions/extension/VPN/watch trên device thật; simulator không đủ.
 * CI chạy test, coverage là tín hiệu chứ không phải chất lượng; ưu tiên critical flow và regression.
-
-### Q&A
-
-**Q: Mock vs Stub?** Stub cung cấp data; mock kiểm tra interaction; fake là implementation đơn giản.
-
-**Q: Test API không gọi mạng thật?** Inject client/repository hoặc URLProtocol, fixture và assert error mapping.
-
-**Q: Test race condition?** Controlled scheduler/clock, nhiều task, assertion invariant; chạy Thread Sanitizer khi phù hợp.
 
 **Liên hệ:** Map4D search, FastVPN speed math/state, StoreKit entitlement, Call ID spam normalization, Watch Faces sync dedup.
 
@@ -138,11 +133,11 @@ Ví dụ standalone để học; production đưa Product/ViewModel vào app mod
 
 ```swift
 import Testing
+@testable import WatchFaces
 
-@Test(arguments: [0, 1, 10])
-func speedIsNonNegative(bytes: Int) {
-    let mbps = Double(bytes) * 8 / 1_000_000
-    #expect(mbps >= 0)
+@Test(arguments: [0, -1])
+func invalidDuration(seconds: Int) {
+    #expect(megabitsPerSecond(bytes: 100, elapsed: Double(seconds)) == nil)
 }
 ```
 
@@ -173,18 +168,46 @@ final class LoginUITests: XCTestCase {
 
 App test build phải hỗ trợ launch arguments và accessibilityIdentifier; fake backend chỉ test configuration, không vô hiệu security production. waitForExistence thay sleep, test accessibility IDs thay text localization. Reset state giữa tests. Test matrix iOS/device/language/permission/offline.
 
-**Q: Test async API không chờ mạng thật?** Inject repository/transport; URLProtocol fixture, fake clock.
 
-**Q: Unit test vs UI test?** Unit nhanh và isolated, UI test end-to-end user flow; bổ sung integration ở boundary.
+## Kiểm tra kiến thức
 
-**Bài tập:** Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
+**Mock vs Stub?**
 
-## Câu hỏi phỏng vấn tình huống
+Stub cung cấp data; mock kiểm tra interaction; fake là implementation đơn giản.
 
-**Q: Test async cancellation không sleep?** Inject controllable fake/clock, signal start, cancel task và resolve fake theo contract, assert state và stale result; RxTest virtual time cho reactive.
+**Test race condition?**
 
-**Q: Test migration SwiftData/Core Data dùng in-memory đủ?** Không, disk store schema cũ mở schema mới, verify data/relations; in-memory tốt cho CRUD logic.
+Controlled scheduler/clock, nhiều task, assertion invariant; chạy Thread Sanitizer khi phù hợp.
 
-**Q: Coverage 100% có đủ?** Không, branch/edge cases/assertion quality và critical flow quan trọng; test behavior/error/cancellation, integration/device.
+**Test async API không chờ mạng thật?**
 
-**Q: UI test flaky xử lý?** Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence/conditions, reset state; không tăng sleep tùy ý.
+Inject repository/transport; URLProtocol fixture, fake clock.
+
+**Unit test vs UI test?**
+
+Unit nhanh và isolated, UI test end-to-end user flow; bổ sung integration ở boundary.
+
+**Test async cancellation không sleep?**
+
+Inject controllable fake/clock, signal start, cancel task và resolve fake theo contract, assert state và stale result; RxTest virtual time cho reactive.
+
+**Test migration SwiftData/Core Data dùng in-memory đủ?**
+
+Không, disk store schema cũ mở schema mới, verify data/relations; in-memory tốt cho CRUD logic.
+
+**Coverage 100% có đủ?**
+
+Không, branch/edge cases/assertion quality và critical flow quan trọng; test behavior/error/cancellation, integration/device.
+
+**UI test flaky xử lý?**
+
+Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence/conditions, reset state; không tăng sleep tùy ý.
+
+## Bài thực hành
+
+- Viết test success/empty/failure/cancel cho ViewModel, test pagination duplicate và 401 refresh single-flight.
+- Viết test ViewModel loading/content/error với fake repository, integration decode JSON và UI test mở detail.
+
+**Đề cương phần:** [Phần 11. Testing, Performance và Release](README.md)
+
+**Bài tiếp theo:** [Instruments và Production Debugging](performance.md)

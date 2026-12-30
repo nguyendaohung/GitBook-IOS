@@ -1,6 +1,12 @@
 # Speed Test: Download, Upload và Latency
 
-### Định nghĩa
+Speed Test phải định nghĩa đang đo throughput hay latency. Nếu đơn vị, payload, thời gian và network path không được kiểm soát, con số hiển thị có thể sai. Hãy xây state machine đo thử trước khi tối ưu thuật toán.
+
+## Cơ chế hoạt động
+
+Quy trình đo gồm chọn endpoint, warm-up, đếm byte thực nhận/gửi, đo elapsed bằng thời gian monotonic, tính Mbps và cập nhật UI theo sample. Network path, server capacity, caching và payload ảnh hưởng kết quả. Latency cần nêu rõ HTTP timing hay loại phép đo khác.
+
+## Các khái niệm cần nắm
 
 Throughput là lượng dữ liệu thực truyền mỗi giây; bandwidth là năng lực đường truyền. Mbps = bytes * 8 / elapsedSeconds / 1_000_000. MB/s khác Mbps (8 lần). Latency là thời gian khứ hồi; ICMP RTT khác TCP connect time/HTTP latency/TTFB. Jitter là biến thiên latency; packet loss là tỷ lệ packet mất.
 
@@ -16,26 +22,41 @@ Throughput là lượng dữ liệu thực truyền mỗi giây; bandwidth là n
 import Foundation
 
 func megabitsPerSecond(bytes: Int64, elapsed: TimeInterval) -> Double? {
-    guard bytes >= 0, elapsed > 0 else { return nil }
+    guard bytes >= 0, elapsed.isFinite, elapsed > 0 else { return nil }
     return Double(bytes) * 8 / elapsed / 1_000_000
 }
 
+// Mỗi instance chỉ dành cho một download task, delegate queue serial.
 final class DownloadCounter: NSObject, URLSessionDataDelegate {
     private var bytes: Int64 = 0
-    private let started = ProcessInfo.processInfo.systemUptime
+    private var started: TimeInterval?
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
+                    didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode) else {
+            completionHandler(.cancel)
+            return
+        }
+        bytes = 0
+        started = ProcessInfo.processInfo.systemUptime
+        completionHandler(.allow)
+    }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask,
                     didReceive data: Data) {
+        guard let started else { return }
         bytes += Int64(data.count)
         let elapsed = ProcessInfo.processInfo.systemUptime - started
         if let speed = megabitsPerSecond(bytes: bytes, elapsed: elapsed) {
-            print(speed) // Minh họa; throttle UI sample trong production.
+            print(speed) // Throttle UI update trong production.
         }
     }
 }
 ```
 
-Một counter cho một lần đo, tạo ngay trước resume, delegate queue serial, kiểm tra status/didCompleteWithError. data.count là bytes delegate nhận, không nhất thiết wire bytes. Monotonic clock tránh wall-clock thay đổi.
+Một counter cho một lần đo, dùng URLSession riêng với delegate queue serial. Đo bắt đầu khi nhận response 2xx, nên không gồm DNS/TCP/TLS đến lúc nhận header. Kiểm tra didCompleteWithError trước khi công bố kết quả cuối, không coi progress là một test thành công. data.count là bytes delegate nhận, không nhất thiết wire bytes. Monotonic clock tránh wall-clock thay đổi.
 
 ### Edge cases
 
@@ -43,14 +64,6 @@ Một counter cho một lần đo, tạo ngay trước resume, delegate queue se
 * Run ID tránh kết quả cũ ghi đè test mới; timeout, captive portal, no network, low data mode.
 * Speed test tốn data/pin, thông báo trước cellular, giới hạn duration/bytes.
 * Test math với fake clock/transport, 0 duration, interrupted transfer; đo device thật.
-
-### Q&A
-
-**Q: Download 10 MB trong 2 giây?** 40 Mbps (MB thập phân).
-
-**Q: HTTP ping giống ICMP?** Không, HTTP gồm overhead protocol/server tùy phương pháp.
-
-**Q: Tại sao speed không ổn định?** Endpoint, radio, congestion, TCP ramp-up, TLS, VPN route và sampling. Đo nhiều lần, báo phương pháp.
 
 **Liên hệ:** FastVPN download/upload/ping.
 
@@ -68,8 +81,9 @@ struct TransferSample {
     let seconds: TimeInterval
 }
 
+// Chỉ áp dụng cho các khoảng đo nối tiếp, không chồng lấn.
 func averageMbps(_ samples: [TransferSample]) -> Double? {
-    guard samples.allSatisfy({ $0.bytes >= 0 && $0.seconds > 0 }) else {
+    guard samples.allSatisfy({ $0.bytes >= 0 && $0.seconds.isFinite && $0.seconds > 0 }) else {
         return nil
     }
     return megabitsPerSecond(bytes: samples.reduce(0) { $0 + $1.bytes },
@@ -82,6 +96,9 @@ Ví dụ samples nối tiếp; production giới hạn byte cap tránh overflow.
 ### Upload measurement
 
 ```swift
+import Foundation
+
+// Một instance cho một upload task. Khởi tạo ngay trước resume().
 final class UploadProgress: NSObject, URLSessionTaskDelegate {
     private let started = ProcessInfo.processInfo.systemUptime
 
@@ -122,16 +139,46 @@ Endpoint phải hỗ trợ HEAD. HTTP elapsed có thể gồm DNS/TCP/TLS/server
 
 Idle → latency → download → upload → result; error/cancel bất kỳ bước. Run ID chặn callback cũ ghi đè run mới; throttle progress, UI main actor. Path/VPN đổi giữa test: báo mixed hoặc restart theo policy. Cảnh báo data usage, giới hạn duration/bytes, xử lý Low Data Mode. Test fake clock/transport, interrupted connection, zero duration, stale callback.
 
-**Q: 5 stream truyền tổng 100 MB trong 10s?** 80 Mbps nếu MB thập phân, không chia cho 50s.
 
-**Q: Tại sao kết quả đo không bằng tốc độ gói mạng?** Radio, congestion, TCP ramp-up, endpoint capacity, protocol overhead, VPN route và sampling.
+## Kiểm tra kiến thức
 
-**Bài tập:** Tạo state reducer và mock delegate, test 10 MB/2s, samples unequal duration, cancel và path change.
+**Download 10 MB trong 2 giây?**
 
-## Câu hỏi phỏng vấn tình huống
+40 Mbps (MB thập phân).
 
-**Q: Throughput application bytes vs wire bytes?** Delegate nhận payload bytes, wire có headers/TLS/compression/retransmission; báo rõ phương pháp.
+**HTTP ping giống ICMP?**
 
-**Q: Average samples có duration khác nhau?** Tổng bytes/tổng duration cho sequential; parallel dùng tổng bytes/chung wall time, không trung bình speed đơn giản.
+Không, HTTP gồm overhead protocol/server tùy phương pháp.
 
-**Q: Latency p95 và median dùng khi nào?** Median typical, p95 tail latency; nhiều samples cùng endpoint/path, ghi rõ HTTP/TCP/ICMP phương pháp.
+**Tại sao speed không ổn định?**
+
+Endpoint, radio, congestion, TCP ramp-up, TLS, VPN route và sampling. Đo nhiều lần, báo phương pháp.
+
+**5 stream truyền tổng 100 MB trong 10s?**
+
+80 Mbps nếu MB thập phân, không chia cho 50s.
+
+**Tại sao kết quả đo không bằng tốc độ gói mạng?**
+
+Radio, congestion, TCP ramp-up, endpoint capacity, protocol overhead, VPN route và sampling.
+
+**Throughput application bytes vs wire bytes?**
+
+Delegate nhận payload bytes, wire có headers/TLS/compression/retransmission; báo rõ phương pháp.
+
+**Average samples có duration khác nhau?**
+
+Tổng bytes/tổng duration cho sequential; parallel dùng tổng bytes/chung wall time, không trung bình speed đơn giản.
+
+**Latency p95 và median dùng khi nào?**
+
+Median typical, p95 tail latency; nhiều samples cùng endpoint/path, ghi rõ HTTP/TCP/ICMP phương pháp.
+
+## Bài thực hành
+
+- Tạo state reducer và mock delegate, test 10 MB/2s, samples unequal duration, cancel và path change.
+- Tính Mbps từ bytes và elapsed time, kiểm tra test duration, warm-up, cancellation và kết quả timeout.
+
+**Bài trước:** [Network.framework và NetworkExtension (VPN)](network-vpn.md)
+
+**Phần tiếp theo:** [Phần 5. Persistence và quản lý dữ liệu](../data-stroage/README.md)

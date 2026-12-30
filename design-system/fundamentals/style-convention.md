@@ -1,8 +1,14 @@
-# Style convention
+# Swift Code Style và tổ chức mã nguồn
+
+Code dễ đọc giúp đồng đội tìm đúng trách nhiệm, nhất là khi một controller có lifecycle, action và nhiều protocol. Đặt tên rõ ý định, nhóm code theo vai trò và bỏ template thừa quan trọng hơn việc tranh luận mọi dấu cách.
+
+## Đọc code như đọc ý định
+
+Một convention tốt giúp nhận ra source của event, tên action và vai trò của type ngay từ chữ ký. Swift có [API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/); dự án nên thống nhất thêm formatter/linter. Các ví dụ sau là quy ước, không phải một yêu cầu ngôn ngữ bắt buộc.
 
 ## Delegates
 
-Khi tạo các hàm custom delegate, cái gốc (delegate source) nên được ẩn đi.
+Khi thiết kế API delegate, tham số đầu tiên thường là source phát event; tên method mô tả hành động của source và tên label theo guideline.
 
 Nên:
 
@@ -18,7 +24,7 @@ func didSelectName(namePicker: NamePickerViewController, name: String)
 func namePickerShouldReload() -> Bool
 ```
 
-## **Use Type Inferred Context (Sử dụng bối cảnh suy luận)**
+## Use Type Inferred Context (Sử dụng bối cảnh suy luận)
 
 Trình biên dịch (compiler) có thể tự suy luận ra ngữ cảnh phù hợp để giúp code ngắn và rõ ràng hơn.
 
@@ -40,11 +46,11 @@ let toView = context.view(forKey: UITransitionContextViewKey.to)
 let view = UIView(frame: CGRect.zero)
 ```
 
-## **Code Organization**
+## Code Organization
 
 Sử dụng extensions để tổ chức code theo từng khối logic chức năng (logical blocks of functionality). Nên thêm // MARK: - để thể hiện chức năng của khối lệnh đó.
 
-### **Protocol Conformance**
+### Protocol Conformance
 
 Khi thêm protocol thì cũng nên chia ra theo từng khối extension.
 
@@ -74,7 +80,7 @@ class MyViewController: UIViewController, UITableViewDataSource, UITableViewDele
 }
 ```
 
-### **Unused Code**
+### Unused Code
 
 Bỏ những dòng code không sử dụng. Ví dụ như code do template tự tạo ra, hoặc là những placeholder comment khi tạo file mới.
 
@@ -107,7 +113,7 @@ override func tableView(_ tableView: UITableView, numberOfRowsInSection section:
 
 ⇒ Lưu ý: Không cần thêm hàm numberOfSections. Vì mặc định của UITableView nó sẽ có 1 section rồi. Không cần hàm didReceiveMemoryWarning vì chúng ta không sử dụng gì đến nó.
 
-### **Minimal Imports**
+### Minimal Imports
 
 Chỉ import những thư viện cần thiết
 
@@ -128,9 +134,9 @@ var view: UIView
 var deviceModels: [String]
 ```
 
-⇒ Trong UIKit đã có Foundation rồi. Nếu import cả Foundation và UIKit thì sẽ bị duplicate.
+UIKit thường re-export Foundation trên iOS. Import Foundation rõ ràng khi file dùng Foundation APIs nếu convention dự án yêu cầu; import lặp không tự gây lỗi hay tăng runtime memory.
 
-### **Spacing**
+### Spacing
 
 Nên:
 
@@ -202,14 +208,32 @@ class TestDatabase : Database {
 
 ⇒ Chú ý trước và sau dấu “:”
 
-## Q&A về code style và maintainability
+## Kiểm tra kiến thức
 
-**Q: Tại sao chia protocol conformance theo extension?** Nhóm responsibility dễ đọc/review; không làm type đổi identity, tránh extension chỉ để che dependency phức tạp.
+**Tại sao chia protocol conformance theo extension?**
 
-**Q: Naming delegate thế nào?** First argument thường source, tên event mô tả intent, không lặp type không cần. Ví dụ tableView(_:didSelectRowAt:).
+Nhóm responsibility dễ đọc/review; không làm type đổi identity, tránh extension chỉ để che dependency phức tạp.
 
-**Q: SwiftLint có thay code review?** Không. Lint enforce convention/anti-pattern, review kiểm tra correctness, ownership, security, architecture, performance.
+**Naming delegate thế nào?**
 
-**Q: Khi nào dùng // MARK:?** Nhóm lifecycle, setup, actions, delegate/data source; không dùng để che massive type, tách responsibility khi cần.
+First argument thường source, tên event mô tả intent, không lặp type không cần. Ví dụ tableView(_:didSelectRowAt:).
 
-**Q: Có nên force unwrap vì code ngắn?** Chỉ khi invariant được chứng minh rõ; ưu tiên guard/if let và error handling, không dùng try! cho production failure có thể xảy ra.
+**SwiftLint có thay code review?**
+
+Không. Lint enforce convention/anti-pattern, review kiểm tra correctness, ownership, security, architecture, performance.
+
+**Khi nào dùng // MARK:?**
+
+Nhóm lifecycle, setup, actions, delegate/data source; không dùng để che massive type, tách responsibility khi cần.
+
+**Có nên force unwrap vì code ngắn?**
+
+Chỉ khi invariant được chứng minh rõ; ưu tiên guard/if let và error handling, không dùng try! cho production failure có thể xảy ra.
+
+## Bài thực hành
+
+Chọn một ViewController dài, đổi tên action theo intent, tách protocol conformance; review để chắc behavior giữ nguyên.
+
+**Bài trước:** [Property Wrapper và cách quản lý thuộc tính](property-wrapper.md)
+
+**Bài tiếp theo:** [Xcode: Target, Scheme, Configuration và Environment](scheme-target-enviroment.md)

@@ -1,6 +1,12 @@
-# CocoaPods, SPM, CI/CD và App Store Release
+# Dependencies, Signing, CI/CD và App Store Release
 
-### Dependency Management
+Build chạy trên máy developer không bằng một bản release tái tạo được. Dependency phải được khóa, target/signing đúng, CI chạy test và archive trên toolchain cố định, TestFlight/Review/monitoring khép kín vòng release.
+
+## Cơ chế hoạt động
+
+Commit vào PR chạy kiểm tra dependency và build/test; nhánh release dùng shared scheme, signing phù hợp để archive/export; upload TestFlight, QA/review, sau đó phát hành theo policy. CI chỉ giữ credential theo secret store có quyền hạn; không nhúng credential vào app hoặc repo.
+
+## Dependency Management
 
 CocoaPods: Podfile mô tả dependency, Podfile.lock khóa resolution, pod install giữ lock, pod update cập nhật theo yêu cầu; mở xcworkspace. SPM tích hợp Xcode, Package.swift/Package.resolved, pin version, review transitive dependencies. Không commit secret. SwiftLint dùng .swiftlint.yml, lint trong CI; R.Swift sinh accessor type-safe resource (image/string/font tùy cấu hình), đảm bảo build phase/plugin chạy và resource thuộc target đúng.
 
@@ -24,14 +30,6 @@ Certificate xác minh identity ký; provisioning profile liên kết App ID, tea
 4. Submit review, phased release nếu phù hợp, monitor crash/analytics. Rollback mobile thường cần hotfix build hoặc server feature flag, không giả định downgrade tự động.
 
 Fastlane có scan/run_tests, gym/build_app, pilot/upload_to_testflight, deliver; match quản lý signing theo team policy. CI dùng macOS/Xcode version pinned, cache dependency, không log API key/cert; Git feature branch, PR, review, rebase/merge theo team, revert commit thay rewrite history shared branch.
-
-### Q&A
-
-**Q: Certificate vs provisioning?** Identity ký vs profile cấp quyền chạy/phân phối với App ID/entitlements.
-
-**Q: pod install vs pod update?** install tôn trọng lock; update resolve lại dependency được chọn.
-
-**Q: App review fail extension/VPN?** Kiểm tra entitlement, privacy disclosure, review instructions, device behavior và guideline; sửa đúng nguyên nhân.
 
 **Liên hệ:** DaPass/BIDU CocoaPods/SwiftLint/R.Swift; FoxCode end-to-end release. CI/CD/Fastlane là kiến thức bổ sung, CV chưa ghi công cụ cụ thể.
 
@@ -83,18 +81,46 @@ CI macOS runner/Xcode pinned, resolve dependencies, lint, unit/UI tests, archive
 
 Check permission usage descriptions, app groups, VPN/CallKit/watch entitlements, privacy labels/manifest, SDK privacy requirements, ATT, localized screenshots/metadata, StoreKit product/paywall/restore. Test iOS min/latest supported, fresh install/upgrade, migration, offline, dark mode, Dynamic Type, accessibility. Archive validates signatures; export/upload không đồng nghĩa App Review approval. Phased release giúp giảm blast radius; theo dõi crash rate/metrics, pause rollout nếu cần. iOS không rollback binary tức thì; hotfix, feature flag/server rollback theo risk, không tắt security validation.
 
-**Q: TestFlight build có giống App Store?** Cùng release artifact/signing flow nhưng environment/receipt và distribution behavior có thể khác; test production config.
 
-**Q: Certificate vs profile?** Certificate xác định signing identity; profile cấp quyền cho app ID/team/entitlements/device theo loại.
+## Kiểm tra kiến thức
 
-**Bài tập:** Tạo dev/staging schemes + xcconfig, CI test/archive pipeline, mô phỏng signing mismatch và checklist release.
+**pod install vs pod update?**
 
-## Câu hỏi phỏng vấn tình huống
+install tôn trọng lock; update resolve lại dependency được chọn.
 
-**Q: Provisioning profile hết hạn/mismatch extension?** Kiểm tra Team/App ID/entitlements/certificate và profile từng target, rotate theo signing policy; không copy profile tùy ý.
+**App review fail extension/VPN?**
 
-**Q: SwiftLint/R.Swift CI fail?** Pin tool/dependency version, đảm bảo config/generated resources/build plugin và target membership, run lint/build trên runner tương ứng.
+Kiểm tra entitlement, privacy disclosure, review instructions, device behavior và guideline; sửa đúng nguyên nhân.
 
-**Q: Production crash sau release có rollback binary ngay?** Không mặc định, pause phased rollout nếu phù hợp, feature flag/server rollback, hotfix và review; giữ data migration compatibility.
+**TestFlight build có giống App Store?**
 
-**Q: Build number vs marketing version?** CFBundleVersion định danh build upload, CFBundleShortVersionString là release version user thấy; tăng build theo App Store requirements.
+Cùng release artifact/signing flow nhưng environment/receipt và distribution behavior có thể khác; test production config.
+
+**Certificate vs profile?**
+
+Certificate xác định signing identity; profile cấp quyền cho app ID/team/entitlements/device theo loại.
+
+**Provisioning profile hết hạn/mismatch extension?**
+
+Kiểm tra Team/App ID/entitlements/certificate và profile từng target, rotate theo signing policy; không copy profile tùy ý.
+
+**SwiftLint/R.Swift CI fail?**
+
+Pin tool/dependency version, đảm bảo config/generated resources/build plugin và target membership, run lint/build trên runner tương ứng.
+
+**Production crash sau release có rollback binary ngay?**
+
+Không mặc định, pause phased rollout nếu phù hợp, feature flag/server rollback, hotfix và review; giữ data migration compatibility.
+
+**Build number vs marketing version?**
+
+CFBundleVersion định danh build upload, CFBundleShortVersionString là release version user thấy; tăng build theo App Store requirements.
+
+## Bài thực hành
+
+- Tạo dev/staging schemes + xcconfig, CI test/archive pipeline, mô phỏng signing mismatch và checklist release.
+- Liệt kê target/scheme/configuration cho app và extension; mô phỏng CI build/test/archive, không để signing/token trong repo.
+
+**Bài trước:** [Git: Branch, Commit, Merge, Rebase và Pull Request](../git.md)
+
+**Bài tiếp theo:** [Localization, Accessibility, Security và AI-assisted Development](production-practices.md)

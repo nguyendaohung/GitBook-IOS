@@ -1,30 +1,22 @@
-# OOP
+# OOP: bốn tính chất và cách dùng trong Swift
 
-### Tính kế thừa (Inheritance)
+Trong ứng dụng, một model vừa cần bảo vệ dữ liệu vừa phải cho các module khác sử dụng hành vi hợp lệ. OOP cung cấp abstraction, encapsulation, inheritance và polymorphism để diễn đạt những quan hệ đó. Hãy học chúng qua một đối tượng có invariant, thay vì chỉ nhớ bốn định nghĩa.
 
-Sub-class có thể kế thừa toàn bộ các property, method của base-class. Trong swift không ủng hộ việc đa kế thừa bằng class
+## Bốn tính chất được áp dụng như thế nào?
 
-### Tính đóng gói (Encapsulation)
+**Encapsulation (đóng gói):** Object tự bảo vệ dữ liệu bên trong. Ví dụ thông tin tổng số lượt yêu thích không cho caller sửa trực tiếp; caller phải dùng add/remove để invariant luôn đúng. Access control chỉ là công cụ để đạt mục đích này.
 
-Các dữ liệu liên quan sẽ được đóng gói thành một lớp. Giúp che giấu dữ liệu với các đối tượng bên ngoài
+**Abstraction (trừu tượng):** Caller chỉ cần biết contract của một hành vi, chẳng hạn load favorites, không nhất thiết biết dữ liệu nằm trong Realm hay Core Data. Protocol là cách diễn đạt contract phổ biến trong Swift.
 
-Trong 1 class có thể hạn chế phạm vi truy xuất đến các property/method thuộc class ra bên ngoài. Trong swift thường sử dụng access modifier như là keyword để hạn chế điều này
+**Inheritance (kế thừa):** Một subclass có thể tái sử dụng hoặc mở rộng hành vi từ superclass khi đúng quan hệ is-a. Swift chỉ cho một superclass trực tiếp. Nếu mục đích chỉ là dùng chung hành vi, composition thường dễ thay đổi hơn.
 
-### Tính đa hình (Polymorphism)
+**Polymorphism (đa hình):** Một lời gọi trên base type/protocol có thể thực thi implementation khác nhau tùy concrete type. Ví dụ cùng gọi resize nhưng thumbnail và ảnh gốc chọn thuật toán khác nhau.
 
-Tính đa hình thể hiện ở việc 1 object có thể đóng vai trò ở nhiều hình dạng. Một hành động, hay phương thức (method) sẽ được thực hiện bằng nhiều cách khác nhau.
+## Cách nhìn khi thiết kế
 
-&#x20;Trong swift, có thể override method như là 1 cách thể hiện tính đa hình
+Không cần biến mọi dữ liệu thành class. Struct vẫn có property, method và protocol conformance. Nếu nghiệp vụ phụ thuộc reference identity hoặc UIKit lifecycle thì class phù hợp; nếu cần snapshot độc lập, struct có thể tốt hơn.
 
-### Tính trừu tượng (Abstraction)
-
-Giúp cho bạn khái quát hóa một lớp. Mang tính chất thiết kế hơn là triển khai các lớp. Vì chỉ có khai báo các thuộc tính & phương thức. Chứ không định nghĩa cụ thể từng cái ra.&#x20;
-
-Trong Swift, chúng ta có thể thể hiện tính trừu tượng bằng cách sử dụng protocol. Một protocol là một tập hợp các quy tắc hoặc chuẩn cho các thuộc tính và hành vi của một đối tượng.
-
-BONUS: 1 lớp có thể là sự trừu tượng hoá, mang những cốt lõi cần thiết về property/method cho các lớp con. Phục vụ cho việc kế thừa đúng bản chất. POP(Protocol-Oriented Programming) về bản chất cũng được xem như 1 cách trừu tượng hoá, vì POP sinh ra để phục vụ cho việc tách rời các thành phần khỏi sự thực thi ( tức là ko bao gồm implement, trừ khi extension protocol bên trong Swift chúng ta có cung cấp default implementation)
-
-[https://fxstudio.dev/lap-trinh-huong-doi-tuong-oop-voi-swift/](https://fxstudio.dev/lap-trinh-huong-doi-tuong-oop-voi-swift/)
+[Đọc thêm: OOP với Swift – FxStudio](https://fxstudio.dev/lap-trinh-huong-doi-tuong-oop-voi-swift/)
 
 ## Ví dụ 4 tính chất OOP trong Swift
 
@@ -48,10 +40,28 @@ method.pay(amount: 100) // polymorphism
 
 Abstraction: protocol PaymentService mô tả contract, caller không biết implementation. Inheritance chia sẻ behavior theo is-a; composition dùng has-a, linh hoạt hơn khi ghép services. Encapsulation bảo vệ invariant, không chỉ private mọi property. Swift class single inheritance, nhiều protocol conformances; struct/enum có thể conform protocol và value semantics.
 
-**Q: OOP vs POP?** OOP dùng object/inheritance/polymorphism; POP dùng protocol/composition/default implementation, áp dụng cả value types. Có thể kết hợp.
+## Kiểm tra kiến thức
 
-**Q: Overload vs override?** Overload nhiều signature cùng tên; override thay implementation inherited theo dynamic dispatch.
+**OOP vs POP?**
 
-**Q: Composition vs inheritance?** Composition ghép behavior, giảm coupling; inheritance khi is-a và substitutability đúng.
+OOP dùng object/inheritance/polymorphism; POP dùng protocol/composition/default implementation, áp dụng cả value types. Có thể kết hợp.
 
-**Q: Encapsulation khác abstraction?** Encapsulation giới hạn truy cập/invariant; abstraction mô tả contract, che implementation.
+**Overload vs override?**
+
+Overload nhiều signature cùng tên; override thay implementation inherited theo dynamic dispatch.
+
+**Composition vs inheritance?**
+
+Composition ghép behavior, giảm coupling; inheritance khi is-a và substitutability đúng.
+
+**Encapsulation khác abstraction?**
+
+Encapsulation giới hạn truy cập/invariant; abstraction mô tả contract, che implementation.
+
+## Bài thực hành
+
+Thiết kế FavoritesStore chỉ cho thêm/xóa qua method; tạo một protocol cho hai cách lưu dữ liệu và một caller dùng chung.
+
+**Bài trước:** [Copy-on-Write và tối ưu chi phí sao chép](copy-on-write.md)
+
+**Bài tiếp theo:** [Protocol-Oriented Programming (POP)](pop.md)

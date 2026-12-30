@@ -1,14 +1,18 @@
-# Pass Data
+# Navigation và truyền dữ liệu giữa màn hình
 
-Thường dùng:
+Gallery mở Detail bằng ID của mặt đồng hồ. Sau khi Edit xác nhận, Gallery cần cập nhật state rồi màn hình con mới được pop. Hai hướng truyền khác nhau: dữ liệu bắt buộc khi tạo màn hình và kết quả hành động trả về owner.
 
-* Delegate: Sử dụng khi trong cần truyền nhiều dữ liệu/nhiều action ⇒ giúp code clean
-* Closure: Sử dụng khi cần truyền ít dữ liệu/action ⇒ sử dụng nhanh chóng, dễ dàng
-* Notification: Sử dụng khi 2 màn hình không liên quan gì nhau hoặc cần truyền dữ liệu sang nhiều nơi trong ứng dụng
+## Mô hình hai chiều
 
-Ngoài ra còn có:&#x20;
+```text
+Gallery ── (FaceID / dữ liệu bắt buộc) ──> Detail
+Gallery <── (didSelect / didSave result) ── Detail
+                                           └─ pop sau khi xác nhận
+```
 
-1. Sử dụng Segue: Sử dụng segue để chuyển từ một màn hình đến một màn hình khác, bạn có thể truyền dữ liệu từ màn hình nguồn đến màn hình đích bằng cách sử dụng thuộc tính `prepare(for:sender:)`.
+Khi push, dùng initializer injection nếu màn hình Detail không thể hoạt động thiếu FaceID. Khi user chọn hoặc lưu, dùng delegate hay closure để báo kết quả cho Gallery; Gallery sở hữu state, reload hoặc apply snapshot trước/sau transition tùy UI. Storyboard segue có thể truyền qua prepare(for:sender:) nhưng vẫn phải kiểm tra kiểu đích.
+
+NotificationCenter chỉ phù hợp khi nhiều consumer độc lập cần biết event. Không phát secret hoặc dùng như nguồn state toàn cục. Với SwiftUI, parent sở hữu @State, child nhận Binding khi được phép sửa; route value truyền ID.
 
 ## Truyền dữ liệu giữa màn hình: cách chọn
 
@@ -45,8 +49,24 @@ final class DetailController: UIViewController {
 
 Forward data qua initializer; backward event qua delegate/closure. SwiftUI dùng value props, Binding để chỉnh parent state, ObservableObject/Observation cho shared state, NavigationStack value route. Không truyền password/token qua notification/deep link; dùng session owner.
 
-**Q: Delegate vs closure?** Delegate rõ nhiều methods/contract, weak ownership; closure nhẹ cho callback đơn lẻ.
+## Kiểm tra kiến thức
 
-**Q: NotificationCenter vs delegate?** Broadcast loose coupling vs one-to-one; không dùng broadcast thay state source.
+**Delegate vs closure?**
 
-**Q: Truyền dữ liệu khi pop về màn trước?** Delegate/closure/shared store, update state rồi pop; tránh tìm VC trong navigation stack tùy tiện.
+Delegate rõ nhiều methods/contract, weak ownership; closure nhẹ cho callback đơn lẻ.
+
+**NotificationCenter vs delegate?**
+
+Broadcast loose coupling vs one-to-one; không dùng broadcast thay state source.
+
+**Truyền dữ liệu khi pop về màn trước?**
+
+Delegate/closure/shared store, update state rồi pop; tránh tìm VC trong navigation stack tùy tiện.
+
+## Bài thực hành
+
+Implement chọn Face từ Detail trả về Gallery qua delegate hoặc closure, kiểm tra pop không làm mất state.
+
+**Bài trước:** [UITableView và UICollectionView: Cell Reuse](reuse-uitableviewcell.md)
+
+**Bài tiếp theo:** [Scroll View, Core Animation, Core Graphics và Text](../ui-+-autolayout/scroll-animation-graphics-text.md)

@@ -1,106 +1,43 @@
-# Access Levels
+# Access Control: phạm vi truy cập và bảo vệ invariant
 
-### \`open\` và \`public\`
+Khi tách app thành framework hoặc Swift Package, cần quyết định API nào là public, chi tiết nào chỉ được phép thay đổi bên trong. Access control không phải cơ chế bảo mật dữ liệu, mà là công cụ giúp compiler bảo vệ ranh giới thiết kế.
 
-Cả 2 keywords trên đều cho phép chúng ta truy cập nó từ bên trong target nơi nó được define (define module) và cả bên ngoài - những module khác.
+## Các mức truy cập trong Swift
 
-* **open**: Có thể truy cập từ bên ngoài, cho sử dụng ngoài _module_ hay _project._ Có thể subclass ngoài module; chỉ member khai báo open mới override ngoài module
+| Mức | Phạm vi |
+| --- | --- |
+| private | Declaration và extension của type trong cùng file |
+| fileprivate | Mọi declaration trong cùng file |
+| internal | Trong module, mặc định khi không chỉ định |
+| package | Các module cùng Swift package (Swift 5.9+) |
+| public | API dùng từ module khác |
+| open | Class/member có thể được kế thừa hoặc override ngoài module theo điều kiện access |
+
+Khi viết framework, module không nhất thiết là toàn bộ Xcode project. Một target build độc lập thường tạo một module. Chỉ mở access rộng hơn khi caller thật sự cần.
+
+## public khác open ở đâu?
 
 ```swift
-// First.framework – A.swift
+// Module First
+open class A {
+    public init() {}
+    open func perform() {}
+}
+public class B {
+    public init() {}
+}
 
-open class A {}
-```
-
-```swift
-// Second.framework – C.swift
-
+// Module Second (ví dụ tách file/module)
 import First
-
-internal class C: A {} // ok
-```
-
-* **public**:  Tương tự như _open_ nhưng việc kế thừa và _override_ lại bị giới hạn. Chỉ có các thành viên cùng module thì mới có thể kế thừa
-
-```swift
-// First.framework – B.swift
-
-public class B: A {} // ok
-```
-
-```swift
-// Second.framework – D.swift
-
-import First
-
-internal class D: B {} // error: B cannot be subclassed
-```
-
-### \`internal\` - default access level
-
-Chỉ cho phép chúng ta truy cập nó từ bên trong target nơi nó đực define (define module). Là default level, nếu không khai báo access level => mặc định là internal
-
-### \`fileprivate\`
-
-Chỉ được truy cập trong cùng 1 file code.
-
-```swift
-// First.framework – A.swift
-
-internal struct A {
-    fileprivate static let x: Int = 1
+class C: A {
+    override func perform() {}
 }
-
-A.x // ok
+// class D: B {} // lỗi: không subclass B từ module khác
 ```
 
-```swift
-// First.framework – B.swift
+public cho phép caller khởi tạo B thông qua public init nhưng không cho kế thừa ngoài module; open cho phép mở rộng qua subclass và override các member open.
 
-A.x // error: x is not available
-```
-
-### \`private\`
-
-Chỉ được truy cập trong cùng 1 class (bao gồm extensions trong cùng 1 file với class đó)
-
-Extensions khác file cũng không truy cập được
-
-```swift
-// Declaring "A" class that has the two types of "private" and "fileprivate":
-class A {
-    private var aPrivate: String?
-    fileprivate var aFileprivate: String?
-
-    func accessMySelf() {
-        // this works fine
-        self.aPrivate = ""
-        self.aFileprivate = ""
-    }
-}
-
-// Declaring "B" for checking the abiltiy of accessing "A" class:
-class B {
-    func accessA() {
-        // create an instance of "A" class
-        let aObject = A()
-
-        // Error! this is NOT accessable...
-        aObject.aPrivate = "I CANNOT set a value for it!"
-
-        // this works fine
-        aObject.aFileprivate = "I CAN set a value for it!"
-    }
-}
-```
-
-### \`final\`
-
-Ngoài ra, với **final** không phải mức truy cập, mà là modifier ngăn kế thừa/override
-
-* Ngăn chặn việc _override_ các phương thức cũng như kế thừa _class_
-* Có thể truy cập các phương thức và thuộc tính với khai báo (_public và open_). Tuy nhiên không thể kế thừa lại chúng
-* Khuyến cáo nên sử dụng để tăng tốc độ biên dịch của Swift
+final không phải access level. Nó ngăn subclass hoặc override trong phạm vi được khai báo; compiler có thể tối ưu dispatch nhưng không có bảo đảm luôn nhanh hơn.
 
 ## Kiến thức bổ sung và phỏng vấn
 
@@ -116,12 +53,32 @@ public final class Counter {
 
 public class không tự làm initializer/members public; khai báo public init/method cần thiết. private(set) cho đọc theo access của property nhưng giới hạn ghi. private dùng trong declaration và extension cùng file của type; fileprivate rộng hơn cho mọi code trong file.
 
-**Q: public và open khác gì?** public cho truy cập ngoài module; open thêm subclass/override phù hợp.
+## Kiểm tra kiến thức
 
-**Q: private vs fileprivate?** private giới hạn theo declaration/extension cùng file; fileprivate cho mọi code trong file.
+**public và open khác gì?**
 
-**Q: package vs internal?** package có thể chia sẻ giữa modules cùng package, internal chỉ trong module.
+public cho truy cập ngoài module; open thêm subclass/override phù hợp.
 
-**Q: final có luôn làm app nhanh hơn?** Không phải cam kết performance; compiler có thể devirtualize, mục đích chính là ngăn override/subclass.
+**private vs fileprivate?**
 
-**Q: Vì sao dùng private(set)?** Bảo vệ invariant, caller đọc được state nhưng chỉ owner mutate qua method.
+private giới hạn theo declaration/extension cùng file; fileprivate cho mọi code trong file.
+
+**package vs internal?**
+
+package có thể chia sẻ giữa modules cùng package, internal chỉ trong module.
+
+**final có luôn làm app nhanh hơn?**
+
+Không phải cam kết performance; compiler có thể devirtualize, mục đích chính là ngăn override/subclass.
+
+**Vì sao dùng private(set)?**
+
+Bảo vệ invariant, caller đọc được state nhưng chỉ owner mutate qua method.
+
+## Bài thực hành
+
+Tạo Counter với public private(set) value, thử ghi từ module khác; dự đoán lỗi biên dịch.
+
+**Bài trước:** [Protocol-Oriented Programming (POP)](pop.md)
+
+**Bài tiếp theo:** [Type Method: class func và static func](class-func-va-static-func-swift.md)

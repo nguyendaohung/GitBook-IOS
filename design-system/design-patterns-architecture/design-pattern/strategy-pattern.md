@@ -1,6 +1,12 @@
-# Strategy Pattern
+# Strategy Pattern: thay đổi thuật toán qua contract
 
-### Định nghĩa
+Gallery có cách resize thumbnail cho list, detail hay watch. Strategy đóng gói nhiều thuật toán cùng interface để caller không cần biết loại ảnh hay implementation cụ thể. Chọn strategy ở composition root hoặc theo rule rõ ràng.
+
+## Cơ chế hoạt động
+
+Caller giữ ImageResizeStrategy abstraction, chọn implementation khi tạo hoặc theo rule. Khi request resize, caller gọi contract chung. Thêm strategy mới không cần sửa caller nếu contract và composition đã đúng.
+
+## Các khái niệm cần nắm
 
 Strategy là behavioral pattern: đóng gói các thuật toán có cùng contract, thay đổi implementation khi runtime/composition mà caller không cần biết chi tiết. Khác State pattern: State thay behavior theo trạng thái nội bộ; Strategy chọn phương án xử lý. Không cần inheritance, dùng protocol + composition.
 
@@ -47,16 +53,34 @@ Fit giữ aspect ratio; Stretch thay đổi ratio. Validate size > 0 trước ca
 
 Ưu: OCP, tách algorithm khỏi caller, test và thay implementation dễ. Nhược: nhiều types/indirection, caller/composition root phải chọn strategy đúng; không over-engineer nếu chỉ một if đơn giản. DI cung cấp strategy; Factory tạo strategy, không đồng nghĩa Strategy.
 
-**Q: Strategy vs Factory?** Strategy chọn behavior; Factory tạo object.
 
-**Q: Strategy vs State?** Strategy là thuật toán thay thế; State phản ánh lifecycle và transition nội bộ.
+## Kiểm tra kiến thức
 
-**Bài tập:** Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
+**Strategy vs Factory?**
 
-## Câu hỏi phỏng vấn tình huống
+Strategy chọn behavior; Factory tạo object.
 
-**Q: Khi nào Strategy tốt hơn switch?** Nhiều thuật toán thay đổi độc lập, cần test/extension; switch nhỏ exhaustive enum có thể đơn giản hơn.
+**Strategy vs State?**
 
-**Q: Strategy có state không?** Có thể, nhưng contract rõ và ownership/thread safety đúng; immutable strategy dễ reuse.
+Strategy là thuật toán thay thế; State phản ánh lifecycle và transition nội bộ.
 
-**Q: Ví dụ retry policy?** Strategy chọn retry/backoff theo method/status/idempotency, API client inject policy, test 401/429/5xx.
+**Khi nào Strategy tốt hơn switch?**
+
+Nhiều thuật toán thay đổi độc lập, cần test/extension; switch nhỏ exhaustive enum có thể đơn giản hơn.
+
+**Strategy có state không?**
+
+Có thể, nhưng contract rõ và ownership/thread safety đúng; immutable strategy dễ reuse.
+
+**Ví dụ retry policy?**
+
+Strategy chọn retry/backoff theo method/status/idempotency, API client inject policy, test 401/429/5xx.
+
+## Bài thực hành
+
+- Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
+- Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code caller.
+
+**Bài trước:** [Observer Pattern: đăng ký và nhận sự kiện](observer-pattern.md)
+
+**Bài tiếp theo:** [Architecture cho màn hình: MVC, MVP, MVVM, VIP và VIPER](../architectures/README.md)

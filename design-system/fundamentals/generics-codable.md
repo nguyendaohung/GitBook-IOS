@@ -1,6 +1,8 @@
 # Generics, Optional và Codable
 
-### Định nghĩa
+API catalog trả nhiều dạng danh sách với envelope chung, nhưng mỗi phần tử có kiểu khác nhau và một số trường có thể vắng mặt. Generic giữ contract của envelope, Optional biểu diễn dữ liệu thiếu, Codable chuyển JSON thành kiểu Swift. Ba công cụ phối hợp để ta không phải cast và unwrap tùy tiện.
+
+## Các khái niệm cần nắm
 
 Generic giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time. Protocol constraint giới hạn hành vi cần thiết; associatedtype biểu diễn kiểu phụ thuộc vào conforming type.
 
@@ -45,17 +47,9 @@ func decodeProduct(_ data: Data) throws -> Product {
 * throws/try/catch truyền lỗi; Result phù hợp với callback, async throws phù hợp Swift Concurrency.
 * Log codingPath khi decode fail, không log token hay dữ liệu riêng tư.
 
-### Q&A
-
-**Q: Generic khác Any?** Generic giữ thông tin type để compiler kiểm tra; Any cần cast runtime.
-
-**Q: Struct có luôn nằm trên stack?** Không. Vị trí allocation phụ thuộc compiler, capture, boxing, storage; value semantics mới là đặc tính cần nhớ.
-
-**Q: API thiếu field có nên dùng optional toàn bộ?** Không. Phân biệt field bắt buộc và field thực sự nullable; validate dữ liệu tại boundary.
-
 **Liên hệ:** DaPass/BIDU parse JSON; Map4D, Call ID và Watch Faces dùng model rõ ràng để mapping API sang domain.
 
-## Kiến thức chuyên sâu
+## Mở rộng và vận dụng
 
 ### Generic constraint, associatedtype và type erasure
 
@@ -126,36 +120,50 @@ func parseUser(_ data: Data) throws -> User {
 
 DTO phản ánh server contract; Domain dùng kiểu và invariant của nghiệp vụ. Không đưa default 0/empty vào mọi field để che API lỗi. Khi API đổi kiểu Int thành String, xác nhận contract hoặc custom decoder có test rõ ràng. Khi decode lỗi, đọc DecodingError.keyNotFound/typeMismatch/valueNotFound/dataCorrupted và codingPath.
 
-### Copy-on-write và ARC
+### Value semantics và ARC
 
-```swift
-var original = [1, 2, 3]
-var copy = original
-copy.append(4) // original vẫn [1, 2, 3]
+Array/Dictionary/String có value semantics và thường dùng COW. Struct chứa class vẫn có thể chia sẻ reference. Chi tiết cơ chế, chi phí sao chép và ví dụ retain cycle đã trình bày tại [Copy-on-Write](copy-on-write.md) và [ARC](memory-leaks.md); ở đây tập trung type safety và JSON contract.
 
-final class Box { var value = 0 }
-struct Container { var box = Box() }
 
-let a = Container()
-let b = a
-b.box.value = 10
-print(a.box.value) // 10, reference được chia sẻ
-```
+## Kiểm tra kiến thức
 
-Value semantics không đồng nghĩa deep copy reference bên trong. ARC quản lý class instance bằng reference count, không phải garbage collector. Closure escaping capture self có thể cycle nếu self giữ closure; weak optional không kéo lifetime, unowned giả định object còn sống và có thể crash nếu sai.
+**Generic khác Any?**
 
-### Q&A bổ sung
+Generic giữ thông tin type để compiler kiểm tra; Any cần cast runtime.
 
-**Q: any và some có thay thế nhau?** Không. some che một concrete type ổn định; any cho phép nhiều concrete type nhưng mất một số quan hệ kiểu.
+**Struct có luôn nằm trên stack?**
 
-**Q: Codable và SwiftyJSON chọn gì?** API contract ổn định ưu tiên Codable; JSON động có thể dùng SwiftyJSON/JSONSerialization và validate tại boundary.
+Không. Vị trí allocation phụ thuộc compiler, capture, boxing, storage; value semantics mới là đặc tính cần nhớ.
 
-**Bài tập:** Decode JSON có field optional, date sai format, field bắt buộc thiếu; assert lỗi. Viết generic repository và fake repository để test.
+**API thiếu field có nên dùng optional toàn bộ?**
 
-## Câu hỏi phỏng vấn tình huống
+Không. Phân biệt field bắt buộc và field thực sự nullable; validate dữ liệu tại boundary.
 
-**Q: Generic constraint có thể dùng where?** Có, where biểu diễn quan hệ nhiều generic/associatedtype, ví dụ T.Element == U.Element; compiler kiểm tra compile time.
+**any và some có thay thế nhau?**
 
-**Q: Hashable có dùng hashValue làm persistent ID?** Không, hash có thể thay giữa process/run; dùng domain ID ổn định, equality/hash nhất quán.
+Không. some che một concrete type ổn định; any cho phép nhiều concrete type nhưng mất một số quan hệ kiểu.
 
-**Q: Missing field và null decode khác gì?** decodeIfPresent xử lý cả missing/null thành nil; nếu cần phân biệt, kiểm tra contains/decodeNil; type mismatch vẫn lỗi.
+**Codable và SwiftyJSON chọn gì?**
+
+API contract ổn định ưu tiên Codable; JSON động có thể dùng SwiftyJSON/JSONSerialization và validate tại boundary.
+
+**Generic constraint có thể dùng where?**
+
+Có, where biểu diễn quan hệ nhiều generic/associatedtype, ví dụ T.Element == U.Element; compiler kiểm tra compile time.
+
+**Hashable có dùng hashValue làm persistent ID?**
+
+Không, hash có thể thay giữa process/run; dùng domain ID ổn định, equality/hash nhất quán.
+
+**Missing field và null decode khác gì?**
+
+decodeIfPresent xử lý cả missing/null thành nil; nếu cần phân biệt, kiểm tra contains/decodeNil; type mismatch vẫn lỗi.
+
+## Bài thực hành
+
+- Decode JSON có field optional, date sai format, field bắt buộc thiếu; assert lỗi. Viết generic repository và fake repository để test.
+- Decode ba JSON: hợp lệ, thiếu field optional và field bắt buộc sai kiểu. In codingPath lỗi rồi viết assert cho cả ba tình huống.
+
+**Bài trước:** [Any, AnyObject, any Protocol và some Protocol](any-object.md)
+
+**Bài tiếp theo:** [Closure: capture, escaping và non-escaping](clousure-escaping-va-non-escaping.md)

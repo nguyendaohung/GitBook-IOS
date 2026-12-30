@@ -1,16 +1,22 @@
-# iOS app lifecycle
+# Vòng đời ứng dụng iOS: App, Scene và Background
 
-Khi app khởi động, sẽ nhảy vào hàm willFinishLaunchingWithOptions và didFinishLaunchingWithOptions (hàm này chúng ta thường dùng để enable 1 số service như: IQKeyboard, Firebase, …
+Khi người dùng đang xem Gallery rồi khóa máy, màn hình không còn tương tác nhưng không nhất thiết app bị terminate. Thay vì dựa vào một callback cuối cùng, hãy xác định phạm vi process, scene và các tài nguyên cần lưu/dừng. Điều này đặc biệt quan trọng khi gọi mạng hay xử lý background.
 
-<figure><img src="../.gitbook/assets/image (3).png" alt=""><figcaption></figcaption></figure>
+## Ứng dụng thay đổi trạng thái ra sao?
 
-Ngoài ra, ứng dụng iOS sẽ nằm 1 trong 5 trạng thái sau đây:
+<figure><img src="../.gitbook/assets/image (3).png" alt="Các trạng thái vòng đời iOS"><figcaption>Sơ đồ app lifecycle truyền thống; iOS hiện đại bổ sung quản lý theo scene.</figcaption></figure>
 
-* Active (Foreground): Khi ứng dụng đang hoạt động bình thường, chúng ta thao tác trên đó
-* Inactive (Foreground): nếu có sự kiện từ hệ thống (như có tin nhắn mới, có điện thoại) thì ứng dụng chuyển về **Inactive**
-* Background: Khi người dùng bấm phím Home (ẩn ứng dụng xuống nền), ứng dụng sẽ chuyển sang trạng thái background. Ở trạng thái này, ứng dụng không hiển thị với người dùng nhưng vẫn thực hiện các dòng lệnh. Trong trạng thái này, app sẽ tiếp tục chạy nhưng sẽ bị giới hạn về tài nguyên và thời gian chạy
-* Suspended: Ứng dụng ở trạng thái background nhưng không còn thực hiện dòng lệnh. Không có thời hạn cố định. Process có thể còn trong bộ nhớ nhưng không thực thi; hệ thống có thể terminate mà không tự lưu toàn bộ trạng thái ứng dụng.
-* Terminated: Khi người dùng đóng app hoặc hệ thống bị đột ngột tắt, app sẽ bị giải phóng khỏi bộ nhớ và chuyển sang trạng thái Terminated. Điện thoại cần memory để chạy 1 ứng dụng khác, thì ứng dụng ở trạng thái suspended sẽ bị chấm dứt và chuyển xuống trạng thái Terminate&#x64;**.** Khi app chuyển sang trạng thái Terminated, tất cả các tài nguyên và bộ nhớ đang được sử dụng bởi app đều được giải phóng
+| Trạng thái | Người dùng tương tác? | Code chạy? |
+| --- | --- | --- |
+| Active (foreground) | Có | Có |
+| Inactive | Không nhận tương tác bình thường trong chuyển trạng thái | Có thể chạy |
+| Background | Không hiển thị foreground | Thời gian/quyền chạy giới hạn |
+| Suspended | Không | Process có thể còn memory nhưng không thực thi |
+| Not running / terminated | Không | Không còn process thực thi |
+
+Khi app launch, willFinishLaunching/didFinishLaunching là nơi cấu hình service ở phạm vi process nếu phù hợp. Khi người dùng rời app, scene chuyển inactive/background; hệ thống có thể suspend và terminate mà không gọi callback kết thúc. Không đợi applicationWillTerminate để persist dữ liệu quan trọng.
+
+Background khác với background thread: tạo DispatchQueue hoặc Task không cấp quyền giữ app chạy nền.
 
 ## App lifecycle hiện đại: AppDelegate, SceneDelegate và SwiftUI
 
@@ -34,12 +40,32 @@ struct LifecycleView: View {
 
 Ví dụ onChange overload iOS 14+, API mới iOS 17 có old/new value overload. Background execution giới hạn theo system: beginBackgroundTask để hoàn tất work ngắn với expiration handler, BGTaskScheduler cho deferred tasks, background URLSession cho transfer, capability theo feature. Không đảm bảo thời điểm chạy. Save quan trọng ngay khi state đổi, không chờ terminate.
 
-**Q: App inactive vs background?** Inactive có thể foreground nhưng không nhận interaction; background không hiển thị, execution giới hạn.
+## Kiểm tra kiến thức
 
-**Q: SceneDelegate vs AppDelegate?** Scene xử lý window/session lifecycle, AppDelegate process-level.
+**App inactive vs background?**
 
-**Q: App bị kill có callback luôn không?** Không; persist dữ liệu sớm và restore khi launch.
+Inactive có thể foreground nhưng không nhận interaction; background không hiển thị, execution giới hạn.
 
-**Q: async/await có giữ app chạy background?** Không, cần system-approved background mode/task phù hợp.
+**SceneDelegate vs AppDelegate?**
 
-**Q: SwiftUI scenePhase và view onDisappear khác gì?** Scene state toàn window/app context, onDisappear là view visibility/identity.
+Scene xử lý window/session lifecycle, AppDelegate process-level.
+
+**App bị kill có callback luôn không?**
+
+Không; persist dữ liệu sớm và restore khi launch.
+
+**async/await có giữ app chạy background?**
+
+Không, cần system-approved background mode/task phù hợp.
+
+**SwiftUI scenePhase và view onDisappear khác gì?**
+
+Scene state toàn window/app context, onDisappear là view visibility/identity.
+
+## Bài thực hành
+
+Log launch, scene state khi Home/foreground/lock và mở lại sau kill. Kiểm tra dữ liệu quan trọng được persist trước đó.
+
+**Đề cương phần:** [Phần 2. UIKit và SwiftUI](../ui-+-autolayout/README.md)
+
+**Bài tiếp theo:** [Vòng đời UIViewController: từ init đến deinit](uiviewcontroller-lifecycle.md)

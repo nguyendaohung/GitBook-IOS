@@ -1,6 +1,12 @@
 # PhotoKit, PhotosUI và Watch Faces
 
-### PhotoKit / PhotosUI
+Một app gallery cần cho người dùng chọn ảnh, thu nhỏ preview, rồi tạo trải nghiệm Watch phù hợp khả năng API hệ thống. Không đánh đồng quyền Photo Library, picker và khả năng cài face của watchOS. Cần quan tâm memory ảnh và quyền riêng tư.
+
+## Cơ chế hoạt động
+
+Có ba bước riêng: người dùng chọn ảnh qua picker hoặc cấp quyền truy cập thư viện; app downsample/crop phù hợp và lưu preview; nếu cần chuyển sang Watch, sử dụng API hệ thống hoặc WatchConnectivity đúng khả năng. Không có quyền tạo/mirror tùy ý mặt đồng hồ hệ thống chỉ vì có ảnh.
+
+## PhotoKit / PhotosUI
 
 PhotoKit truy cập PHAsset/PHPhotoLibrary, PHImageManager lấy ảnh theo targetSize; quyền readWrite/limited/denied, addOnly nếu chỉ ghi. PhotosUI PHPickerViewController (iOS 14+) hoặc PhotosPicker (SwiftUI iOS 16+) cho chọn ảnh không cấp quyền toàn bộ library. iCloud asset có thể cần network/progress.
 
@@ -50,14 +56,6 @@ Downsample theo pixel size, orientation/crop phù hợp watch model, tránh deco
 * Photos-based face: hướng dẫn system Photos/watch face sharing flow; không có public API tự tạo third-party native face engine.
 * WidgetKit complications cung cấp timeline/content trong slot hỗ trợ; ClockKit complications là API cũ. Widget khác watch face hoàn chỉnh.
 * Validate file, model/watchOS support, user confirmation, install failure. Cơ chế Watch Faces trong CV cần đối chiếu source/version.
-
-### Q&A
-
-**Q: PhotosUI vs PhotoKit?** Picker quyền tối thiểu, user chọn; PhotoKit quản lý/query library với authorization.
-
-**Q: 1000 ảnh?** Pagination, downsampling, cache limit, bounded prefetch, cancel, stable ID.
-
-**Q: Có tạo mặt đồng hồ tùy ý?** Public API chỉ hỗ trợ sharing/install/customization trong giới hạn system.
 
 **Liên hệ:** Watch Faces – photo customization, gallery, preview/install.
 
@@ -144,16 +142,42 @@ Ví dụ đơn giản cho ảnh nhỏ; production dùng file representation/cust
 
 CLKWatchFaceLibrary import file hợp lệ tùy OS/device, user/system kiểm soát cài đặt; không tự ghi đè active face tùy ý. WidgetKit complication timeline entries và reload budget do system quyết định; không update mỗi giây tùy ý. ClockKit legacy và WidgetKit availability khác nhau.
 
-**Q: Ảnh 12 megapixel RAM?** RGBA decode khoảng 48 MB, chưa tính buffers; downsample trước display.
 
-**Q: Có tạo third-party native face hoàn chỉnh?** Không; chia sẻ/import face hỗ trợ và complication, system giới hạn.
+## Kiểm tra kiến thức
 
-**Bài tập:** Picker + thumbnail, test iCloud/offline/limited/cancel, gallery memory; tạo WidgetKit complication demo trên watchOS hỗ trợ.
+**PhotosUI vs PhotoKit?**
 
-## Câu hỏi phỏng vấn tình huống
+Picker quyền tối thiểu, user chọn; PhotoKit quản lý/query library với authorization.
 
-**Q: PHAsset vs UIImage?** PHAsset metadata/identifier của library, UIImage decoded image object; fetch targetSize theo pixel, iCloud/limited permission.
+**1000 ảnh?**
 
-**Q: PHPicker result có thể dùng file URL lâu dài?** ItemProvider temporary file phải copy khi callback còn hiệu lực, validate type/size, cleanup. Không assume toàn bộ photo library quyền truy cập.
+Pagination, downsampling, cache limit, bounded prefetch, cancel, stable ID.
 
-**Q: WidgetKit complication có update mỗi giây?** Timeline/reload budget do system quản lý; không bảo đảm arbitrary refresh. Face installation và complication là API khác nhau.
+**Ảnh 12 megapixel RAM?**
+
+RGBA decode khoảng 48 MB, chưa tính buffers; downsample trước display.
+
+**Có tạo third-party native face hoàn chỉnh?**
+
+Không; chia sẻ/import face hỗ trợ và complication, system giới hạn.
+
+**PHAsset vs UIImage?**
+
+PHAsset metadata/identifier của library, UIImage decoded image object; fetch targetSize theo pixel, iCloud/limited permission.
+
+**PHPicker result có thể dùng file URL lâu dài?**
+
+ItemProvider temporary file phải copy khi callback còn hiệu lực, validate type/size, cleanup. Không assume toàn bộ photo library quyền truy cập.
+
+**WidgetKit complication có update mỗi giây?**
+
+Timeline/reload budget do system quản lý; không bảo đảm arbitrary refresh. Face installation và complication là API khác nhau.
+
+## Bài thực hành
+
+- Picker + thumbnail, test iCloud/offline/limited/cancel, gallery memory; tạo WidgetKit complication demo trên watchOS hỗ trợ.
+- Chọn ảnh từ PhotosPicker/PHPicker, downsample, test quyền limited/denied và mô tả luồng share/install được hỗ trợ.
+
+**Bài trước:** [WatchConnectivity và WCSession](watch-connectivity.md)
+
+**Bài tiếp theo:** [Apple CarPlay: Entitlement, Scene và Template](../apple-carplay.md)

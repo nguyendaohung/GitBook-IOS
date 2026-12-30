@@ -1,14 +1,16 @@
-# 💰 Monetization
+# Phần 10. Monetization, In-App Purchase và Analytics
 
-* [StoreKit và Subscription](storekit.md)
-* [Ads, Analytics và Attribution](ads-analytics.md)
+Từ Watch Faces miễn phí sang premium không chỉ cần nút Purchase. App phải biết quyền hiện tại của người dùng, xử lý trạng thái pending, restore/revocation, quảng cáo và tracking đúng privacy. Hãy phân biệt giao dịch với quyền truy cập.
 
-Call ID, FastVPN và Watch Faces có premium/subscription; SDK quảng cáo/analytics cụ thể chưa được ghi trong CV.
+**Mục tiêu:** Thiết kế subscription flow, entitlement, ads và event tracking có khả năng đối soát, kiểm thử.
 
-## Câu hỏi phỏng vấn tổng quan
+## Lộ trình trong phần này
 
-**Q: StoreKit entitlement vs purchase transaction?** Transaction record signed/verified, entitlement quyền hiện tại theo expiry/revocation; listener và idempotent delivery.
+1. [StoreKit 1/2: In-App Purchase, Subscription và Entitlement](storekit.md) — Khi người dùng mua premium, một purchase result không tự bảo đảm quyền truy cập lâu dài.
+2. [Ads, Analytics và Attribution](ads-analytics.md) — Quảng cáo là phần UI và business rule, Analytics đo hành vi, Attribution đo nguồn thu hút người dùng.
 
-**Q: Ads khi premium?** Check verified entitlement trước load/present, cancel/invalidate loaded ad, consent/ATT và frequency cap.
+## Thực hành cuối phần
 
-**Q: Analytics vs attribution?** Event behavior/funnel vs acquisition/campaign; privacy, dedup và source of truth store/server.
+Mô phỏng purchase pending/success/expired/revoked và restore, rồi kiểm tra ad policy, privacy và event tracking chỉ ghi dữ liệu cần thiết.
+
+Chỉ chuyển sang phần kế tiếp khi có thể giải thích kết quả và lỗi thường gặp bằng lời của mình.

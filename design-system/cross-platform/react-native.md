@@ -1,6 +1,12 @@
 # React Native, JavaScript và Axios
 
-### Định nghĩa
+React Native chia sẻ phần logic JavaScript/TypeScript và component UI đa nền tảng, nhưng native iOS runtime, permission, SDK và signing vẫn tồn tại. Hiểu props/state/hooks và lifecycle trước khi chọn tích hợp native module.
+
+## Cơ chế hoạt động
+
+Khi người dùng đổi input, React state thay đổi và component render description mới. Network request qua Axios đi đến backend, dữ liệu quay lại state; native renderer cập nhật UI theo kiến trúc React Native. Gọi iOS SDK đặc thù qua native module, không giả định mọi Swift API đều có bản JS tương đương.
+
+## Các khái niệm cần nắm
 
 React Native dùng JavaScript/TypeScript và React để dựng native UI. Component nhận props (input) và state (dữ liệu thay đổi); Hooks quản lý state/effect; Flexbox layout. JS thread xử lý logic, UI native main thread; kiến trúc cũ Bridge, New Architecture dùng JSI/Fabric/TurboModules (tùy version dự án).
 
@@ -33,14 +39,6 @@ export default function Stores() {
 * Axios instance baseURL, timeout, interceptor, cancellation, 401 refresh single-flight, error.response vs error.request; environment dev/staging/prod qua build config, không nhúng secret.
 * Native module/bridge tùy architecture; iOS permissions/APNs, foreground/background handling, location permission. Nearby notification có thể backend geofence hoặc local location trigger; CV không ghi library.
 * Debug JS/native crash, Metro bundler, Xcode schemes, staging QA. Kiểm tra package/version, không giả định New Architecture đã dùng.
-
-### Q&A
-
-**Q: Props vs State?** Props từ parent, read-only; state do component/owner quản lý, update gây render.
-
-**Q: useEffect chạy khi nào?** Sau render commit, dependency đổi và cleanup trước rerun/unmount; development Strict Mode có thể chạy thêm setup/cleanup.
-
-**Q: Axios interceptor để làm gì?** Gắn token, normalize error, refresh/retry có giới hạn; tránh infinite 401 loop.
 
 **Liên hệ:** Karaoke – Utaya: maintenance, staging, location-based push, JavaScript/Axios/React Native.
 
@@ -127,18 +125,50 @@ Endpoint illustrative; production validate item schema, pagination, retry/error 
 
 iOS permissions, APNs device token, location manager, foreground/background event qua native module/library. Không giả định push SDK; configure signing/APNs environment theo scheme. Dev/staging/prod baseURL và bundle ID riêng nếu cần; .env public config không giữ secret. Metro bundler debug JS, Xcode native crash, source maps/dSYM đúng build; profile JS thread/native main thread. Native SDK version compatibility với React Native architecture.
 
-**Q: useEffect vs lifecycle VC?** Effect đồng bộ side effect theo dependency, cleanup trước rerun/unmount; không ánh xạ một-một viewDidLoad.
 
-**Q: FlatList lag?** Stable keys, virtualization, image cache/downsample, giảm expensive rerender; đo JS/native.
+## Kiểm tra kiến thức
 
-**Bài tập:** Store list loading/empty/error/pagination, Axios cancel, test staging config và permission denied.
+**Props vs State?**
 
-## Câu hỏi phỏng vấn tình huống
+Props từ parent, read-only; state do component/owner quản lý, update gây render.
 
-**Q: React Native bridge vs JSI/Fabric/TurboModules?** Legacy bridge serialize async messages; New Architecture dùng JSI/native integration và Fabric renderer/TurboModules tùy version. Không giả định mọi app đã migrate.
+**useEffect chạy khi nào?**
 
-**Q: useEffect dependency bỏ trống khi query thay đổi?** Có thể stale closure/result; khai báo dependencies đúng, cleanup abort/active flag, không mutate state trực tiếp.
+Sau render commit, dependency đổi và cleanup trước rerun/unmount; development Strict Mode có thể chạy thêm setup/cleanup.
 
-**Q: Axios 401 nhiều request refresh thế nào?** Single-flight refresh, replay một lần, exclude refresh request khỏi loop, invalidate session nếu fail. Secure storage token.
+**Axios interceptor để làm gì?**
 
-**Q: JS thread bị block ảnh hưởng gì?** Event handling/render scheduling lag, native animation có thể khác; profile JS/native, tránh expensive computation trong render.
+Gắn token, normalize error, refresh/retry có giới hạn; tránh infinite 401 loop.
+
+**useEffect vs lifecycle VC?**
+
+Effect đồng bộ side effect theo dependency, cleanup trước rerun/unmount; không ánh xạ một-một viewDidLoad.
+
+**FlatList lag?**
+
+Stable keys, virtualization, image cache/downsample, giảm expensive rerender; đo JS/native.
+
+**React Native bridge vs JSI/Fabric/TurboModules?**
+
+Legacy bridge serialize async messages; New Architecture dùng JSI/native integration và Fabric renderer/TurboModules tùy version. Không giả định mọi app đã migrate.
+
+**useEffect dependency bỏ trống khi query thay đổi?**
+
+Có thể stale closure/result; khai báo dependencies đúng, cleanup abort/active flag, không mutate state trực tiếp.
+
+**Axios 401 nhiều request refresh thế nào?**
+
+Single-flight refresh, replay một lần, exclude refresh request khỏi loop, invalidate session nếu fail. Secure storage token.
+
+**JS thread bị block ảnh hưởng gì?**
+
+Event handling/render scheduling lag, native animation có thể khác; profile JS/native, tránh expensive computation trong render.
+
+## Bài thực hành
+
+- Store list loading/empty/error/pagination, Axios cancel, test staging config và permission denied.
+- Tạo list fetch qua Axios, thể hiện loading/error/cancellation và nêu điểm cần Swift native code.
+
+**Đề cương phần:** [Phần 12. Mở rộng: Cross-platform](README.md)
+
+**Bài tiếp theo:** [Microsoft Power Apps và Power Fx](power-apps.md)

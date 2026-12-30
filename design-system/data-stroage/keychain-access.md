@@ -1,6 +1,12 @@
-# Keychain Access
+# Keychain, LocalAuthentication và vòng đời credential
 
-### Định nghĩa
+Sau khi đăng nhập, app cần duy trì session mà không lưu password trong UserDefaults. Keychain cung cấp cơ chế hệ thống giữ credential theo accessibility/access control; Face ID có thể authorise local access chứ không thay server xác thực quyền.
+
+## Cơ chế hoạt động
+
+Luồng thường gặp: app nhận credential sau backend login, lưu credential cần thiết vào Keychain với access control phù hợp khi feature yêu cầu, khi mở lại đọc credential rồi kiểm tra/refresh với hệ thống xác thực. Trạng thái biometric không chứng minh user có quyền nghiệp vụ; backend vẫn xác minh session. Logout xóa local credential và thực hiện revocation theo contract.
+
+## Các khái niệm cần nắm
 
 Keychain Services lưu credential/token dưới cơ chế bảo vệ hệ thống. UserDefaults không dùng cho password/access token. Keychain access group cần entitlement để chia sẻ giữa app/extension; khác App Groups dùng shared container.
 
@@ -37,12 +43,6 @@ func saveToken(_ token: Data, account: String) throws {
 ### Face ID
 
 LocalAuthentication (LAContext) xác thực người dùng cục bộ, không gửi dữ liệu Face ID lên server. Có thể bảo vệ keychain item bằng SecAccessControl (userPresence/biometryCurrentSet tùy yêu cầu). Server vẫn kiểm tra token/session; không lưu mật khẩu chỉ để đăng nhập lại.
-
-### Q&A
-
-**Q: Keychain có bị xóa khi uninstall?** Không nên dựa vào hành vi giữ/xóa sau reinstall như contract; thiết kế logout/revoke rõ ràng.
-
-**Q: App Groups có thay thế Keychain?** Không; shared file container và credential storage khác mục đích.
 
 **Liên hệ:** DaPass social login, REST API authentication.
 
@@ -109,18 +109,44 @@ func authenticate() async throws -> Bool {
 
 deviceOwnerAuthentication cho phép passcode fallback; deviceOwnerAuthenticationWithBiometrics chỉ biometric. Cần NSFaceIDUsageDescription khi dùng Face ID. Để bảo vệ secret thật sự, dùng SecAccessControl với flags userPresence/biometryCurrentSet khi tạo item, không chỉ set boolean sau evaluatePolicy. Keychain item có access control có thể prompt khi đọc. BiometryCurrentSet thay đổi enrollment có thể làm item không còn truy cập, thiết kế fallback login.
 
-### Q&A bổ sung
+Để hiểu credential được cấp, refresh và revoke ra sao, đọc [Authentication và Security](../ios-system-frameworks/authentication-security.md).
 
-**Q: Có nên lưu password để Face ID login?** Không ưu tiên; lưu refresh token có thể revoke, server validate. Local biometric không chứng minh session còn hiệu lực.
 
-**Q: Keychain vs UserDefaults?** Keychain cho secret, UserDefaults cho setting; không thay thế DB/cache.
+## Kiểm tra kiến thức
 
-**Bài tập:** Tạo token store protocol, in-memory fake, test login/read/logout và refresh race. Test device locked/Face ID denied trên thiết bị thật.
+**Keychain có bị xóa khi uninstall?**
 
-## Câu hỏi phỏng vấn tình huống
+Không nên dựa vào hành vi giữ/xóa sau reinstall như contract; thiết kế logout/revoke rõ ràng.
 
-**Q: AfterFirstUnlock vs WhenUnlocked?** AfterFirstUnlock khả dụng sau unlock đầu tiên, phù hợp background cần secret; WhenUnlocked chỉ khi unlocked. Chọn least privilege.
+**App Groups có thay thế Keychain?**
 
-**Q: Face ID evaluatePolicy true có chứng minh backend login?** Không, local authentication; server validate token/session. Dùng access control bảo vệ Keychain item thật sự.
+Không; shared file container và credential storage khác mục đích.
 
-**Q: Logout và refresh race xử lý?** Invalidate session generation, cancel in-flight refresh, revoke server và delete keychain; không để old token ghi lại.
+**Có nên lưu password để Face ID login?**
+
+Không ưu tiên; lưu refresh token có thể revoke, server validate. Local biometric không chứng minh session còn hiệu lực.
+
+**Keychain vs UserDefaults?**
+
+Keychain cho secret, UserDefaults cho setting; không thay thế DB/cache.
+
+**AfterFirstUnlock vs WhenUnlocked?**
+
+AfterFirstUnlock khả dụng sau unlock đầu tiên, phù hợp background cần secret; WhenUnlocked chỉ khi unlocked. Chọn least privilege.
+
+**Face ID evaluatePolicy true có chứng minh backend login?**
+
+Không, local authentication; server validate token/session. Dùng access control bảo vệ Keychain item thật sự.
+
+**Logout và refresh race xử lý?**
+
+Invalidate session generation, cancel in-flight refresh, revoke server và delete keychain; không để old token ghi lại.
+
+## Bài thực hành
+
+- Tạo token store protocol, in-memory fake, test login/read/logout và refresh race. Test device locked/Face ID denied trên thiết bị thật.
+- Mô tả luồng login, lưu refresh credential, mở lại app, refresh và logout. Kiểm tra lỗi không có credential và biometric bị từ chối.
+
+**Bài trước:** [UserDefaults, FileManager, Cache và App Groups](file-cache.md)
+
+**Bài tiếp theo:** [Core Data: Object Graph, Context và Persistence](core-data.md)

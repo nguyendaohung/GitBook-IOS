@@ -1,6 +1,12 @@
 # UserNotifications, APNs và Deep Link
 
-### Định nghĩa
+Thông báo remote đi từ backend tới APNs rồi hệ điều hành quyết định delivery; local notification không cần server. Deep link là điều hướng theo route đã validate, không phải bản thân notification. Cần tách device token, permission, payload và UI routing.
+
+## Cơ chế hoạt động
+
+Remote push: app xin quyền hiển thị theo ngữ cảnh, đăng ký remote notifications và gửi device token hiện tại lên backend; server gửi payload đến APNs, hệ điều hành xử lý delivery. Tapping notification hoặc deep link tạo route đã validate; nếu session chưa sẵn sàng, điều hướng sau xác thực phù hợp.
+
+## Các khái niệm cần nắm
 
 NotificationCenter là in-process event broadcast, khác UserNotifications (system local/remote notification). Local schedule trên thiết bị; remote gửi qua APNs từ server. FCM có thể làm trung gian APNs nhưng CV không xác nhận SDK.
 
@@ -35,14 +41,6 @@ func scheduleReminder() async throws {
 ### Deep Link và Location
 
 Custom scheme có thể bị app khác claim; Universal Links dùng Associated Domains + apple-app-site-association. Validate scheme/host/path, auth guard, route whitelist; không coi link là proof purchase. Location-based notifications có thể dùng UNLocationNotificationTrigger hoặc backend geofencing tùy feature/permission; không giả định cách dự án đã dùng. Xử lý permission denied, timezone, duplicate identifier, notification settings.
-
-### Q&A
-
-**Q: Có permission alert mới nhận device token không?** Đăng ký APNs và quyền hiển thị alert là hai bước khác nhau.
-
-**Q: Push nhận foreground nhưng không hiện banner?** Kiểm tra delegate willPresent, authorization/settings và presentation options.
-
-**Q: Tap notification lúc app chưa mở?** Parse route, chờ navigation/auth sẵn sàng, xử lý idempotent.
 
 **Liên hệ:** DaPass/BIDU, Karaoke, FastVPN, Watch Faces.
 
@@ -117,18 +115,46 @@ func route(from userInfo: [AnyHashable: Any]) -> NotificationRoute? {
 
 Parse không đồng nghĩa authorize. Router chờ session/navigation ready, backend check voucher ownership; idempotent tap và cold launch. Universal Link AASA host/path, Associated Domains, test install/redirect; custom scheme tránh chứa token. Local trigger calendar/time interval/location, repeating interval tối thiểu theo API; identifier dùng cancel/reschedule.
 
-**Q: Push token có thay đổi?** Có, luôn cập nhật từ callback, không coi token là user ID.
 
-**Q: App foreground không thấy banner?** Kiểm tra willPresent, notification settings và OS focus.
+## Kiểm tra kiến thức
 
-**Bài tập:** Schedule reminder, cancel theo ID, test foreground/cold launch route, payload thiếu field và permission denied.
+**Có permission alert mới nhận device token không?**
 
-## Câu hỏi phỏng vấn tình huống
+Đăng ký APNs và quyền hiển thị alert là hai bước khác nhau.
 
-**Q: APNs sandbox vs production token?** Token/environment/topic cần đúng signing/backend, token opaque có thể đổi; unlink khi logout và handle invalid token.
+**Push nhận foreground nhưng không hiện banner?**
 
-**Q: Silent push có dùng làm guaranteed scheduler?** Không, delivery/execution best effort, throttle/system state; BGTaskScheduler cũng không đảm bảo thời điểm.
+Kiểm tra delegate willPresent, authorization/settings và presentation options.
 
-**Q: Universal Link có bypass login không?** Không, validate route/host/path và auth/resource ownership; chờ navigation ready, idempotent tap.
+**Tap notification lúc app chưa mở?**
 
-**Q: Notification Service Extension timeout?** Phải cung cấp fallback content, gọi contentHandler đúng contract, không network dài; mutable-content phù hợp.
+Parse route, chờ navigation/auth sẵn sàng, xử lý idempotent.
+
+**Push token có thay đổi?**
+
+Có, luôn cập nhật từ callback, không coi token là user ID.
+
+**APNs sandbox vs production token?**
+
+Token/environment/topic cần đúng signing/backend, token opaque có thể đổi; unlink khi logout và handle invalid token.
+
+**Silent push có dùng làm guaranteed scheduler?**
+
+Không, delivery/execution best effort, throttle/system state; BGTaskScheduler cũng không đảm bảo thời điểm.
+
+**Universal Link có bypass login không?**
+
+Không, validate route/host/path và auth/resource ownership; chờ navigation ready, idempotent tap.
+
+**Notification Service Extension timeout?**
+
+Phải cung cấp fallback content, gọi contentHandler đúng contract, không network dài; mutable-content phù hợp.
+
+## Bài thực hành
+
+- Schedule reminder, cancel theo ID, test foreground/cold launch route, payload thiếu field và permission denied.
+- Vẽ flow xin quyền, đăng ký APNs, upload token, nhận tap, kiểm tra authentication rồi mở đúng detail.
+
+**Đề cương phần:** [Phần 8. Tính năng hệ thống iOS](README.md)
+
+**Bài tiếp theo:** [Core Location, Permission và Map SDK](core-location.md)

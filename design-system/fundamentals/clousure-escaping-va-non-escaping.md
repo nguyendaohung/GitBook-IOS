@@ -1,25 +1,21 @@
-# Clousure: Escaping và Non-escaping
+# Closure: capture, escaping và non-escaping
 
-### Mục đích sử dụng Closure
+Khi truyền hàm vào API, điều quan trọng không chỉ là cú pháp mà là thời điểm closure được thực thi và object nào được giữ sống. Ví dụ callback của button có thể được lưu lâu hơn lời gọi cấu hình, còn map xử lý ngay trong call. Hãy theo dõi lifetime của closure trước khi thêm weak self.
 
-* Sử dụng chúng như là biến/hằng
-* Sử dụng như các tham số trong khai báo 1 function.
-* Sử dụng làm đối số để truyền vào các lời gọi hàm.
-* Sử dụng như là các property trong class, struct, enum.
-* Tái sử dụng hay kế thừa lại.
+## Closure là gì?
 
-&#x20;**nonescaping:** Một closure (hoặc hàm) là non-escaping khi nó được gọi và hoàn thành trong cùng một scope (phạm vi), và không được truyền ra ngoài scope đó hoặc lưu trữ trong một biến để sử dụng sau này.
+Closure là một giá trị kiểu function có thể giữ context (capture). Có thể gán vào biến, truyền vào function, trả từ function hoặc lưu trong property. Capture list cho phép chủ động chọn kiểu tham chiếu hoặc snapshot một giá trị.
 
-* Life cycle của một **nonescaping closure** rất đơn giản:
-  * Closure được pass vào function argument.
-  * Function excute closure. Closure được giải phóng khỏi bộ nhớ.
-  * Function return.
-* Khi sử dụng **nonescaping closure,** compiler cũng không cần reference tới **self**, không tạo cycle do chính việc lưu parameter ra ngoài scope; vẫn cần xem ownership của code bên trong. Không mặc định cần `[weak self]` hoặc `[unowned self]`.
+## Non-escaping và escaping
 
-&#x20;**@escaping:** Một closure (hoặc hàm) là escaping khi nó được truyền ra ngoài scope hiện tại hoặc lưu trữ trong một biến để sử dụng sau này. Vì vậy, nó có thể được gọi hoặc sử dụng sau khi scope ban đầu đã kết thúc.
+| | Non-escaping | @escaping |
+| --- | --- | --- |
+| Contract | Không thoát ra ngoài lifetime của lời gọi hàm | Có thể được giữ lại để gọi sau |
+| Khai báo | Mặc định với closure parameter | Thêm @escaping |
+| Ví dụ | map, transform đồng bộ | completion của request, event callback lưu trong property |
+| Lưu ý | Không bắt buộc phải được gọi | Không đồng nghĩa background hoặc async |
 
-* Sử dụng **@escaping** khi cần giữ lại closure thành property của class để chờ excute sau.
-  * Để closure có thể được giữ lại trong bộ nhớ sau khi function excute xong và return compiler
+Hãy tưởng tượng transform dùng closure ngay để chuyển một giá trị rồi trả kết quả. Worker lưu completion lại trong property; caller đã return nhưng closure vẫn sống. Nếu closure giữ owner và owner giữ closure, có cycle.
 
 ## Ví dụ và ownership
 
@@ -45,10 +41,28 @@ worker.setCompletion { [weak worker] in
 
 Capture list [weak self] không giữ owner; unowned không giữ nhưng trap nếu owner deallocated. Strong capture có thể đúng nếu work cần owner sống và không tạo cycle. Nonescaping parameter tự nó không sống quá function call; code bên trong vẫn có thể tạo một escaping closure khác/cycle. @Sendable khác @escaping, liên quan an toàn truyền closure qua concurrency boundary.
 
-**Q: Closure escaping khi nào?** Khi có thể sống ngoài call, lưu property hoặc truyền vào API escaping.
+## Kiểm tra kiến thức
 
-**Q: Capture biến var như nào?** Closure thường capture storage; capture list [value] lấy snapshot tại thời điểm tạo closure.
+**Closure escaping khi nào?**
 
-**Q: weak self luôn cần?** Không, phụ thuộc ownership/lifetime. Cycle khi owner giữ closure và closure giữ owner.
+Khi có thể sống ngoài call, lưu property hoặc truyền vào API escaping.
 
-**Q: @escaping có đồng nghĩa background?** Không. Scheduler/executor do API quyết định.
+**Capture biến var như nào?**
+
+Closure thường capture storage; capture list [value] lấy snapshot tại thời điểm tạo closure.
+
+**weak self luôn cần?**
+
+Không, phụ thuộc ownership/lifetime. Cycle khi owner giữ closure và closure giữ owner.
+
+**@escaping có đồng nghĩa background?**
+
+Không. Scheduler/executor do API quyết định.
+
+## Bài thực hành
+
+Vẽ ownership của worker và completion, thử strong capture rồi weak capture; quan sát deinit.
+
+**Bài trước:** [Generics, Optional và Codable](generics-codable.md)
+
+**Bài tiếp theo:** [ARC, Memory Leak và Retain Cycle](memory-leaks.md)

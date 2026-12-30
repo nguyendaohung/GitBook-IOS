@@ -1,6 +1,12 @@
-# StoreKit 1/2 và Subscription Lifecycle
+# StoreKit 1/2: In-App Purchase, Subscription và Entitlement
 
-### Định nghĩa
+Khi người dùng mua premium, một purchase result không tự bảo đảm quyền truy cập lâu dài. Transaction cần verify, delivery cần idempotent, entitlement cần cập nhật theo expiry/revocation và restore. App phối hợp với StoreKit và backend tùy nguồn quyền quyết định.
+
+## Cơ chế hoạt động
+
+Purchase flow: load product → user purchase → xử lý kết quả verified/pending/cancelled/unverified → deliver entitlement idempotent → finish sau delivery. Khi mở lại app, đọc entitlement hiện tại và listen transaction updates; backend nếu dùng cần xác minh transaction, theo dõi lifecycle và cập nhật quyền. Tiền và giao dịch StoreKit được xử lý qua hệ thống Apple theo hình thức IAP.
+
+## Các khái niệm cần nắm
 
 StoreKit bán digital content/services. Consumable dùng hết, non-consumable mua một lần, auto-renewable tự gia hạn, non-renewing có thời hạn do app quản lý. StoreKit 1 dùng SKProductsRequest/SKPaymentQueue observer/receipt; StoreKit 2 (iOS 15+) dùng Product, Transaction, async/await, signed transaction verification.
 
@@ -9,32 +15,49 @@ StoreKit bán digital content/services. Consumable dùng hết, non-consumable m
 ```swift
 import StoreKit
 
+enum PurchaseOutcome { case active, pending, cancelled }
+enum PurchaseError: Error { case unverified, unsupportedProduct, entitlementUnavailable }
+
 @MainActor
 final class PremiumStore {
+    private let premiumIDs: Set<String> = ["com.example.faces.premium",
+                                           "com.example.faces.monthly"]
     private(set) var activeIDs = Set<String>()
 
     func refresh() async {
         var ids = Set<String>()
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result {
-                ids.insert(transaction.productID)
-            }
+            guard case .verified(let transaction) = result,
+                  premiumIDs.contains(transaction.productID),
+                  transaction.revocationDate == nil,
+                  !transaction.isUpgraded,
+                  transaction.productType == .nonConsumable ||
+                  transaction.productType == .autoRenewable else { continue }
+            ids.insert(transaction.productID)
         }
         activeIDs = ids
     }
 
-    func purchase(_ product: Product) async throws {
+    func purchase(_ product: Product) async throws -> PurchaseOutcome {
+        guard premiumIDs.contains(product.id),
+              product.type == .nonConsumable ||
+              product.type == .autoRenewable else {
+            throw PurchaseError.unsupportedProduct
+        }
         switch try await product.purchase() {
         case .success(let result):
             guard case .verified(let transaction) = result else {
                 throw PurchaseError.unverified
             }
             await refresh()
+            guard activeIDs.contains(transaction.productID) else {
+                throw PurchaseError.entitlementUnavailable
+            }
             await transaction.finish()
-        case .pending, .userCancelled:
-            break
-        @unknown default:
-            break
+            return .active
+        case .pending: return .pending
+        case .userCancelled: return .cancelled
+        @unknown default: throw PurchaseError.unsupportedProduct
         }
     }
 
@@ -43,11 +66,9 @@ final class PremiumStore {
         await refresh()
     }
 }
-
-enum PurchaseError: Error { case unverified }
 ```
 
-Ví dụ non-consumable/subscription; không xử lý consumable balance. Production lọc product IDs, persist/fulfill idempotent, báo unverified/error/pending. Listener Transaction.updates từ launch, verify/deliver/finish sau delivery; xử lý Ask to Buy, renewal/refund, cancel listener theo lifetime. Không chỉ lưu isPremium=true trong UserDefaults.
+Ví dụ dành cho hai sản phẩm premium do StoreKit quản lý: non-consumable và auto-renewable subscription. Thay product ID bằng ID trên App Store Connect. `currentEntitlements` không chứa consumable và còn có thể trả non-renewing subscription đã hết hạn; vì vậy không lấy mọi ID được verify làm quyền premium. Với auto-renewable, dựa vào entitlement và subscription status của StoreKit, không tự so sánh ngày hết hạn để vô tình loại người đang trong grace period. Kết quả pending/cancelled không cấp quyền. Đoạn code là mô hình quyền cục bộ đơn giản; nếu backend cấp quyền, chỉ finish sau khi backend xác nhận delivery idempotent. Không lưu một cờ `isPremium = true` vĩnh viễn trong UserDefaults.
 
 ### Subscription lifecycle
 
@@ -57,14 +78,6 @@ Ví dụ non-consumable/subscription; không xử lý consumable balance. Produc
 * Restore user-initiated AppStore.sync; currentEntitlements cập nhật bình thường, không bắt mua lại khi reinstall.
 * StoreKit 1 observer đăng ký sớm, purchased/restored/failed/deferred, finishTransaction sau delivery; receipt verification backend theo flow cũ.
 * Test Xcode StoreKit Configuration, sandbox, TestFlight: purchase, cancel, pending, renewal, expiry, refund, offline, reinstall. Không dùng production receipt trong môi trường test.
-
-### Q&A
-
-**Q: Vì sao finish sau delivery?** Đảm bảo không mất quyền nếu app crash; xử lý transaction ID idempotent khi redelivery.
-
-**Q: User tắt auto-renew có mất premium?** Không, còn hiệu lực tới expiration, trừ revocation hoặc điều kiện khác.
-
-**Q: Restore khác purchase?** Restore đồng bộ quyền đã mua, không tạo giao dịch tính tiền mới.
 
 **Liên hệ:** Call ID, FastVPN, Watch Faces; CV chưa xác định StoreKit version.
 
@@ -118,7 +131,7 @@ final class PurchaseObserver {
 }
 ```
 
-Start listener sớm theo app lifetime. deliver idempotent theo transaction ID + persisted ledger/server, verify product ID/revocation/expiry/upgrade, cập nhật entitlement; chỉ finish sau delivery. Pending/Ask to Buy không cấp quyền. Consumable cần balance ledger, currentEntitlements không thay consumable tracking.
+Đây là mẫu listener riêng cho kiến trúc có một hàm delivery dùng chung. Khi triển khai thực tế, cả `Product.purchase()` và `Transaction.updates` phải đi qua cùng pipeline idempotent, không dùng hai cơ chế cấp quyền độc lập. Khởi động listener sớm theo app lifetime. deliver idempotent theo transaction ID + persisted ledger/server, verify product ID/revocation/expiry/upgrade, cập nhật entitlement; chỉ finish sau delivery. Pending/Ask to Buy không cấp quyền. Consumable cần balance ledger, currentEntitlements không thay consumable tracking.
 
 ### Subscription state
 
@@ -135,24 +148,54 @@ Upgrade/downgrade/crossgrade theo subscription group/store rules. Không tự t�
 
 Restore button user chủ động gọi AppStore.sync, refresh entitlement; không sync mỗi launch gây prompt. Offline dùng verified local state theo policy/expiry, reconnect reconcile. UserCancelled là expected outcome, pending show processing, unverified không cấp quyền. Paywall ghi kỳ hạn/giá/renewal/terms/privacy/restore.
 
-### Test matrix và Q&A
+### Test matrix
 
 Xcode StoreKit config local, sandbox end-to-end, TestFlight sandbox. Test success/cancel/pending, crash trước finish, duplicate, renewal/expiry/refund, grace/billing retry, reinstall, account switch, network fail, server out-of-order.
 
-**Q: Crash sau deliver trước finish?** Transaction có thể redeliver, idempotent ledger tránh cấp hai lần.
 
-**Q: Tắt auto-renew có mất premium?** Không ngay, vẫn active đến expiry trừ revocation/điều kiện khác.
+## Kiểm tra kiến thức
 
-**Q: StoreKit vs VNPay?** Digital goods theo App Store rules; hàng hóa/dịch vụ ngoài app dùng gateway phù hợp, kiểm tra guideline/region.
+**Vì sao finish sau delivery?**
 
-**Bài tập:** StoreKit config subscription + non-consumable, paywall/listener, test restore/refund/expiry và duplicate delivery.
+Đảm bảo không mất quyền nếu app crash; xử lý transaction ID idempotent khi redelivery.
 
-## Câu hỏi phỏng vấn tình huống
+**User tắt auto-renew có mất premium?**
 
-**Q: currentEntitlements vs Transaction.updates?** CurrentEntitlements snapshot quyền hiện tại; updates event giao dịch mới/thay đổi khi app chạy. Start listener sớm và reconcile.
+Không, còn hiệu lực tới expiration, trừ revocation hoặc điều kiện khác.
 
-**Q: Pending và unverified xử lý gì?** Pending chờ approval/payment, chưa grant; unverified không cấp quyền, log/error phù hợp. Verify before deliver/finish.
+**Restore khác purchase?**
 
-**Q: Consumable dùng currentEntitlements đủ không?** Không, consumable cần persisted/server ledger, transaction ID dedup và balance; finish sau delivery.
+Restore đồng bộ quyền đã mua, không tạo giao dịch tính tiền mới.
 
-**Q: Renewal event server đến lệch thứ tự?** Verify JWS, dedup notification/transaction IDs, reconcile authoritative status qua App Store Server API; không overwrite entitlement theo arrival order.
+**Crash sau deliver trước finish?**
+
+Transaction có thể redeliver, idempotent ledger tránh cấp hai lần.
+
+**StoreKit vs VNPay?**
+
+Digital goods theo App Store rules; hàng hóa/dịch vụ ngoài app dùng gateway phù hợp, kiểm tra guideline/region.
+
+**currentEntitlements vs Transaction.updates?**
+
+CurrentEntitlements snapshot quyền hiện tại; updates event giao dịch mới/thay đổi khi app chạy. Start listener sớm và reconcile.
+
+**Pending và unverified xử lý gì?**
+
+Pending chờ approval/payment, chưa grant; unverified không cấp quyền, log/error phù hợp. Verify before deliver/finish.
+
+**Consumable dùng currentEntitlements đủ không?**
+
+Không, consumable cần persisted/server ledger, transaction ID dedup và balance; finish sau delivery.
+
+**Renewal event server đến lệch thứ tự?**
+
+Verify JWS, dedup notification/transaction IDs, reconcile authoritative status qua App Store Server API; không overwrite entitlement theo arrival order.
+
+## Bài thực hành
+
+- StoreKit config subscription + non-consumable, paywall/listener, test restore/refund/expiry và duplicate delivery.
+- Lập bảng state purchased/pending/unverified/cancelled/expired/revoked, test StoreKit configuration/Sandbox và xử lý restore.
+
+**Đề cương phần:** [Phần 10. Monetization, In-App Purchase và Analytics](README.md)
+
+**Bài tiếp theo:** [Ads, Analytics và Attribution](ads-analytics.md)

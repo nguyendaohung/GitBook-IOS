@@ -1,140 +1,91 @@
-# 🥳 ENGLISH INTERVIEW
+# Ôn phỏng vấn bằng tiếng Anh
 
-1. _**Introduce about your self**_ &#x20;
+Hãy tập trả lời tự nhiên theo ý chính và ví dụ thật thay vì thuộc một đoạn giới thiệu dài. Câu hỏi behavioral cần bối cảnh, hành động của bản thân và kết quả; câu kỹ thuật cần cơ chế, trade-off và cách kiểm chứng.
 
-_My name is Hung. I’m 24 years old. I’m from DakLak province but now i am living in Danang. I graduated from DaNang University of Education with a degree in Infomation Technology._  I’m working as a IOS Developer in 2 years experience developing IOS application.&#x20;
+## 1. Giới thiệu bản thân và động lực
 
-&#x20;Through social networks, I learned that the company is recruiting for an IOS developer and the human resources department was invited me to join interview today, that is why i am here.
+Các câu dưới đây là khung luyện nói. Điền thông tin từ CV hiện tại; không dùng số tuổi, số năm làm việc hoặc dự án cũ nếu chưa kiểm tra.
 
-* During that time, I had the opportunity to work with projects of Japanese, Korean, and VietNam customers and some domain of them about e-commerce, management system, maps and so on
-* &#x20;_I have good knowledge about Swift language programing, along with technical skill, i have good communication skill that I feel necessary for this job role._ I believe these will be useful for this position and I really want to have the opportunity to work with your team
-* _I’m a careful and hard-working person. I’m eager to learn new things and willing to work in team. I easily adapt to with new working environment and take initiative in work_
+**Tell me about yourself.**
 
-3. What goal..... ?
+> I’m an iOS developer with [years of experience] building and maintaining native applications. I work mainly with Swift, UIKit and SwiftUI. In my recent projects, I focused on [relevant feature or responsibility]. I enjoy designing maintainable features and solving technical problems. I’m now looking for a role where I can take on more responsibility and develop my skills further.
 
-* _My goal for the next two years is to be a Middle IOS Developer. I’m now ready for more challenges and this position really excites me.”_
+**Have you graduated? / What is your career goal?**
 
-2. **Have you graduated your study yet?**
+> I graduated with a degree in [degree] from [university]. My short-term goal is to contribute effectively to the team and understand the product. In the longer term, I want to take ownership of more complex iOS features and improve my technical leadership.
 
-* &#x20;I graduated from DaNang University of Education in 2017. My major is Information Technology. I have worked at STDIO since 2021 after graduated.
+**Why do you want to work here? What interests you about this position?**
 
-3. **Why do you want to work here ?**&#x20;
+> I’m interested in the role because [specific requirement or product]. It matches my experience in [relevant skill]. I would also like to learn more about [area related to the role].
 
-I think "..." (name company) is a top company in information technology and "..."(name company) is a best environment for me to develop myself in the future
+**Why did you leave your previous job?**
 
-3. **Do you prefer working independently or on a team? (Bạn thích làm việc một mình hay làm việc theo nhóm?)**
+> I’m looking for a new challenge and an environment where I can contribute and continue growing. I appreciate what I learned in my previous role.
 
-* _" I like to work with other people and I find that it’s much easier to achieve something when everyone works together and communicates well"._
+## 2. Kinh nghiệm làm việc và kỹ năng
 
-&#x20;**3. What are a few of your favorite development tools and why?**
+**What were your main responsibilities in your most recent role?**
 
-(Những công cụ lập trình nào bạn thích dùng? Lý do vì sao bạn thích các công cụ đó?)
+> I worked with the team to clarify requirements, implement iOS features, review code, fix bugs and improve reliability. For [real feature], I was responsible for [your specific contribution]. I verified the implementation with [actual tests or evidence].
 
-_I’m more comfortable using Xcode…_
+**What are your favorite development tools and programming languages?**
 
-&#x20;**4. What’s your favorite development language and why?**
+> I mainly use Xcode, Swift and Instruments. Swift gives me strong type safety and useful concurrency features. I use Instruments to investigate memory and performance, and Git to keep changes reviewable.
 
-(Ngôn ngữ lập trình nào mà bạn thích? Lý do tại sao bạn thích dùng ngôn ngữ đó?)
+**What do you enjoy about programming? What are your strengths?**
 
-* _“I love using Swift because it’s such an elegant language. Swift makes it easy for application and visitors to interact with each other.”_
+> I enjoy breaking down a complicated problem into smaller parts and finding a reliable solution. I try to communicate clearly, keep the code maintainable and verify changes rather than making assumptions.
 
-5. **What do you enjoy about programming?**(Bạn thích gì về lập trình?)
+**What skills would you like to improve?**
 
-* _I love looking through code so I can find errors and fix them. In fact, I’ve always loved fixing things methodically._&#x20;
-* _I am always eager to learn new technologies and develop my skills to deliver high-quality software solutions. I have a strong passion for coding and problem-solving, and I strive to stay updated with the latest advancements in my field._
+> I would like to improve [real skill]. I’m working on it by [specific practice]. I measure progress by [real example].
 
-6. **What are your strengths? (Điểm mạnh của bạn là gì?)**
+## 3. Behavioral interview: cách kể tình huống
 
-To be a team-player - to work well with others (Làm việc nhóm tốt)
+Dùng STAR (Situation, Task, Action, Result) với trải nghiệm thật. Situation và Task ngắn; Action nêu điều bạn trực tiếp thực hiện; Result nói kết quả có thể xác nhận.
 
-* _" I like to work with other people and I find that it’s much easier to achieve something when everyone works together and communicates well"._
+| Question | Gợi ý nội dung trả lời |
+| --- | --- |
+| Tell me about a difficult task. | Describe the requirement, constraints, research, your solution and verification. |
+| Do you work better independently or in a team? | Explain the kinds of tasks you handle independently and how you coordinate API/design changes with others. |
+| What would you do if you disagreed with your manager? | Clarify the goal, present alternatives and evidence, discuss the trade-offs and agree on a decision. |
+| How do you handle pressure? | Prioritize by impact, break work into small tasks, communicate blockers early and check quality. |
+| Are you willing to work overtime or travel? | State your actual availability and boundaries; do not promise something you cannot commit to. |
+| What challenges do you expect in a new job? | Learning the codebase, domain and team workflow; propose a plan to learn and ask questions. |
+| What do you expect from your manager? | Clear priorities, feedback, technical guidance when needed and open communication. |
+| How do you handle disagreements with a colleague? | Focus on the problem, explain trade-offs respectfully, and work toward a shared outcome. |
+| Describe your daily workflow. | Clarify acceptance criteria, plan implementation, test, review, communicate risks and ship changes. |
 
-7. **Why did you leave your last job? (Tại sao bạn bỏ việc cũ?)**
+## 4. Technical interview practice (Middle/Senior)
 
-* _I’m looking for a job where I can grow with the company, I’m looking for new challenges_
+Try to answer in English first. For every concept, explain the mechanism, trade-off and a verified example. The detailed technical lessons contain the code and edge cases.
 
-8. Bạn có thể mô tả sơ lược về những công việc bạn đã làm? Nhiệm vụ chính ở công việc gần đây nhất của bạn là gì? (**Can you briefly describe the work you have done? What was the main tasks at your most recent job?)**
+**How do you choose between UIKit and SwiftUI?**
 
-* As a IOS Developer, was involved in functional discussions and prepared detail design documents for various modules of the application related to Project and its scope.
-* Communicating and coordinating with members of the development team.
-* Reviewed code, fixed bugs, improve performance of the application.
+> I consider the deployment target, existing codebase, UI complexity and SDK compatibility. UIKit gives explicit control over view controllers and layout. SwiftUI makes state-driven interfaces easier to compose. I can introduce SwiftUI incrementally using UIHostingController while sharing the domain and data layers.
 
-9. Tình huống khó khăn nhất trong công việc bạn từng gặp là gì? Cách bạn giải quyết vấn đề khó khăn đó như thế nào? (**What was the toughest job situation you've ever encountered? How do you solve that difficult problem?)**
+**How do you prevent stale search results?**
 
-* During my time working at the company, I often faced difficult problems. In one time, a client gave me a relatively difficult task, and the implementation time was also very little. At first I was quite confused because I had no knowledge of it, but then I tried to write down what I needed to research. Each small problem was solved and Finally I completed the task well.
+> I debounce input, remove consecutive duplicates and use flatMapLatest or task cancellation so only the latest query updates the UI. I handle errors inside the request stream, and use a request identifier if cancellation cannot stop the underlying operation.
 
-10. &#x20;Bạn nghĩ mình có những tố chất/ kỹ năng nào phù hợp với công việc này? (**What qualities / skills do you think you have that are right for this job?)**
+**How do you investigate a performance issue?**
 
-* I can describe myself as hard working, highly focused and knows how to control my emotions and stay calm in some situations. I want to bring out the best in value for customers, imparting passion and trust in the product to make sure that the customer feels they are making the best choice
+> I reproduce the issue on a representative device, measure a baseline with Instruments, identify the bottleneck, apply a focused fix and measure again. I check memory, main-thread work and network timing instead of assuming the cause.
 
-11. &#x20;Nếu người quản lý của bạn yêu cầu bạn làm điều gì đó mà bạn không đồng ý, bạn sẽ làm gì? **(If your manager asked you to do something that you disagree with, what would you do?)**
+**How do you ensure data consistency?**
 
-* If me disagree with my boss, I will first rethink carefully whether something is wrong or not. If I see that my ideas and opinions are not wrong, I will continue to consider the advantages and disadvantages of my boss's ideas. If the boss is not right, I will present to the boss clearly my plan and ideas, from which to receive the boss's suggestions, along with the advantages of the boss's plan to generate a new plan and the best idea possible.
+> I define a source of truth, use stable identifiers, isolate writes, handle errors and migrations, and test offline and concurrent changes. I avoid passing managed model instances across contexts.
 
-12. &#x20;Điểm bạn cần cải thiện trong thời điểm này là gì? Bạn có kế hoạch để cải thiện những điểm này chưa? (**What are things you need to improve at this point? Do you have a plan for the improvements?**
+**How do you handle an unfamiliar production bug?**
 
-* I recognize my weakness in public speaking, and I know this skill is essential to my job. So, I attended a training course on soft skills as well as participated in many presentation activities at the company. Now I can confidently say anything in front of people.
+> I collect reproduction steps, logs and crash information, isolate the affected component, propose a small verified fix and add a regression test. I communicate the risk and monitor the result after release.
 
-13. &#x20;**Điều gì ở đồng nghiệp cũ/ người quản lý cũ làm bạn khó chịu? (What is it about your former coworker / former manager that annoys you?**
+**Tell me about a challenging technical decision.**
 
-* My former colleague / manager helped and guided me a lot during my time at the company. Although disagreements were inevitable at work, we always sought how to solve the problem in the most satisfactory way. Now, my colleagues and I still keep in good contact.
+> In [real project], we needed to [requirement]. I considered [alternatives]. I chose [solution] because [trade-off]. My contribution was [action], and I verified it by [test or observation].
 
-14. Bạn nghĩ mình là người có khả năng làm việc độc lập tốt hay làm việc nhóm tốt? Bạn có thể chia sẻ một trường hợp cụ thể không? (**Do you think you have good ability to work independently or as a team? Can you share a specific case?**
+## 5. Thực hành
 
-* I think both ways of doing things work for me when completing a given task. When I work independently, I focus better and during teamwork, I work together and achieve successful quickly
+Record a 60-second introduction, a STAR story and two technical answers. Listen for clarity rather than memorizing a perfect script. If asked a follow-up you do not know, explain what you understand and how you would confirm the missing detail.
 
-15. &#x20;Bạn hay bị stress trong những trường hợp nào? Cách bạn vượt qua nó là gì? **(Under what circumstances are you stressed? What is the way to get over it?**
-
-* When I'm under pressure, I slow down and start prioritizing work. Then I finished job in that order. I see pressure as the way to make the best and most creative products. I feel excited about working in a dynamic environment, I love the busy life rather than the boring one. Actually, I do not feel the pressure is bad. When I'm stressed, I will focus on one task with highest priority and complete one task at a time to avoid confusion.
-
-16. &#x20;Bạn có sẵn sàng làm việc tăng ca hoặc đi công tác xa không? **(Are you willing to work overtime or go on business trip?**
-
-* I think sometimes it's perfectly normal to work overtime or go on business trip - especially during the business season. If overtime or business trip can help the company achieve its goals, I think everyone will accept this.
-
-17. Định hướng nghề nghiệp của bạn trong 1 năm/ 3 năm tới sẽ như thế nào? (**What will your career orientation for the next 1 year / 3 years be?)**
-
-* &#x20;My short-term goal will be to learn and develop myself with the company's work plans. And my long-term goal will be taking on the harder jobs to advance to higher levels
-
-18. &#x20;Công việc này có điểm nào làm bạn thấy hứng thú nhất? **(What is the most interesting part of this job?**
-
-* I like this job because it is related to my hobby. When I was young, I played a lot of games and I quite understand how the operation on the computer. When I was in high school I was very curious about how a computer works. And that's why I chose to go to university to major in software engineering. And until now I still really enjoy my current job
-
-19. &#x20;Hãy miêu tả quy trình làm việc của bạn khi nhận được một nhiệm vụ công việc. Từ mô tả công việc cho vị trí này, bạn nghĩ mình sẽ làm gì hàng ngày? **(Describe your workflow when receiving a job assignment. From the job description for the position, what do you think you'll be doing on a daily basis?**
-
-* When I receive a job assignment, in the beginning I will try to break it down, break it down into smaller problems. And then I will try to research the assigned tasks. And then get to work
-
-20. &#x20;Bạn nghĩ bạn sẽ gặp khó khăn gì trong công việc này nếu chúng tôi tuyển dụng bạn? **(What difficulty do you think you will face in this job if we hire you?**
-
-* One of the hardest aspects of starting a new job is having to quickly catch up with the rest of your team, especially if you're replacing someone. Although colleagues and managers understand that it will take time for you to adjust to the tasks. Every workplace has its own culture and may have gotten a glimpse of the company culture during your interview, but hearing and reality are two different things. When starting work, I need to integrate into the company culture to really be part of the team
-
-21. &#x20;Bạn mong đợi người quản lý của mình sẽ như thế nào? (**How do you expect your manager to be?**
-
-* &#x20; I expect a boss with good expertise to be able to support me and give me advice in my work. Besides, the boss is the one who listens, shares, and encourages the staff
-
-## Technical interview practice (Middle/Senior)
-
-Các đoạn giới thiệu cũ ở trên là mẫu lịch sử; cập nhật tuổi, số năm kinh nghiệm, mục tiêu và thông tin cá nhân theo CV thực tế trước khi dùng. Không học thuộc số liệu hoặc câu chuyện không đúng.
-
-**Q: How do you choose between UIKit and SwiftUI?**
-
-A: I consider the deployment target, existing codebase, UI complexity and SDK compatibility. UIKit gives explicit control over view controllers and layout. SwiftUI makes state-driven interfaces easier to compose. I can introduce SwiftUI incrementally with UIHostingController while sharing the same domain and data layers.
-
-**Q: How do you prevent stale search results?**
-
-A: I debounce the input, remove consecutive duplicates and use flatMapLatest or task cancellation so only the latest query updates the UI. I also handle errors inside the request stream and use a request generation when cancellation cannot stop the underlying operation.
-
-**Q: How do you investigate a performance issue?**
-
-A: I reproduce the issue on a representative device, measure a baseline with Instruments, identify the bottleneck, apply a focused fix and measure again. I check memory, main-thread work and network timing instead of assuming the cause.
-
-**Q: How do you ensure data consistency?**
-
-A: I define a source of truth, use stable identifiers, isolate writes, handle errors and migrations, and test offline and concurrent changes. I avoid sharing managed model instances across contexts.
-
-**Q: How do you handle an unfamiliar production bug?**
-
-A: I collect the reproduction steps, logs and crash information, isolate the affected component, propose a small verified fix and add a regression test. I communicate risks and monitor the result after release.
-
-**Q: Tell me about a challenging technical decision.**
-
-A: Use a real example: explain the requirement, alternatives, trade-offs, your specific contribution and how you verified the outcome. Do not invent metrics or claim responsibility for work you did not perform.
+[Ôn câu hỏi kỹ thuật](question-interview.md)

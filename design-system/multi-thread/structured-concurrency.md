@@ -1,6 +1,8 @@
-# Swift Concurrency: Task, Actor, Sendable
+# Swift Concurrency: Task, TaskGroup, Actor và Sendable
 
-### Định nghĩa
+Khi nhiều người dùng thao tác cùng lúc hoặc nhiều request trả 401, state phải được quản lý đúng isolation. Structured concurrency giúp giới hạn lifetime child task; actor bảo vệ dữ liệu cô lập nhưng reentrancy tại await vẫn cần kiểm soát. Bài này nối concurrency với bài toán production.
+
+## Các khái niệm cần nắm
 
 async biểu diễn hàm có thể suspend; await là điểm có thể tạm dừng, không đồng nghĩa chạy background thread. Executor quyết định nơi chạy; @MainActor dùng cho state UI. Structured concurrency giữ lifetime của child task trong scope cha.
 
@@ -14,9 +16,20 @@ async biểu diễn hàm có thể suspend; await là điểm có thể tạm d�
 | Sendable | Kiểu có thể truyền an toàn qua isolation boundary |
 
 ```swift
-func loadBoth() async throws -> (Data, Data) {
-    async let a = URLSession.shared.data(from: URL(string: "https://example.com/a")!).0
-    async let b = URLSession.shared.data(from: URL(string: "https://example.com/b")!).0
+import Foundation
+
+func checkedData(from url: URL) async throws -> Data {
+    let (data, response) = try await URLSession.shared.data(from: url)
+    guard let http = response as? HTTPURLResponse,
+          (200..<300).contains(http.statusCode) else {
+        throw URLError(.badServerResponse)
+    }
+    return data
+}
+
+func loadBoth(_ aURL: URL, _ bURL: URL) async throws -> (Data, Data) {
+    async let a = checkedData(from: aURL)
+    async let b = checkedData(from: bURL)
     return try await (a, b)
 }
 ```
@@ -58,7 +71,7 @@ final class SearchViewModel {
 }
 ```
 
-### Cơ chế và lưu ý
+### Cơ chế hoạt động và giới hạn
 
 * Cancellation là cooperative: Task.cancel() đặt flag; checkCancellation/Task.isCancelled, API hỗ trợ cancellation hoặc hủy request tương ứng. Không đảm bảo dừng ngay.
 * Actor reentrancy: qua await, actor có thể xử lý task khác. Không giả định state không đổi; kiểm tra lại invariant/version sau await.
@@ -66,14 +79,6 @@ final class SearchViewModel {
 * Không block cooperative executor bằng semaphore.wait hay sleep đồng bộ. Dùng async API, Task.sleep, continuation (resume đúng một lần); CPU-heavy cần thiết kế isolation/executor phù hợp.
 * MainActor không phải cơ chế tự động đẩy mọi công việc nặng sang background. Đặc biệt chú ý actor inheritance của Task.
 * Swift 5.5 là thời điểm giới thiệu concurrency; kiểm tra deployment target của từng API (URLSession async iOS 15+).
-
-### Q&A
-
-**Q: TaskGroup khác DispatchGroup?** TaskGroup quản lý child task, cancellation và lifetime theo scope; DispatchGroup đếm công việc GCD, không tự quản lý cancellation.
-
-**Q: Actor có tránh mọi race?** Tránh data race trên state isolated; vẫn có logical race qua suspension point.
-
-**Q: Search API trả kết quả cũ sau query mới?** Cancel task cũ, kiểm tra cancellation hoặc request generation trước update state.
 
 **Liên hệ:** FastVPN hủy speed test, Watch Faces tải ảnh, Call ID cập nhật dữ liệu spam.
 
@@ -169,20 +174,50 @@ Callback phải gọi đúng một lần. Checked continuation hỗ trợ phát 
 
 Không gọi DispatchQueue.main.sync từ main queue (deadlock). Không dùng semaphore để chờ async network trên main/cooperative executor. CPU-bound lớn cần chia nhỏ hoặc executor phù hợp, đo UI responsiveness.
 
-### Q&A bổ sung
 
-**Q: async let tạo task lúc nào?** Khi khai báo, child thực thi đồng thời theo scheduler; scope chờ/cancel khi thoát.
+## Kiểm tra kiến thức
 
-**Q: Task.detached có kế thừa MainActor?** Không. Chỉ dùng khi hiểu isolation/lifetime; vẫn phải chuyển UI update về MainActor.
+**TaskGroup khác DispatchGroup?**
 
-**Q: Sendable class được không?** Có nếu immutable/thread-safe hoặc actor; compiler kiểm tra theo rule. @unchecked Sendable là cam kết của developer.
+TaskGroup quản lý child task, cancellation và lifetime theo scope; DispatchGroup đếm công việc GCD, không tự quản lý cancellation.
 
-**Bài tập:** Viết search cancel cũ, task group tối đa 4 request, actor token refresh. Test cancellation và concurrent callers.
+**Actor có tránh mọi race?**
 
-## Câu hỏi phỏng vấn tình huống
+Tránh data race trên state isolated; vẫn có logical race qua suspension point.
 
-**Q: Actor reentrancy khi await refresh token?** Task khác có thể vào actor trong suspension. Dùng in-flight task + session generation, kiểm tra invariant sau await.
+**Search API trả kết quả cũ sau query mới?**
 
-**Q: TaskGroup kết thúc khi child còn chạy?** Scope đợi children hoàn tất; throw/cancel yêu cầu cooperative cancellation, child phải cooperate.
+Cancel task cũ, kiểm tra cancellation hoặc request generation trước update state.
 
-**Q: Swift 6 Sendable error với NSManagedObject?** Không truyền managed reference qua isolation; DTO/objectID và resolve ở context đúng. Không thêm @unchecked Sendable chỉ để hết warning.
+**async let tạo task lúc nào?**
+
+Khi khai báo, child thực thi đồng thời theo scheduler; scope chờ/cancel khi thoát.
+
+**Task.detached có kế thừa MainActor?**
+
+Không. Chỉ dùng khi hiểu isolation/lifetime; vẫn phải chuyển UI update về MainActor.
+
+**Sendable class được không?**
+
+Có nếu immutable/thread-safe hoặc actor; compiler kiểm tra theo rule. @unchecked Sendable là cam kết của developer.
+
+**Actor reentrancy khi await refresh token?**
+
+Task khác có thể vào actor trong suspension. Dùng in-flight task + session generation, kiểm tra invariant sau await.
+
+**TaskGroup kết thúc khi child còn chạy?**
+
+Scope đợi children hoàn tất; throw/cancel yêu cầu cooperative cancellation, child phải cooperate.
+
+**Swift 6 Sendable error với NSManagedObject?**
+
+Không truyền managed reference qua isolation; DTO/objectID và resolve ở context đúng. Không thêm @unchecked Sendable chỉ để hết warning.
+
+## Bài thực hành
+
+- Viết search cancel cũ, task group tối đa 4 request, actor token refresh. Test cancellation và concurrent callers.
+- Mô phỏng nhiều request cần refresh token, test chỉ có một lần refresh đang chạy và không dùng chung object mutable tùy tiện.
+
+**Bài trước:** [Async/Await: suspension, error và cancellation](async-await.md)
+
+**Phần tiếp theo:** [Phần 4. Networking và giao tiếp backend](../networking/README.md)

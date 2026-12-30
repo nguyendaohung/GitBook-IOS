@@ -1,41 +1,32 @@
----
-description: >-
-  Link tham khảo:
-  https://ali-akhtar.medium.com/all-about-memory-leaks-in-ios-cdd450d0cc34
----
+# ARC, Memory Leak và Retain Cycle
 
-# Memory leaks
+Khi pop màn hình Detail, kỳ vọng controller và model không còn cần thiết được giải phóng. Nếu chúng vẫn sống, điều đầu tiên cần kiểm tra là đồ thị strong references. ARC biết số owner, không biết nghiệp vụ đã xong hay chưa.
 
+## ARC quản lý lifetime như thế nào?
 
+Swift dùng Automatic Reference Counting (ARC) để quản lý lifetime của class instance. Mỗi strong reference có thể kéo dài lifetime. Khi không còn strong owner, object có thể deinit. ARC không phải garbage collector có khả năng tự thu gom mọi vòng tham chiếu.
 
-> Swift sử dụng Automatic Reference Counting(ARC) để theo dõi và quản lý bộ nhớ ứng dụng. Trong đa số trường hợp, điều này nghĩa là sự quản lý chỉ làm việc trong Swift framework 1 cách tự động, và bạn không cần phải hiểu về quản lý bộ nhớ như nào. ARC tự động giải phóng bộ nhớ bởi việc khi 1 instances của class sẽ giải phóng khi không cần thiết nữa
->
-> ARC (Automatic Reference Counting) là kỹ thuật quản lý bộ nhớ tự động được sử dụng trong Swift để quản lý việc giải phóng bộ nhớ của các đối tượng. Cơ chế hoạt động của ARC có thể được mô tả như sau:
->
-> * Mỗi khi một đối tượng được khởi tạo, một tham chiếu đến đối tượng đó được tạo ra.
-> * Khi một tham chiếu mới được tạo đến đối tượng, số lượng tham chiếu đến đối tượng đó tăng lên.
-> * Khi một tham chiếu không còn được sử dụng đến đối tượng, số lượng tham chiếu đến đối tượng đó giảm đi.
-> * Khi số lượng tham chiếu đến một đối tượng đạt đến 0, đối tượng đó sẽ được giải phóng và trả lại bộ nhớ.
->
-> ARC tự động quản lý số lượng tham chiếu đến mỗi đối tượng trong quá trình thực thi ứng dụng. Nếu một đối tượng không còn được tham chiếu bởi bất kỳ biến hay hằng số nào, ARC sẽ giải phóng bộ nhớ của đối tượng đó.
+```text
+Parent ── strong ──> Child
+   ^                   |
+   └────── strong ─────┘  cả hai giữ nhau dù bên ngoài bỏ owner
 
-### Định nghĩa
+Parent ── strong ──> Child
+   ^                   |
+   └────── weak ───────┘  Child không sở hữu Parent
+```
 
-Memory leak là hiện tượng bộ nhớ không được giải phóng bởi ARC bởi khi không thể biết được cái không gian bộ nhớ này có đang còn được sử dụng hay không.
+Nếu Child chỉ cần báo sự kiện về Parent, back-reference nên là weak. Nếu A strong B, B weak C, C strong A thì đường đi không tạo vòng toàn strong; tuy nhiên vẫn cần kiểm tra các owner khác. Struct cũng có thể chứa reference hoặc closure tham gia vào một cycle.
 
-### Các rule để tránh memory leak
+## weak, unowned và strong
 
-* Tại sao lại bị memory leak:
-  * Khi 2 đối tượng giữ strong reference đến nhau. Gây ra hiện tượng không bên nào có thể được giải phóng cả. ⇒ Rule 1: Khi 2 đối tượng có liên kết với nhau, xác định ownership và dùng weak/unowned cho back-reference nếu phù hợp
-  * Memory leak ở closure. Closure là 1 khối lệnh, nếu khối lệnh này giữ strong reference đến lớp khác thì có thể dẫn đến không bên nào được giải phóng ⇒ Sử dụng weak và unowned.
-  * Sử dụng các công cụ debug memory: Bạn có thể sử dụng các công cụ như Instruments để debug memory và tìm ra các memory leaks.
-  * &#x20;Sử dụng singleton trong iOS có thể dẫn đến memory leak nếu bạn không chú ý đến việc hủy nó. => quản lý ownership và cleanup; lazy không tự tránh leak
-  * Sử dụng bộ nhớ một cách có hiệu quả: Để tránh memory leak trong trường hợp này, bạn nên sử dụng các kỹ thuật tối ưu để xử lý và tải dữ liệu. Ví dụ, bạn nên sử dụng các thư viện xử lý ảnh để giảm dung lượng của ảnh, hoặc sử dụng các kỹ thuật phân trang để tải dữ liệu từng phần
-* Khác nhau giữa weak và unowned:
-  * weak: không phải là 1 strong reference, có thể bằng nil. Sử dụng weak khi không chắc khi closure thực hiện thì reference có tồn tại hay không
-  * unowned: không phải là 1 strong reference, không thể bằng nil. Sử dụng unowned khi chắc chắn closure luôn có thể thực hiện
+| Reference | Giữ object sống? | Khi object đã giải phóng |
+| --- | --- | --- |
+| strong | Có | Không giải phóng khi owner còn giữ |
+| weak | Không | Tự trở thành nil |
+| unowned (thông thường) | Không | Truy cập khi object đã deinit có thể trap |
 
-⇒ Rule 2: Khi bạn có 1 lớp và có 1 closure trong lớp đó. Nếu ở closure truy cập vào bất cứ cái gì ở lớp đó thì cân nhắc weak/unowned khi có cycle hoặc lifetime không bảo đảm
+Đừng thêm weak self máy móc. Nếu object chịu trách nhiệm hoàn thành một tác vụ ngắn và không giữ ngược closure, strong capture có thể đúng. Quan trọng là đồ thị owner và lifetime dự kiến. Sau khi pop, dùng deinit và Memory Graph để tìm đường giữ còn lại, khác với memory spike hoặc cache.
 
 ## ARC, retain cycle và thực hành
 
@@ -65,12 +56,92 @@ final class Parent: ScreenDelegate {
 
 Parent strong child; child weak parent. Closure capture self mạnh nếu child giữ completion sẽ tạo cycle. Weak reference tự nil khi dealloc; unowned trap khi truy cập object đã dealloc. Closure one-shot có thể strong capture và clear callback sau completion nếu lifetime đúng. Task giữ captured values qua await; cancellation không tự giải phóng nếu task không kết thúc. Timer/CADisplayLink/NotificationCenter block observer/Combine/Rx có lifetime cần cleanup.
 
-**Q: ARC vs garbage collection?** ARC reference count, giải phóng khi strong references hết; không tự collect strong cycle.
+## ARC và retain cycle giữa nhiều object
 
-**Q: weak vs unowned?** weak optional tự nil, unowned giả định lifetime và trap nếu sai.
+Retain cycle tồn tại khi có đường đi khép kín gồm các strong reference. A strong B, B weak C, C strong A không tạo strong cycle.
 
-**Q: Memory leak vs memory spike?** Leak object còn giữ khi không cần; spike allocation tạm, cache growth không nhất thiết leak. Dùng Memory Graph/Allocations/Leaks.
+```swift
+final class A {
+    var b: B?
+    deinit { print("A deinit") }
+}
+final class B {
+    weak var c: C?
+    deinit { print("B deinit") }
+}
+final class C {
+    var a: A?
+    deinit { print("C deinit") }
+}
 
-**Q: DisposeBag có ngăn mọi cycle?** Không, nếu self giữ bag và closure giữ self thì bag không deinit.
+var a: A? = A()
+var b: B? = B()
+var c: C? = C()
+a?.b = b
+b?.c = c
+c?.a = a
 
-**Q: Task [weak self] có luôn tránh giữ self?** Nếu guard let self trước await, strong self có thể được giữ xuyên await; thiết kế lifetime và cancel.
+a = nil
+b = nil
+c = nil
+// C deinit, A deinit, B deinit (lifetime minh họa)
+```
+
+B weak C không giữ C sống. Khi external owners được giải phóng, C có thể deinit, giải phóng A, rồi B. Nếu B giữ strong C thì tạo cycle. Weak tự nil; unowned không giữ object sống nhưng có thể trap khi truy cập sau deallocation.
+
+Struct cũng có thể tham gia retain cycle gián tiếp:
+
+```swift
+struct Handler {
+    var action: (() -> Void)?
+}
+
+final class Owner {
+    var handler = Handler()
+
+    func setup() {
+        handler.action = { [weak self] in
+            self?.load()
+        }
+    }
+
+    func load() {}
+}
+```
+
+Nếu bỏ weak self, Owner -> Handler -> closure -> Owner tạo strong cycle.
+
+## Kiểm tra kiến thức
+
+**ARC vs garbage collection?**
+
+ARC reference count, giải phóng khi strong references hết; không tự collect strong cycle.
+
+**weak vs unowned?**
+
+weak optional tự nil, unowned giả định lifetime và trap nếu sai.
+
+**Memory leak vs memory spike?**
+
+Leak object còn giữ khi không cần; spike allocation tạm, cache growth không nhất thiết leak. Dùng Memory Graph/Allocations/Leaks.
+
+**DisposeBag có ngăn mọi cycle?**
+
+Không, nếu self giữ bag và closure giữ self thì bag không deinit.
+
+**Task [weak self] có luôn tránh giữ self?**
+
+Nếu guard let self trước await, strong self có thể được giữ xuyên await; thiết kế lifetime và cancel.
+
+## Tài liệu tham khảo
+
+- [Swift — Automatic Reference Counting](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/automaticreferencecounting/)
+- [All about memory leaks in iOS](https://ali-akhtar.medium.com/all-about-memory-leaks-in-ios-cdd450d0cc34)
+
+## Bài thực hành
+
+Push/pop một controller có timer hoặc callback. Kiểm tra deinit và Memory Graph trước, sau khi ngắt reference gây giữ object.
+
+**Bài trước:** [Closure: capture, escaping và non-escaping](clousure-escaping-va-non-escaping.md)
+
+**Bài tiếp theo:** [Property Wrapper và cách quản lý thuộc tính](property-wrapper.md)

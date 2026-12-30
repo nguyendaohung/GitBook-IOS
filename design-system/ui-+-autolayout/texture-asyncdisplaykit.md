@@ -1,12 +1,12 @@
-# Texture(AsyncDisplayKit)
+# Texture (AsyncDisplayKit) và rendering bất đồng bộ
 
-Texture được build bởi Facebook, là 1 framework của iOS giúp ứng dụng có UI phức tạp trở nên mượt mà và phản hồi tốt. Đơn vị của Texture là **node**. Không giống như **views** (chỉ được dùng trên main thread), node thể khởi tạo vào cấu hình toàn bộ hierarchies (nôm na là cây thư mục cấu tạo nên node ???) song song trong background threads
+Khi feed chứa nhiều text/ảnh phức tạp, một phần công việc chuẩn bị rendering có thể được làm ngoài main thread. Texture cung cấp node abstraction để hỗ trợ, không biến mọi UIKit API thành thread-safe. Chọn công nghệ dựa trên bottleneck đã đo.
 
-Texture cho phép đưa image decoding, text sizing, rendering hoặc nhiều hoạt động UI phức tạp khác ra khỏi main thread
+## Texture giải quyết vấn đề gì?
 
-⇒ Giúp main thread ít trách nhiệm nhất ⇒ Sẵn sàng hoạt động khi user interaction ⇒ Rất mượt
+Texture (trước đây AsyncDisplayKit) tổ chức UI qua ASDisplayNode và layout specs. Một số công việc đo text, layout hoặc chuẩn bị rendering được thực hiện ngoài main thread theo contract framework; việc tương tác backing UIView/CALayer vẫn phải đúng thread.
 
-<figure><img src="../.gitbook/assets/image (1).png" alt=""><figcaption><p>How Texture layout in table view</p></figcaption></figure>
+Nó có thể giúp màn hình nhiều media, nhưng tăng dependency, giao diện API và chi phí maintain. Trước khi đưa Texture vào app, hãy đo scrolling, image decode, layout và xem UIKit list/prefetch hiện tại có giải quyết được không.
 
 ## Texture chuyên sâu
 
@@ -74,18 +74,38 @@ func tableNode(_ tableNode: ASTableNode,
 
 Texture phù hợp feed cell phức tạp, layout/text/image preparation nặng. UIKit hiện đại có diffable data source, UICollectionViewCompositionalLayout, prefetch, async image decode; SwiftUI LazyVStack/List có declarative state. Không chọn Texture chỉ vì benchmark chung; đo frame hitches, CPU, peak memory và chi phí maintain.
 
-**Q: Tại sao không dùng UIView trong node block background?** UIKit UI creation/update có main-thread constraints, node abstraction hỗ trợ async preparation có giới hạn.
 
-**Q: Node block capture indexPath có rủi ro gì?** Data snapshot đổi trước khi block chạy; capture immutable model/stable ID.
+## Kiểm tra kiến thức
 
-**Bài tập:** Feed article bằng Texture và UICollectionView, đo scrolling/peak memory với cùng ảnh, ghi trade-off.
+**Tại sao không dùng UIView trong node block background?**
 
-## Câu hỏi phỏng vấn tình huống
+UIKit UI creation/update có main-thread constraints, node abstraction hỗ trợ async preparation có giới hạn.
 
-**Q: ASTableNode node block được gọi thread nào?** Có thể được thực thi ngoài main; capture immutable model, không truy cập UIKit/view/layer hoặc mutable indexPath state.
+**Node block capture indexPath có rủi ro gì?**
 
-**Q: ASLayoutSpec khác Auto Layout?** Layout spec composition theo size range/flexbox-like, hỗ trợ async measurement; Auto Layout constraint solver UIKit.
+Data snapshot đổi trước khi block chạy; capture immutable model/stable ID.
 
-**Q: Texture có luôn tốt hơn UICollectionView?** Không, profile same workload/frame hitches/memory, cân nhắc dependency và UIKit diffable/prefetch.
+**ASTableNode node block được gọi thread nào?**
 
-**Q: ASNetworkImageNode dùng Kingfisher mặc định?** Không, có pipeline riêng; cần adapter/configuration nếu muốn dùng cache/downloader khác.
+Có thể được thực thi ngoài main; capture immutable model, không truy cập UIKit/view/layer hoặc mutable indexPath state.
+
+**ASLayoutSpec khác Auto Layout?**
+
+Layout spec composition theo size range/flexbox-like, hỗ trợ async measurement; Auto Layout constraint solver UIKit.
+
+**Texture có luôn tốt hơn UICollectionView?**
+
+Không, profile same workload/frame hitches/memory, cân nhắc dependency và UIKit diffable/prefetch.
+
+**ASNetworkImageNode dùng Kingfisher mặc định?**
+
+Không, có pipeline riêng; cần adapter/configuration nếu muốn dùng cache/downloader khác.
+
+## Bài thực hành
+
+- Feed article bằng Texture và UICollectionView, đo scrolling/peak memory với cùng ảnh, ghi trade-off.
+- So sánh một feed UIKit và Texture cùng nội dung, ghi lại hitch, memory, độ phức tạp code và chi phí học.
+
+**Bài trước:** [SnapKit, Kingfisher và Image Pipeline](snapkit-image-performance.md)
+
+**Phần tiếp theo:** [Phần 3. Concurrency và quản lý tác vụ](../multi-thread/README.md)

@@ -1,6 +1,12 @@
-# URLSession, Alamofire, Moya và REST API
+# REST API với URLSession, Alamofire và Moya
 
-### Định nghĩa
+Từ một URLRequest, app nhận bytes và response, kiểm tra HTTP status, decode DTO rồi chuyển sang Domain Model. Client phải phân biệt lỗi vận chuyển, HTTP, decode và business; thư viện chỉ giúp tổ chức pipeline, không tự giải quyết mọi edge case.
+
+## Cơ chế hoạt động
+
+Pipeline cần rõ ràng: build URLRequest → send → nhận (Data, URLResponse) hoặc transport error → kiểm tra HTTP status → decode DTO → mapping Domain → update state. 200 không bảo đảm JSON đúng schema, transport callback không tự coi mọi HTTP error là lỗi. Các thư viện khác nhau chỉ tổ chức pipeline ở mức abstraction.
+
+## Các khái niệm cần nắm
 
 URLSession là native API HTTP; Alamofire bổ sung request/validation/interceptor; Moya xây abstraction TargetType trên Alamofire để mô tả endpoint, stub và plugin.
 
@@ -43,6 +49,7 @@ struct APIClient {
 ### Ví dụ Moya (cần dependency Moya)
 
 ```swift
+import Foundation
 import Moya
 
 enum ProductAPI: TargetType {
@@ -61,14 +68,6 @@ enum ProductAPI: TargetType {
     var sampleData: Data { Data("[]".utf8) }
 }
 ```
-
-### Q&A
-
-**Q: Moya khác Alamofire?** Moya gom endpoint thành type, tái sử dụng provider/plugin/stub; Alamofire linh hoạt ở tầng request/session.
-
-**Q: HTTP 200 có chắc nghiệp vụ thành công?** Không, cần kiểm tra business status/schema và server contract.
-
-**Q: NWPathMonitor báo satisfied có chắc API chạy?** Không, DNS/TLS/server vẫn có thể fail; request thực tế là nguồn kết quả.
 
 **Liên hệ:** DaPass/BIDU dùng Moya, Map4D Alamofire, FastVPN URLSession.
 
@@ -110,6 +109,11 @@ Idempotency-Key chỉ có ý nghĩa nếu backend hỗ trợ; giữ cùng key kh
 ```swift
 import Alamofire
 
+struct Product: Decodable {
+    let id: Int
+    let name: String
+}
+
 func loadProducts(url: URL) async throws -> [Product] {
     try await AF.request(url, method: .get)
         .validate(statusCode: 200..<300)
@@ -118,7 +122,7 @@ func loadProducts(url: URL) async throws -> [Product] {
 }
 ```
 
-Product là Decodable model trong ví dụ. Session tùy chỉnh giữ configuration/interceptor; RequestInterceptor.adapt gắn header, retry nhận response/error và gọi completion với retry/delay/doNotRetry. Authenticator/AuthenticationInterceptor có thể quản lý refresh theo SDK; xác minh version. Không gọi refresh thông qua cùng interceptor bị 401 lặp vô hạn. Dùng single-flight gate ở bài Swift Concurrency.
+Product là model Decodable theo response JSON giả định có `id` và `name`; đổi cho phù hợp API contract. Session tùy chỉnh giữ configuration/interceptor; RequestInterceptor.adapt gắn header, retry nhận response/error và gọi completion với retry/delay/doNotRetry. Authenticator/AuthenticationInterceptor có thể quản lý refresh theo SDK; xác minh version. Không gọi refresh thông qua cùng interceptor bị 401 lặp vô hạn. Dùng single-flight gate ở bài Swift Concurrency.
 
 ### Moya: Provider, plugin và stub
 
@@ -156,20 +160,52 @@ New query -> reset items + generation, cancel old request
 
 Cursor ổn định hơn offset khi data thay đổi, nhưng backend quyết định contract. Tránh load next nhiều lần khi cell onAppear lặp; giữ isLoading/hasMore. Cache-Control/ETag/If-None-Match và 304 khác cache local nghiệp vụ; URLCache tuân theo HTTP policy. Offline-first cần version/TTL/refresh, phân biệt stale content và fresh.
 
-### Q&A bổ sung
+Luồng login, 401/refresh đồng thời và logout được giải thích đầy đủ ở [Authentication và Security](../ios-system-frameworks/authentication-security.md).
 
-**Q: Request timeout và resource timeout?** Request timeout liên quan thời gian chờ thêm dữ liệu; resource timeout giới hạn toàn bộ transfer.
 
-**Q: Retry 401 thế nào?** Single refresh, replay một lần bằng token mới, logout khi refresh invalid; không retry vô hạn.
+## Kiểm tra kiến thức
 
-**Q: SSL pinning có thay ATS không?** Không; thêm ràng buộc identity, cần rotation/backup và vẫn validate trust.
+**Moya khác Alamofire?**
 
-**Bài tập:** Stub 200, 204, 401, 429, malformed JSON bằng URLProtocol; test mapping và retry count.
+Moya gom endpoint thành type, tái sử dụng provider/plugin/stub; Alamofire linh hoạt ở tầng request/session.
 
-## Câu hỏi phỏng vấn tình huống
+**HTTP 200 có chắc nghiệp vụ thành công?**
 
-**Q: Background URLSession khác Task background?** System quản lý transfer phù hợp configuration, app có thể suspend; Task async không giữ process sống. Handle delegate/relaunch.
+Không, cần kiểm tra business status/schema và server contract.
 
-**Q: Cache ETag/304 xử lý?** If-None-Match, server 304 reuse cached representation; URLCache theo HTTP semantics, repository offline state riêng.
+**NWPathMonitor báo satisfied có chắc API chạy?**
 
-**Q: API timeout nhưng server đã tạo order?** Query status/idempotency key, không retry POST charge tùy ý. Client timeout không đồng nghĩa server rollback.
+Không, DNS/TLS/server vẫn có thể fail; request thực tế là nguồn kết quả.
+
+**Request timeout và resource timeout?**
+
+Request timeout liên quan thời gian chờ thêm dữ liệu; resource timeout giới hạn toàn bộ transfer.
+
+**Retry 401 thế nào?**
+
+Single refresh, replay một lần bằng token mới, logout khi refresh invalid; không retry vô hạn.
+
+**SSL pinning có thay ATS không?**
+
+Không; thêm ràng buộc identity, cần rotation/backup và vẫn validate trust.
+
+**Background URLSession khác Task background?**
+
+System quản lý transfer phù hợp configuration, app có thể suspend; Task async không giữ process sống. Handle delegate/relaunch.
+
+**Cache ETag/304 xử lý?**
+
+If-None-Match, server 304 reuse cached representation; URLCache theo HTTP semantics, repository offline state riêng.
+
+**API timeout nhưng server đã tạo order?**
+
+Query status/idempotency key, không retry POST charge tùy ý. Client timeout không đồng nghĩa server rollback.
+
+## Bài thực hành
+
+- Stub 200, 204, 401, 429, malformed JSON bằng URLProtocol; test mapping và retry count.
+- Dùng fake URLProtocol trả 200, 401 và JSON sai kiểu. Kiểm tra error mapping và request cancellation.
+
+**Bài trước:** [HTTP Method, Status Code và Idempotency](http-method.md)
+
+**Bài tiếp theo:** [Network.framework và NetworkExtension (VPN)](network-vpn.md)

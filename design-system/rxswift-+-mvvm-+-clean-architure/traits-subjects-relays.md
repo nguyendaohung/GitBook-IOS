@@ -1,4 +1,10 @@
-# RxSwift Traits, Subjects, Relays và RxCocoa Binding
+# RxSwift Traits, Subjects, Relays và RxCocoa
+
+Kiểu stream là một phần contract: API một kết quả khác state UI liên tục, event toast khác một giá trị phải replay. Trait giúp thể hiện contract; Subject/Relay nhận input và phát event, nhưng ownership vẫn cần rõ.
+
+## Cơ chế hoạt động
+
+Single mô tả đúng một kết quả hoặc error; Maybe có thể complete rỗng; Completable không có value. UI state có thể cần replay latest, UI event không replay. Driver/Signal cung cấp contract UI rõ hơn Observable thông thường; Subject/Relay là nguồn input mutable cần owner.
 
 ## 1. Trait là gì?
 
@@ -381,42 +387,78 @@ final.onCompleted() // A 2
 
 BehaviorSubject terminal: late subscriber nhận terminal chứ không phải luôn latest. ReplaySubject có thể replay buffered values rồi terminal; AsyncSubject error không emit final value. Relays dùng accept, không onError/onCompleted; có thể dispose subscription riêng. Replay buffer giữ memory, không buffer unbounded event log. BehaviorRelay.value đọc sync nhưng value + accept là compound mutation không atomic; serialize writer bằng main/actor/queue. Không expose Relay mutable ra mọi layer: private owner, expose Observable/Driver readonly, input qua action method.
 
-## 10. Q&A phỏng vấn
-
-**Q: Single có chắc sẽ emit không?** Contract nếu terminate là success hoặc failure; never/pending/dispose vẫn có thể không có terminal cho observer. Timeout/cancellation policy cần riêng.
-
-**Q: Single vs Maybe?** Single success có đúng một payload; Maybe cho phép empty completion. Cache miss là Maybe.empty, DB failure là error.
-
-**Q: Completable vs Single<Void>?** Completable không next, completed/error; Single<Void> success chứa () hoặc failure.
-
-**Q: Trait nào tự main thread?** RxCocoa Driver/Signal/ControlProperty/ControlEvent có main contract; Single/Maybe/Completable/Infallible không.
-
-**Q: Infallible vs Driver?** Cùng không error, nhưng Infallible không mặc định main/share/replay, Driver có UI scheduler và replay while connected.
-
-**Q: Driver replay có vĩnh viễn không?** Không, .whileConnected theo active subscriptions; persistent state/repository cache riêng.
-
-**Q: Navigation dùng Driver hay Signal?** Signal cho transient one-shot event; Driver state replay dễ navigate lại. Durable route cần state/acknowledgment.
-
-**Q: ControlProperty có phản ánh textField.text = value không?** Không mặc định, UI property source phát initial và user-triggered control events, programmatic mutation không nhất thiết emit.
-
-**Q: Binder khác Observer?** Binder là observer chuyên UI binding, weak target, scheduler, không xử lý error như normal observer; không có source stream.
-
-**Q: BehaviorSubject vs BehaviorRelay?** Cả hai latest, Subject terminal error/completed được, Relay không terminal; phù hợp long-lived UI state.
-
-**Q: AsyncSubject vs Single?** AsyncSubject multicast giữ last next đến complete, Single contract one success/error nhưng không tự share; khác ownership/producer.
-
-**Q: Vì sao asSingle() trên BehaviorRelay không trả ngay?** Relay không complete, asSingle phải đảm bảo không có element thứ hai; dùng first/take(1) nếu snapshot.
-
-**Q: asDriver fallback có giữ search chạy sau lỗi?** Fallback ngoài outer pipeline có thể complete; catch inner mỗi request để query sau vẫn xử lý.
-
-**Q: RxRelay có thread-safe cho counter value += 1?** Compound read-modify-write không atomic, serialize mutation.
-
-**Bài tập:** Tạo repository Single fetch, Maybe cache, Completable save; build UI Driver state/Signal event; test late subscriber, error, cache miss, double tap, dispose và replay.
-
-### Tham khảo
+## Tài liệu tham khảo
 
 * [RxSwift Traits](https://github.com/ReactiveX/RxSwift/blob/main/Documentation/Traits.md)
 * [PrimitiveSequence](https://docs.rxswift.org/rxswift/traits/primitivesequence)
 * [Infallible](https://docs.rxswift.org/rxswift/traits/infallible)
 * [RxSwift Reference](https://docs.rxswift.org/)
 * [Higher-order functions](higher-order-functions.md) · [Advanced operators](operators-advanced.md) · [RxSwift thực tế](practical-patterns.md)
+
+
+## Kiểm tra kiến thức
+
+**Single có chắc sẽ emit không?**
+
+Contract nếu terminate là success hoặc failure; never/pending/dispose vẫn có thể không có terminal cho observer. Timeout/cancellation policy cần riêng.
+
+**Single vs Maybe?**
+
+Single success có đúng một payload; Maybe cho phép empty completion. Cache miss là Maybe.empty, DB failure là error.
+
+**Completable vs Single<Void>?**
+
+Completable không next, completed/error; Single<Void> success chứa () hoặc failure.
+
+**Trait nào tự main thread?**
+
+RxCocoa Driver/Signal/ControlProperty/ControlEvent có main contract; Single/Maybe/Completable/Infallible không.
+
+**Infallible vs Driver?**
+
+Cùng không error, nhưng Infallible không mặc định main/share/replay, Driver có UI scheduler và replay while connected.
+
+**Driver replay có vĩnh viễn không?**
+
+Không, .whileConnected theo active subscriptions; persistent state/repository cache riêng.
+
+**Navigation dùng Driver hay Signal?**
+
+Signal cho transient one-shot event; Driver state replay dễ navigate lại. Durable route cần state/acknowledgment.
+
+**ControlProperty có phản ánh textField.text = value không?**
+
+Không mặc định, UI property source phát initial và user-triggered control events, programmatic mutation không nhất thiết emit.
+
+**Binder khác Observer?**
+
+Binder là observer chuyên UI binding, weak target, scheduler, không xử lý error như normal observer; không có source stream.
+
+**BehaviorSubject vs BehaviorRelay?**
+
+Cả hai latest, Subject terminal error/completed được, Relay không terminal; phù hợp long-lived UI state.
+
+**AsyncSubject vs Single?**
+
+AsyncSubject multicast giữ last next đến complete, Single contract one success/error nhưng không tự share; khác ownership/producer.
+
+**Vì sao asSingle() trên BehaviorRelay không trả ngay?**
+
+Relay không complete, asSingle phải đảm bảo không có element thứ hai; dùng first/take(1) nếu snapshot.
+
+**asDriver fallback có giữ search chạy sau lỗi?**
+
+Fallback ngoài outer pipeline có thể complete; catch inner mỗi request để query sau vẫn xử lý.
+
+**RxRelay có thread-safe cho counter value += 1?**
+
+Compound read-modify-write không atomic, serialize mutation.
+
+## Bài thực hành
+
+- Tạo repository Single fetch, Maybe cache, Completable save; build UI Driver state/Signal event; test late subscriber, error, cache miss, double tap, dispose và replay.
+- Tạo state bằng BehaviorRelay và action bằng PublishRelay; subscribe muộn rồi so sánh với Driver/Signal.
+
+**Bài trước:** [RxSwift: Flattening, Combining, Error và Sharing](operators-composition.md)
+
+**Bài tiếp theo:** [RxSwift nâng cao: Batching, Resource Lifetime và Testing](operators-advanced.md)
