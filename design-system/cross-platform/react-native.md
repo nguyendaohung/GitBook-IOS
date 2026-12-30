@@ -176,4 +176,6 @@ Event handling/render scheduling lag, native animation có thể khác; profile 
 
 **Đề cương phần:** [Phần 12. Mở rộng: Cross-platform](README.md)
 
+**Bài trước:** [Mở rộng: Cross-platform](README.md)
+
 **Bài tiếp theo:** [Microsoft Power Apps và Power Fx](power-apps.md)

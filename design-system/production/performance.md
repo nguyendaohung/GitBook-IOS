@@ -152,4 +152,4 @@ Khoảng 16.7ms vs 8.3ms tổng frame; app chỉ một phần, main/GPU/layout c
 
 **Bài trước:** [Unit Test, Integration Test, UI Test và Swift Testing](testing.md)
 
-**Bài tiếp theo:** [Git: Branch, Commit, Merge, Rebase và Pull Request](../git.md)
+**Bài tiếp theo:** [Dependencies, Signing, CI/CD và App Store Release](release.md)

@@ -73,6 +73,8 @@ Không đồng nhất; tracking theo Apple definition cần permission, first-pa
 - Review một API client có log token/skip trust và sửa; localize screen với plural/RTL, test VoiceOver.
 - Review một PR gồm localization, API call và log; phát hiện lộ dữ liệu, hardcoded layout/locale, thiếu kiểm thử và ghi lại tiêu chí chấp nhận.
 
+**Phần tiếp theo:** [Phần 12. Mở rộng: Cross-platform](../cross-platform/README.md)
+
 **Bài trước:** [Dependencies, Signing, CI/CD và App Store Release](release.md)
 
-**Phần tiếp theo:** [Phần 12. Mở rộng: Cross-platform](../cross-platform/README.md)
+**Bài tiếp theo:** [Mở rộng: Cross-platform](../cross-platform/README.md)

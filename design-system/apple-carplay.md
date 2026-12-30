@@ -1,4 +1,8 @@
-# Apple CarPlay: Entitlement, Scene và Template
+# 🚘 APPLE CARPLAY
+
+## Requesting CarPlay Entitlements: [https://developer.apple.com/documentation/carplay/](https://developer.apple.com/documentation/carplay/)
+
+## CARPLAY DOSC: [https://developer.apple.com/documentation/carplay](https://developer.apple.com/documentation/carplay)
 
 CarPlay giúp người dùng sử dụng một số tính năng được hỗ trợ của iPhone trên màn hình xe. Apple kiểm soát dạng giao diện và điều kiện truy cập để phù hợp với ngữ cảnh lái xe. Lập trình viên cần hiểu loại ứng dụng được hỗ trợ, quyền Entitlement (quyền sử dụng sản phẩm hoặc capability theo ngữ cảnh), Template và vòng đời phiên CarPlay.
 
@@ -52,7 +56,5 @@ Cấp quyền category/feature được Apple duyệt; signing (ký mã hoặc d
 ## Bài thực hành
 
 Vẽ quan hệ giữa app, CarPlay scene delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác), interface controller và template; kiểm tra category/capability trước demo.
-
-**Bài trước:** [PhotoKit, PhotosUI và Watch Faces](apple-watch/photo-watch-faces.md)
 
 **Phần tiếp theo:** [Phần 10. Monetization, In-App Purchase và Analytics](monetization/README.md)

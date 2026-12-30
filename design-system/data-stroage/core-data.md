@@ -1,4 +1,4 @@
-# Core Data: Object Graph, Context và Persistence
+# Core Data
 
 Core Data (framework quản lý object graph và persistence) là framework của Apple giúp quản lý các đối tượng, mối quan hệ và thay đổi của dữ liệu, đồng thời có thể lưu chúng bền vững. Ví dụ, ứng dụng lưu danh sách mặt đồng hồ yêu thích để mở lại khi không có mạng. Chúng ta sẽ xem Model, Context và Persistent Store (kho dữ liệu bền vững) phối hợp như thế nào.
 
@@ -165,7 +165,3 @@ Không nếu store có dữ liệu người dùng hoặc local edits chưa sync.
 
 - Tạo Place model, import background 100 records, fetch sorted/search, test in-memory và migration từ model v1.
 - Tạo model Favorite có ID, insert/fetch/update/delete trong context; truyền objectID giữa hai context, test save và migration.
-
-**Bài trước:** [Keychain, LocalAuthentication và vòng đời credential](keychain-access.md)
-
-**Bài tiếp theo:** [SwiftData: Model, Container và Context](swift-data.md)

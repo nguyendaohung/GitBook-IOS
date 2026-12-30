@@ -185,6 +185,6 @@ Không thích hợp nếu item có thể reorder/insert/delete. IndexPath là v�
 - Gallery 200 ảnh, đo memory trước/sau downsample; tạo layout dynamic text bằng native và SnapKit, test landscape/Dynamic Type.
 - Chạy danh sách ảnh ở hai kích thước decode, đo peak memory và scrolling hitch; sử dụng placeholder và hủy request cũ.
 
-**Bài trước:** [UIKit và SwiftUI: Interoperability và Performance](swiftui-uikit-performance.md)
+**Bài trước:** [Texture(AsyncDisplayKit)](texture-asyncdisplaykit.md)
 
-**Bài tiếp theo:** [Texture (AsyncDisplayKit) và rendering bất đồng bộ](texture-asyncdisplaykit.md)
+**Bài tiếp theo:** [Scroll View, Core Animation, Core Graphics và Text](scroll-animation-graphics-text.md)

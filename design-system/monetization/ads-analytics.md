@@ -136,6 +136,8 @@ Token/receipt, SMS/phone/photo/PII không cần thiết. Dùng schema, sanitized
 - Test AdGate premium đổi khi load, duplicate tap, reward dedup; fake analytics assert schema/event.
 - Thiết kế event view_face, tap_purchase và purchase_verified, phân biệt event click với purchase đã xác minh; test premium/consent.
 
+**Phần tiếp theo:** [Phần 11. Testing, Performance và Release](../production/README.md)
+
 **Bài trước:** [StoreKit 1/2: In-App Purchase, Subscription và Entitlement](storekit.md)
 
-**Phần tiếp theo:** [Phần 11. Testing, Performance và Release](../production/README.md)
+**Bài tiếp theo:** [Testing, Performance và Release](../production/README.md)

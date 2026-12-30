@@ -690,4 +690,4 @@ UIViewRepresentable/UIViewControllerRepresentable, Coordinator chuyển delegate
 
 **Bài trước:** [SwiftUI: MVVM, REST API và Navigation](swiftui-feature.md)
 
-**Bài tiếp theo:** [SnapKit, Kingfisher và Image Pipeline](snapkit-image-performance.md)
+**Bài tiếp theo:** [Texture(AsyncDisplayKit)](texture-asyncdisplaykit.md)

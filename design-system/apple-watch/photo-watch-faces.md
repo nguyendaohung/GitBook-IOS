@@ -185,4 +185,4 @@ Timeline/reload budget do system quản lý; không bảo đảm arbitrary refre
 
 **Bài trước:** [WatchConnectivity và WCSession](watch-connectivity.md)
 
-**Bài tiếp theo:** [Apple CarPlay: Entitlement, Scene và Template](../apple-carplay.md)
+**Bài tiếp theo:** [Monetization, In-App Purchase và Analytics](../monetization/README.md)

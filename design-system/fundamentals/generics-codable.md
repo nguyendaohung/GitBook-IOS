@@ -169,6 +169,6 @@ Không. Swift hash không cam kết cùng kết quả giữa process/run; collis
 - Decode JSON có field optional, date sai format, field bắt buộc thiếu; assert lỗi. Viết generic repository và fake repository để test.
 - Decode ba JSON: hợp lệ, thiếu field optional và field bắt buộc sai kiểu. In codingPath lỗi rồi viết assert cho cả ba tình huống.
 
-**Bài trước:** [Any, AnyObject, any Protocol và some Protocol](any-object.md)
+**Bài trước:** [Any Object](any-object.md)
 
-**Bài tiếp theo:** [Closure: capture, escaping và non-escaping](clousure-escaping-va-non-escaping.md)
+**Bài tiếp theo:** [Frame VS Bounds](frame-vs-bounds.md)

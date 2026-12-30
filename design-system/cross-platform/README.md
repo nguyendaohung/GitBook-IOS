@@ -1,4 +1,4 @@
-# Phần 12. Mở rộng: Cross-platform
+# Mở rộng: Cross-platform
 
 Đây là phần bổ trợ sau khi đã hiểu native iOS. React Native và Power Apps phục vụ những nhu cầu khác nhau; kiến thức về state, networking và data ownership (quyền sở hữu và quản lý vòng đời) vẫn có giá trị khi chuyển sang công nghệ khác.
 

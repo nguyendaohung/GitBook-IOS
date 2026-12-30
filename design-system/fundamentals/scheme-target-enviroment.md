@@ -1,21 +1,49 @@
-# Xcode: Target, Scheme, Configuration và Environment
+# Scheme, Target, Enviroment
 
-Trong Xcode, Target (đơn vị sản phẩm build), Scheme (cấu hình hành động build/run/test của Xcode) và Build Configuration (tập tham số cấu hình) là ba khái niệm thường gặp khi tạo bản build. Ví dụ, ứng dụng Watch Faces có thể có một Target chính, một Target Widget và một Target kiểm thử. Chúng ta cần biết mỗi thành phần quyết định điều gì trước khi thiết lập staging, production hoặc CI/CD (tích hợp và chuyển giao/phát hành tự động).
+**Trong iOS development, "Scheme," "Target," và "Environment" là các khái niệm quan trọng liên quan đến việc xây dựng ứng dụng. Dưới đây là mô tả về mỗi khái niệm này:**
 
-## Bốn khái niệm, bốn câu hỏi
+1. **Target (Mục tiêu):**
+   * Target là một phần của dự án (project) trong Xcode. Một dự án có thể chứa nhiều target khác nhau. Mỗi target thường tượng trưng cho một ứng dụng, extension, hoặc framework riêng biệt mà bạn muốn xây dựng.
+   * Ví dụ, một ứng dụng iOS có thể có nhiều target cho phiên bản cơ bản và phiên bản Pro của ứng dụng, mỗi target có cài đặt và tùy chỉnh riêng biệt.
+   * Mỗi target có một cấu hình (build settings) riêng, cho phép bạn cấu hình các thông số như thư viện sử dụng, biến tiền trình (preprocessor macros), các đối tượng và các tệp tham chiếu.
+2. **Scheme (Kế hoạch):**
+   * Scheme là cách bạn thiết lập cách bạn muốn xây dựng và chạy ứng dụng trong Xcode. Một dự án có thể có nhiều Scheme.
+   * Một Scheme định nghĩa cách bạn muốn xây dựng ứng dụng (chẳng hạn là chế độ Debug hoặc Release), thiết bị hoặc mô phỏng mà bạn muốn sử dụng, target mà bạn muốn xây dựng, và nhiều cài đặt khác.
+   * Khi bạn chọn một Scheme cụ thể và bấm nút "Run" hoặc "Build" trong Xcode, nó sẽ thực hiện xây dựng và chạy ứng dụng dựa trên cài đặt của Scheme đó.
+3. **Environment (Môi trường):**
+   * Môi trường đề cập đến các biến môi trường và cài đặt cụ thể của ứng dụng khi nó đang chạy. Trong iOS development, bạn thường thay đổi môi trường để kiểm tra và xử lý các tình huống khác nhau như "Development," "Staging," và "Production."
+   * Môi trường bao gồm các thông số như URLs của máy chủ, API keys, môi trường kết nối và cài đặt khác mà bạn muốn cấu hình khác nhau cho các phiên bản khác nhau của ứng dụng (thường là để phục vụ mục đích kiểm tra và triển khai).
 
-| Khái niệm | Câu hỏi cần trả lời | Ví dụ |
-| --- | --- | --- |
-| Target | Build ra sản phẩm nào? | iOS App, Widget Extension, Watch App |
-| Scheme | Action build/test/run/archive chạy target nào? | WatchFaces Staging |
-| Configuration | Build settings nào được áp dụng? | Debug, Release, StagingDebug |
-| Environment | App nói chuyện với backend nào? | Dev, Staging, Production |
+Khi phát triển ứng dụng iOS, bạn sẽ cần làm việc với các Target để định rõ các thành phần của dự án, Scheme để thiết lập quy trình xây dựng và chạy, và Environment để quản lý các cài đặt môi trường cho ứng dụng của bạn. Điều này giúp bạn kiểm soát cách ứng dụng của bạn hoạt động trong môi trường phát triển, kiểm tra và triển khai.
 
-Trong cùng project có thể có nhiều target sử dụng chung mã nguồn nhưng bundle ID (định danh app/target), signing (ký mã hoặc dữ liệu), entitlements khác nhau. Không nhất thiết tạo target mới cho từng environment: thường chỉ cần configuration và scheme thích hợp, trừ khi sản phẩm thực sự khác nhau.
+**Hãy xem xét một ví dụ cụ thể về cách bạn có thể sử dụng "Target," "Scheme," và "Environment" trong iOS development:**
 
-Vào Xcode Project → Info → Configurations để xác định cấu hình; lưu setting dùng chung trong xcconfig. Tại Manage Schemes, đánh dấu shared nếu CI cần sử dụng. Chọn destination simulator/device riêng, không nhầm destination là environment.
+1.  **Target:**
 
-## Build configuration
+    Giả sử bạn đang phát triển một ứng dụng tên là "MyApp." Ứng dụng này có phiên bản cơ bản và phiên bản Pro với các tính năng bổ sung. Bạn có thể tạo hai target riêng biệt cho các phiên bản này trong cùng một dự án. Một target là "MyApp" và một target khác là "MyAppPro." Mỗi target có thể chia sẻ mã nguồn chung nhưng có cài đặt riêng biệt cho phiên bản cơ bản và phiên bản Pro.
+2.  **Scheme:**
+
+    Bây giờ, bạn muốn xác định cách xây dựng và chạy ứng dụng của mình trong các tình huống khác nhau. Bạn có thể tạo các Scheme riêng biệt để xác định các cài đặt khác nhau:
+
+    * `MyApp Debug`: Scheme này được sử dụng để xây dựng và chạy ứng dụng trong chế độ Debug.
+    * `MyApp Release`: Scheme này được sử dụng để xây dựng và chạy ứng dụng trong chế độ Release để triển khai ứng dụng lên App Store.
+    * `MyAppPro Debug`: Scheme này được sử dụng để xây dựng và chạy phiên bản Pro của ứng dụng trong chế độ Debug để kiểm tra tính năng của phiên bản Pro.
+    * `MyAppPro Release`: Scheme này được sử dụng để xây dựng và chạy phiên bản Pro của ứng dụng trong chế độ Release.
+
+    Mỗi Scheme đều thiết lập cụ thể cho target tương ứng (ví dụ: `MyApp Debug` sẽ chạy target "MyApp" trong chế độ Debug).
+3.  **Environment:**
+
+    Bạn có ba môi trường chính trong ứng dụng của mình: "Development," "Staging," và "Production." Mỗi môi trường có một URL máy chủ khác nhau và các cài đặt khác nhau, ví dụ:
+
+    * Môi trường "Development" sử dụng URL máy chủ phát triển và chứa các thông tin giả mạo để phục vụ mục đích phát triển và kiểm tra.
+    * Môi trường "Staging" sử dụng URL máy chủ dựng để kiểm tra cuối cùng trước khi triển khai lên môi trường Production.
+    * Môi trường "Production" sử dụng URL máy chủ thực tế và cài đặt cho ứng dụng hoạt động trong môi trường thực tế.
+
+    Bằng cách sử dụng các cài đặt môi trường khác nhau cho các Scheme, bạn có thể chuyển đổi giữa các môi trường một cách dễ dàng và quản lý cài đặt cho ứng dụng của bạn.
+
+## Kiến thức bổ sung
+
+### Build configuration
 
 Target định nghĩa sản phẩm/sources/resources/signing. Scheme chọn Build/Run/Test/Profile/Analyze/Archive (gói build phục vụ phân phối) action, target và configuration. Destination chọn device/simulator. Development/Staging/Production thường map vào configurations + xcconfig; launch arguments/environment variables khi Run không phải secret store, không tự tồn tại trong App Store build.
 
@@ -28,34 +56,8 @@ SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) STAGING
 
 Info.plist có thể expand build settings. Không nhúng API (giao diện giao tiếp giữa các thành phần/hệ thống) secret/token vào binary. Extension/watch target có bundle ID/entitlements/signing riêng; target membership đúng. Shared scheme để CI dùng, version Xcode pinned.
 
-## Theo dõi một bản build từ source tới môi trường
-
-Target định nghĩa sản phẩm được build (app, widget, test); scheme định nghĩa hành động build/run/test/archive và các target liên quan; configuration là tập build settings. Staging và production là môi trường dịch vụ, có thể ánh xạ qua configurations và xcconfig. Ví dụ widget phải cùng App Group phù hợp app target của môi trường tương ứng, nếu không extension không đọc được data.
-
 ## Kiểm tra kiến thức
 
-### 1. Scheme vs target?
+**Câu 1: API key trong xcconfig có an toàn?**
 
-Target là đơn vị build có source membership, bundle ID, settings và capabilities. Scheme chọn target nào tham gia Build, Run, Test hoặc Archive cùng configuration tương ứng. Một scheme có thể build main app và widget/test; thay scheme không tạo thêm app binary nếu vẫn cùng target và config.
-
-### 2. API key trong xcconfig có an toàn?
-
-xcconfig tốt để tách configuration và tránh ghi cố định trực tiếp. Nhưng giá trị được đưa vào app bundle hoặc Info.plist có thể bị đọc sau khi build; không phải nơi giữ secret lâu dài. Secret ký request hoặc private key nên nằm trên backend/CI secret store, client dùng credential (thông tin chứng thực) phát hành phù hợp.
-
-### Câu hỏi ôn tập bổ sung
-
-**Debug/Release vs staging/prod?**
-
-Debug/Release là build configuration; staging/prod là environment nghiệp vụ, có thể tạo StagingDebug/StagingRelease hoặc xcconfig phù hợp.
-
-**Tại sao CI không thấy scheme?**
-
-Scheme chưa shared/commit hoặc sai workspace/project; kiểm tra xcodebuild -list.
-
-## Bài thực hành
-
-Tạo Staging scheme dùng xcconfig và kiểm tra bundle ID/host khi build, không nhúng secret vào binary.
-
-**Bài trước:** [Swift Code Style và tổ chức mã nguồn](style-convention.md)
-
-**Phần tiếp theo:** [Phần 2. UIKit và SwiftUI](../ui-+-autolayout/README.md)
+xcconfig tốt để tách configuration và tránh hardcode trực tiếp. Nhưng giá trị được đưa vào app bundle hoặc Info.plist có thể bị đọc sau khi build; không phải nơi giữ secret lâu dài. Secret ký request hoặc private key nên nằm trên backend/CI secret store, client dùng credential phát hành phù hợp.

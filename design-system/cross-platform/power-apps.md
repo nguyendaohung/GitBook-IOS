@@ -111,6 +111,8 @@ Delegation quyết định query chạy server hay local subset; pagination ch�
 - Material gallery + search delegable, create/edit form, validation, test permission/duplicate/large dataset; viết sơ đồ data model và UAT cases.
 - Tạo form nhập kho minh họa với validation, filter/delegation và role truy cập, không dùng dữ liệu thật.
 
+**Học xong?** [Ôn tập tổng hợp](../question-interview.md).
+
 **Bài trước:** [React Native, JavaScript và Axios](react-native.md)
 
-**Học xong?** [Ôn tập tổng hợp](../question-interview.md).
+**Bài tiếp theo:** [🥳 ENGLISH INTERVIEW](../english-interview.md)

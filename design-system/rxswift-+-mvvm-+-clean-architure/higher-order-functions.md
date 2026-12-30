@@ -358,4 +358,6 @@ Map danh sách DTO sang Face, lọc favorites, tính tổng bằng reduce; chuy�
 
 **Đề cương phần:** [Phần 7. Reactive Programming với RxSwift và Combine](README.md)
 
+**Bài trước:** [Tổng quan RxSwift + MVVM + Clean Architecture](README.md)
+
 **Bài tiếp theo:** [RxSwift: Creation, Transformation, Filtering và Time](operators-foundation.md)

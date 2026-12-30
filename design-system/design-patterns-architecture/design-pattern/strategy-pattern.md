@@ -1,4 +1,4 @@
-# Strategy Pattern: thay đổi thuật toán qua contract
+# Strategy Pattern
 
 Strategy (mẫu thay đổi thuật toán qua contract) là mẫu thiết kế cho phép thay đổi cách thực hiện một công việc thông qua cùng một giao diện. Ví dụ, xử lý ảnh cho thumbnail, màn hình chi tiết và Apple Watch cần kích thước khác nhau. Thay vì để mọi màn hình chứa cùng chuỗi if–else, chúng ta có thể cung cấp thuật toán thích hợp.
 
@@ -85,7 +85,3 @@ Strategy chọn retry/backoff theo method/status/idempotency, API client inject 
 
 - Tạo retry strategies exponential backoff/no retry, test chọn theo HTTP method/status.
 - Tạo hai ImageResizeStrategy và test cùng input với hai output size, không đổi code bên gọi.
-
-**Bài trước:** [Observer Pattern: đăng ký và nhận sự kiện](observer-pattern.md)
-
-**Bài tiếp theo:** [Architecture cho màn hình: MVC, MVP, MVVM, VIP và VIPER](../architectures/README.md)

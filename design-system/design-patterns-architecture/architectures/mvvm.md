@@ -1,24 +1,41 @@
-# MVVM: Model, View và ViewModel
+# MVVM
 
-MVVM (Model–View–ViewModel, kiến trúc lớp trình bày) là viết tắt của Model, View và ViewModel (thành phần xử lý state và intent cho View). ViewModel chuẩn bị dữ liệu và trạng thái để View hiển thị, đồng thời nhận các thao tác của người dùng và phối hợp với lớp nghiệp vụ. Ví dụ, khi bấm tải lại Gallery, ViewModel chuyển từ loading sang content hoặc error và View cập nhật theo kết quả.
+### Định nghĩa
 
-## Ai giữ state và ai render?
+MVVM là viết tắt của Model - View - ViewModel, đây là mô hình hỗ trợ two-way data binding giữa View và View Model​. Là 1 phiên bản nâng cấp của MVC.  Mục đích là giúp khả năng kiểm thử và giảm công việc ở Controller.&#x20;
 
-```text
-View input (tap, query, appear)
-           ↓
-ViewModel → UseCase/Repository → data
-           ↓ (state)
-View render loading/content/empty/error
-```
+*   Controller: Controller được giảm công việc và xem như là View. Chỉ thực hiện những thứ liên quan đến UI — Show/get thông tin, một phần của view layer, hiển thị dữ liệu lên giao diện,truyền sự kiện người dùng về cho ViewModel xử lí, lấy dữ liệu từ ViewModel và update lại giao diện​
 
-Trong UIKit (framework giao diện truyền thống của iOS), UIViewController có thể đóng vai trò View, nhận event và bind state qua closure (hàm có thể giữ dữ liệu của phạm vi bên ngoài), delegate (giao thức hoặc đối tượng nhận sự kiện thay mặt thành phần khác), notification, Combine hay RxSwift. Trong SwiftUI (framework mô tả giao diện theo state), View đọc state observable (luồng sự kiện có thể subscribe) trực tiếp; không nhất thiết phải có controller trung gian. Two-way binding chỉ dùng nếu thật sự cần đọc/ghi và không phải định nghĩa bắt buộc của MVVM.
+    ​
+* View: Nhận sự kiện của người dùng tác động, rồi truyền về controller (không phải truyền trực tiếp cho view model)​
+* Model: Nó giống với model trong mô hình MVC, Model đại diện cho dữ liệu đơn giản, Nó đơn giản nắm giữ dữ liệu và không làm bất cứ thứ gì liên quan tới logic,nó được sử dụng bởi ViewModel và update bất cứ khi nào ViewModel gửi update mới.​
+* ViewModel: Nó là ánh xạ của View về mặt dữ liệu. Là nơi xử lý logic, những business trong app. Nhận thông tin từ VC, xử lý tất cả những thông tin này và gửi lại nó cho VC, ViewModel là thành phần chính của mô hình này. ViewModel không biết View là gì và những gì View làm. Điều này làm cho mô hình này dễ kiểm tra hơn và loại bỏ sự phức tạp từ view.​
 
-ViewModel quản lý presentation state và điều phối use case, không trực tiếp giữ UILabel hoặc UIViewController. Model có thể mang rule/invariant (điều kiện phải luôn được bảo toàn); không chỉ là dữ liệu thụ động. Điều hướng có thể qua Coordinator/Router. Khi reuse ViewModel giữa màn hình, cần đảm bảo state/lifetime (khoảng thời gian tồn tại) và dependency thật sự phù hợp.
+Một số nguyên tắc phụ trợ khi áp dụng mô hình MVVM:​
 
-Ưu điểm là logic state dễ test và UI ít coupling (mức độ phụ thuộc giữa các thành phần); nhược điểm là có thêm binding, vòng đời và state management. MVVM không tự ngăn ViewModel phình to, vì vậy giới hạn trách nhiệm và dùng UseCase/Repository (ranh giới truy xuất dữ liệu) cho nghiệp vụ phức tạp.
+* View nhận sự kiện của người dùng tác động, rồi truyền về controller (không phải truyền trực tiếp cho view model)​
+* View model không chứa các xử lý về UI (không import UIKit)​
+* Controller chịu trách nhiệm update dữ liệu lên view (không phải view model)​
+* Controller nhận các tín hiệu update dữ liệu từ view model bằng 2 cách:​
+  * Callback (closure & protocol)​
+  * Observer (notification, KOV)​
+* Một view model có thể được dùng cho nhiều controller (view model là sự ánh xạ của 1 đối tượng của model lên view, trường hợp nhiều controller dùng chung 1 loại đối tượng model và tương đồng về mặc hiển thị, thì có thể dùng chung view model)​
 
-## MVVM chuyên sâu: State, Binding và testability
+### Ưu điểm
+
+* Là phiên bản nâng cấp của MVC, nên vẫn duy trì cấu trúc của MVC. Có nghĩa là ta có thể migrate 1 cái app có sẵn từ mô hình MVC sang mô hình MVVM
+* Giảm khối lượng code chứa trong Controller
+* Đưa các xử lý logic + business vào ViewModel ⇒ Code trở nên dễ hiểu, dễ maintain hơn
+* Có khả năng kiểm thử.
+
+### Nhược điểm
+
+* Là mô hình khá phức tạp đối với người bắt đầu. Không phù hợp với những dự án nhỏ.
+* Vì tương tự với MVC, nên không thể giải quyết triệt để vấn đề phình code của MVC. Giờ đây code có thể phình to ra ở ViewModel
+
+## Kiến thức bổ sung
+
+### MVVM chuyên sâu: State, Binding và testability
 
 MVVM không bắt buộc two-way binding. UIKit có thể dùng closure, delegate, RxSwift/Combine; SwiftUI có state observation (cơ chế quan sát thay đổi). ViewModel nhận thao tác người dùng, gọi UseCase/Repository, trả UI state; View render. Business rule phức tạp nằm ở Domain, không dồn toàn bộ vào ViewModel. ViewModel không phụ thuộc UIViewController/UIView.
 
@@ -85,43 +102,16 @@ MVC controller xử lý event/render và điều phối; MVP presenter gọi pas
 
 State có latest value (loading/content/error), event một lần (navigate/toast). Không replay navigation khi view subscribe lại. Rx Driver/Signal, Combine subject hoặc event handler tùy architecture. Pagination giữ cursor/isLoading/hasMore và generation; refresh giữ content nếu UX cần. Error state phân biệt empty/no connection/permission.
 
-## ViewModel là owner state của feature
-
-GalleryView gửi retry/search/select; ViewModel quyết định state và gọi use case/repository; View chỉ quan sát state để render. UI state là dữ liệu hiện tại có thể render lại (loading/content/empty/failure); navigation/toast là one-shot effect cần delivery policy. Không đưa button/UIView vào ViewModel nếu không cần phụ thuộc UI.
-
 ## Kiểm tra kiến thức
 
-### 1. Massive ViewModel giải quyết thế nào?
+**Câu 1: Massive ViewModel giải quyết thế nào?**
 
-Xem các lý do thay đổi: download ảnh, auth refresh, DB mapping, entitlement, navigation. Đưa logic chia sẻ hoặc nghiệp vụ vào dependency/use case, đưa route handling vào coordinator nếu phức tạp. ViewModel giữ orchestration/UI state; không tạo nhiều lớp chỉ để giảm số dòng. Test chuyển đổi trạng thái với fake repository.
+Xem các lý do thay đổi: download ảnh, auth refresh, DB mapping, entitlement, navigation. Đưa logic chia sẻ hoặc nghiệp vụ vào dependency/use case, đưa route handling vào coordinator nếu phức tạp. ViewModel giữ orchestration/UI state; không tạo nhiều lớp chỉ để giảm số dòng. Test state transition với fake repository.
 
-### 2. MVVM + Clean có trùng nhau?
+**Câu 2: MVVM + Clean có trùng nhau?**
 
 Không. MVVM tổ chức presentation; Clean quy định boundary và dependency direction. ViewModel gọi UseCase thuộc domain, domain phụ thuộc Repository abstraction, data implement. Nếu feature đơn giản, có thể ViewModel gọi repository trực tiếp mà vẫn giữ separation; đừng sao chép logic giữa ViewModel và UseCase.
 
-### 3. ViewModel emit navigation thế nào?
+**Câu 3: ViewModel emit navigation thế nào?**
 
 Có thể phát route intent qua callback, stream event hoặc state path tùy UI framework. Coordinator/router sở hữu transition nếu dùng; ViewModel không giữ VC strong. Phân biệt route durable (deep link cần reconcile) với toast một lần. Test không phát trùng khi state repeat/subscribe lại.
-
-### Câu hỏi ôn tập bổ sung
-
-**ViewModel nên import UIKit?**
-
-Ưu tiên không phụ thuộc UIKit nếu muốn reuse/test; UI-specific presentation model có thể giữ types hợp lý, không cần dogmatic.
-
-**Two-way binding có bắt buộc?**
-
-Không. Input action → ViewModel → state → View thường dễ theo dõi một chiều. Binding hai chiều hữu ích với text field/toggle khi owner cho phép chỉnh trực tiếp. Nếu cần Save/Cancel, dùng draft và commit explicit; đừng bind thẳng persistent model khi người dùng chưa xác nhận.
-
-**ViewModel test loading state async?**
-
-Inject fake repository điều khiển thời điểm trả kết quả. Bắt đầu load, chờ signal request start rồi assert loading; cho fake trả success/error, assert state cuối; test cancellation và query cũ. Không sleep một số mili giây rồi mong timing ổn định.
-
-## Bài thực hành
-
-- Implement CatalogViewModel, bind cùng state vào UIKit và SwiftUI (thay observation adapter), fake success/empty/error/cancel. Xem [DI](../dependency-injection.md).
-- Tạo fake repository trả lỗi rồi thành công, test ViewModel transitions và View chỉ render state.
-
-**Bài trước:** [MVP: Model, View và Presenter](mvp.md)
-
-**Bài tiếp theo:** [VIP (Clean Swift): ViewController, Interactor và Presenter](vip.md)

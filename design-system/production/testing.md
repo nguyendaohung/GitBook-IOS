@@ -215,4 +215,6 @@ Stable accessibilityIdentifier, deterministic backend/fixtures, waitForExistence
 
 **Đề cương phần:** [Phần 11. Testing, Performance và Release](README.md)
 
+**Bài trước:** [Testing, Performance và Release](README.md)
+
 **Bài tiếp theo:** [Instruments và Production Debugging](performance.md)

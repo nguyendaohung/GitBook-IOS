@@ -207,6 +207,6 @@ Spacer nhận không gian dư theo stack và priority; frame tạo view wrapper 
 
 Tạo FavoriteToggle có state ở parent, binding ở child; đổi thứ tự padding/background và quan sát kích thước.
 
-**Bài trước:** [SwiftUI: nhập môn giao diện declarative](swiftui.md)
+**Bài trước:** [SwiftUI](swiftui.md)
 
 **Bài tiếp theo:** [SwiftUI: View Lifecycle, Identity và Task](swiftui-lifecycle.md)

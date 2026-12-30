@@ -1,4 +1,4 @@
-# Phần 7. Reactive Programming với RxSwift và Combine
+# Reactive Programming với RxSwift và Combine
 
 RxSwift là thư viện lập trình phản ứng (Reactive Programming) của Swift. Thay vì xử lý nhiều callback (hàm được gọi lại khi có sự kiện hoặc kết quả) rời rạc, chúng ta biểu diễn các thao tác, kết quả API (giao diện giao tiếp giữa các thành phần/hệ thống) và thay đổi trạng thái thành một luồng sự kiện (Observable). Bài học sẽ bắt đầu với cách đăng ký nhận dữ liệu, sau đó học Operator, Trait (kiểu stream với contract cụ thể) và cách xây dựng tính năng thật.
 

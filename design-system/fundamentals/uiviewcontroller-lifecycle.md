@@ -1,28 +1,64 @@
-# Vòng đời UIViewController: từ init đến deinit
+# UIViewController lifecycle
 
-UIViewController quản lý một màn hình UIKit (framework giao diện truyền thống của iOS) và các View thuộc về màn hình đó. Trong quá trình tạo, hiển thị, chuyển sang màn hình khác rồi quay lại, hệ thống gọi các phương thức vòng đời khác nhau. Chúng ta cần hiểu từng phương thức được gọi khi nào và nên đặt đoạn code nào ở đó.
+<figure><img src="../.gitbook/assets/image (2).png" alt=""><figcaption></figcaption></figure>
 
-## Theo dõi một lần mở màn hình
+* Hàm **init** sẽ được gọi đầu tiên. init(coder:) nếu ViewController được tạo từ storyboard và init(nibName:bundle:) nếu được tạo từ nib file (thay vì storyboard).
 
-<figure><img src="../.gitbook/assets/image (2).png" alt="Sơ đồ vòng đời UIViewController"><figcaption>Vòng đời load, appearance và disappearance của controller.</figcaption></figure>
+&#x20;Ví dụ: `let myViewController = MyViewController(nibName: "MyView", bundle: nil)`
 
-```text
-init → loadView → viewDidLoad
-     → viewWillAppear → layout (có thể lặp) → viewDidAppear
-     → viewWillDisappear → viewDidDisappear
-     → nếu hết strong owner: deinit
+* **loadView**(): chỉ override method này khi muốn build lại toàn bộ UI cho ViewController bằng code. Nếu dùng storyboard hoặc nib thì không nên đụng vào hàm này. Hàm này được implement trong lúc UIViewController load interface và connect các outlet/action
 
-Khi quay lại A từ B (A vẫn thuộc navigation stack):
-A.viewWillAppear → layout nếu cần → A.viewDidAppear
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.28.54.png" alt=""><figcaption><p>Phương thức này được gọi khi UIViewController cần hiển thị một view. Trong phương thức này, ta có thể tạo view bằng code hoặc load view từ file nib</p></figcaption></figure>
+
+* **viewDidLoad**(): Method được gọi sau mỗi lần view của ViewController được load (thường một lần cho mỗi controller nếu view không được tạo lại). Lúc này UIViewController đã được tạo và outlet/action đã sẵn sàng. Thường chúng ta sẽ thao tác với hàm này rất nhiều
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.29.25.png" alt=""><figcaption><p>Trong phương thức này, ta có thể cập nhật giao diện, khởi tạo các thuộc tính, hoặc load dữ liệu từ server</p></figcaption></figure>
+
+* **viewWillAppear**(): Method được gọi nhiều lần mỗi khi ViewController xuất hiện lên màn hình. Thông báo cho ViewController rằng view này chuẩn bị được thêm vào view hierarchy
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.30.58.png" alt=""><figcaption><p>Trong phương thức này, ta có thể cập nhật dữ liệu hoặc thực hiện các thao tác liên quan đến giao diện trước khi view xuất hiện</p></figcaption></figure>
+
+* **viewDidAppear**(): method được gọi khi ViewController đã hiện thị trên màn hình
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.31.39.png" alt=""><figcaption><p>Trong phương thức này, ta có thể thực hiện các thao tác liên quan đến giao diện sau khi view đã xuất hiện</p></figcaption></figure>
+
+* **ViewWillDisappear**: Trong giai đoạn này, view của UIViewController sẽ sắp bị ẩn khỏi màn hình. Phương thức viewWillDisappear() được gọi, cho phép UIViewController thực hiện các công việc chuẩn bị trước khi view bị ẩn.
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.32.16.png" alt=""><figcaption><p>Trong phương thức này, ta có thể thực hiện các thao tác liên quan đến giao diện trước khi view biến mất</p></figcaption></figure>
+
+* **ViewDidDisappear**: Trong giai đoạn này, view của UIViewController đã bị ẩn khỏi màn hình. Phương thức viewDidDisappear() được gọi, cho phép UIViewController thực hiện các công việc liên quan đến việc ẩn view trên màn hình.
+
+<figure><img src="../.gitbook/assets/Screen Shot 2023-02-22 at 22.32.46.png" alt=""><figcaption><p>Trong phương thức này, ta có thể thực hiện các thao tác liên quan đến giao diện sau khi view đã biến mất</p></figcaption></figure>
+
+* **viewWillLayoutSubviews**: được gọi để thông báo cho ViewController rằng view chuẩn bị layout các subview. Method này có thể được gọi nhiều lần trong các lượt layout (ví dụ khi xoay màn hình hoặc constraint thay đổi)
+* **viewDidLayoutSubviews**: được gọi để thông báo cho ViewController rằng view vừa layout lại các subview. Ta thường dùng hàm này để thực hiện thêm các thay đổi sau khi layout subview
+* **deinit**(): trước khi ViewController bị remove khỏi memory
+* **didReceiveMemoryWarning**()
+
+```
+Show screen A:
+
+DEBUG: A viewDidLoad
+DEBUG: A viewWillAppear
+DEBUG: A viewWillLayoutSubviews
+DEBUG: A viewDidLayoutSubviews
+DEBUG: A viewDidAppear
+
+=======================
+Screen A => Screen B:
+
+DEBUG: B viewDidLoad
+DEBUG: A viewWillDisappear
+DEBUG: B viewWillAppear
+DEBUG: B viewWillLayoutSubviews
+DEBUG: B viewDidLayoutSubviews
+DEBUG: A viewDidDisappear
+DEBUG: B viewDidAppear
 ```
 
-init tạo controller, nhưng root view có thể chưa load. init(coder:) dùng khi unarchive storyboard/XIB; init(nibName:bundle:) hỗ trợ tạo từ nib. loadView tạo root view khi cần; nếu override (ghi đè phương thức kế thừa) để xây programmatic root view, gán view đúng. viewDidLoad gọi mỗi lần root view được load (thường một lần trong vòng đời VC trên iOS hiện đại), không có cơ chế đảm bảo API (giao diện giao tiếp giữa các thành phần/hệ thống) chỉ chạy một lần toàn app.
+## Kiến thức bổ sung
 
-Appearance callback (hàm được gọi lại khi có sự kiện hoặc kết quả) có thể lặp khi push/pop/present/dismiss. Layout callback có thể chạy nhiều lần khi constraint (ràng buộc bố cục), safe area (vùng bố trí tránh phần bị che của hệ thống), kích thước thay đổi. deinit (hàm chạy khi đối tượng được giải phóng) kiểm tra object vòng đời; didReceiveMemoryWarning là cơ hội loại bỏ cache (bộ nhớ đệm) tái tạo được, không nên dùng làm cơ chế lưu dữ liệu cuối cùng.
-
-Đây là thứ tự điển hình, không phải log tuyệt đối cho mọi transition/containment hay interactive cancellation (yêu cầu hủy tác vụ). Phần ví dụ dưới đây giúp kiểm tra bằng thực nghiệm.
-
-## UIKit thực hành: xây màn hình theo lifecycle
+### UIKit thực hành: xây màn hình theo lifecycle
 
 ### Khi nào dùng từng lifecycle method?
 
@@ -88,39 +124,16 @@ UIViewController hoạt động trên main actor trong SDK (bộ công cụ và 
 
 viewDidLoad không có tương đương hoàn toàn trong SwiftUI. View struct init/body có thể chạy nhiều lần, state sống theo identity; .task(id:) async theo identity, onAppear có thể lặp. UIKit quản lý UIViewController instance, SwiftUI quản lý UI declaration và state. Cùng một ViewModel/repository có thể chia sẻ giữa hai framework; xem bài [SwiftUI](../ui-+-autolayout/swiftui.md) để so sánh Counter, layout, navigation, UIHostingController và representable.
 
-## Chọn callback dựa trên phần việc
-
-Khi một UIViewController được tạo, view chưa nhất thiết load. viewDidLoad thích hợp setup hierarchy, constraint, binding mỗi lần view được load; viewWillAppear thích hợp đồng bộ state trước mỗi lần màn hình hiện; viewDidAppear dành cho hành động cần view đã xuất hiện. Layout callbacks có thể lặp nhiều lần khi đổi kích thước, rotation, Dynamic Type. Không đặt request mới vô điều kiện ở mọi callback.
-
 ## Kiểm tra kiến thức
 
-### 1. viewDidLoad và viewWillAppear chọn chỗ gọi API?
+**Câu 1: viewDidLoad và viewWillAppear chọn chỗ gọi API?**
 
-Nếu chỉ tải lần đầu trong vòng đời view và đã có cơ chế retry, gọi từ viewDidLoad hoặc ViewModel được kích hoạt một lần. Nếu màn hình cần cập nhật khi quay lại từ Edit, viewWillAppear có thể kiểm tra dữ liệu dirty/TTL rồi refresh. Không mặc định gọi API mỗi lần viewWillAppear; tránh duplicate request và giữ UI state khi push/pop.
+Nếu chỉ tải lần đầu trong lifetime view và đã có cơ chế retry, gọi từ viewDidLoad hoặc ViewModel được kích hoạt một lần. Nếu màn hình cần cập nhật khi quay lại từ Edit, viewWillAppear có thể kiểm tra dữ liệu dirty/TTL rồi refresh. Không mặc định gọi API mỗi lần viewWillAppear; tránh duplicate request và giữ UI state khi push/pop.
 
-### 2. viewDidDisappear có nghĩa VC deinit?
+**Câu 2: viewDidDisappear có nghĩa VC deinit?**
 
 Không. View controller có thể còn được navigation stack hoặc parent giữ; push B làm A disappear nhưng A vẫn sống. deinit chỉ chạy khi không còn strong owner. Nếu pop hẳn rồi không deinit, kiểm tra coordinator, callback, subscription hoặc task giữ VC.
 
-### 3. viewDidLayoutSubviews có gọi một lần?
+**Câu 3: viewDidLayoutSubviews có gọi một lần?**
 
 Không. UIKit có thể layout nhiều lần do constraint thay đổi hoặc bounds thay đổi. Dùng để cập nhật geometry cần kích thước cuối của view, không tạo subview hoặc network request mới mỗi lần. Nếu tính toán đắt, cache theo bounds và chỉ update khi thay đổi.
-
-### Câu hỏi ôn tập bổ sung
-
-**Khi nào deinit không chạy?**
-
-Nếu còn strong owner, deinit chưa chạy: navigation/parent còn giữ, cache/coordinator giữ theo thiết kế, task/subscription/callback tạo strong cycle. Pop màn hình rồi dùng Memory Graph xác định path giữ. Không mặc định mọi object sống lâu đều leak; xem expected vòng đời.
-
-**Child ViewController containment đúng thứ tự?**
-
-Khi thêm, gọi parent.addChild(child), thêm child.view vào hierarchy, thiết lập layout rồi child.didMove(toParent: parent). Khi bỏ, child.willMove(toParent: nil), remove view và child.removeFromParent(). Containment giúp UIKit quản lý callback/lifecycle; chỉ addSubview child.view không đủ.
-
-## Bài thực hành
-
-- Push/pop VC, log lifecycle, rotate device; thêm task/cancellation và kiểm tra deinit.
-- Log từng method ở A và B khi push/pop, rotation, present/dismiss. So sánh viewDidDisappear với deinit.
-
-**Bài trước:** [Vòng đời ứng dụng iOS: App, Scene và Background](ios-app-lifecycle.md)
-
-**Bài tiếp theo:** [Storyboard, XIB và Programmatic UIKit](../ui-+-autolayout/storyboard-vs-xib.md)

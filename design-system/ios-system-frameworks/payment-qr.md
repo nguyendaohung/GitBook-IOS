@@ -149,6 +149,6 @@ Configure/start/stop trên serial session queue, preview/UI main; delegate queue
 - Mock order pending→paid, callback duplicate, app restart, QR repeated frames và redeem already used.
 - Vẽ payment flow, phân biệt callback/deep link với server verification; test QR hết hạn/đã sử dụng.
 
-**Bài trước:** [Authentication và Security](authentication-security.md)
+**Bài trước:** [Authentication và Security: từ Sign In tới phiên đăng nhập](authentication-security.md)
 
 **Bài tiếp theo:** [WidgetKit, App Groups và App Intents](widgetkit-app-intents.md)

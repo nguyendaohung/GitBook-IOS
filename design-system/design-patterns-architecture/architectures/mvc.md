@@ -1,20 +1,32 @@
-# MVC: Model, View và Controller
+# MVC
 
-MVC (Model–View–Controller, kiến trúc lớp trình bày) là viết tắt của Model, View và Controller. Model chứa dữ liệu và logic liên quan, View hiển thị và nhận thao tác của người dùng, Controller kết nối hai phần này. Hãy theo dõi một lần người dùng bấm nút Favorite để hiểu dữ liệu đi qua các thành phần ra sao.
+### Định nghĩa
 
-## Luồng dữ liệu
+&#x20;Là 1 mẫu kiến trúc Model-View-Controller, trong đó:
 
-```text
-User → View → Controller → Model/Service
-                 ← kết quả ──────┘
-             → View hiển thị dữ liệu
-```
+* Model: Là nơi chứa những đối tượng, dữ liệu mình tự định nghĩa, đóng gói các đối tượng và logic của dữ liệu đó.
+* View: Là đối tượng mà user có thể nhìn thấy, có thể thao tác lên đó.
+* Controller: Là đối tượng nằm giữa Model và View. Nhận trách nhiệm quản lý điều khiển mọi logic giữa View và Model. Ví dụ như là nhận action từ View rồi xử lý dữ liệu ở Model
 
-Model giữ dữ liệu, invariant (điều kiện phải luôn được bảo toàn) và logic nghiệp vụ phù hợp; View hiển thị và phát event; Controller nhận event, điều phối và cập nhật View. UIKit (framework giao diện truyền thống của iOS) UIViewController thường đảm nhiệm vai trò Controller, nhưng không bắt buộc mọi logic nghiệp vụ nằm ở nó.
+### Ưu nhược điểm
 
-MVC có ít abstraction (trừu tượng hóa), thuận tiện cho feature đơn giản và có thể mở rộng khi service/dependency rõ. Massive View Controller xảy ra nếu Controller xử lý thêm networking, parse, cache (bộ nhớ đệm), navigation và validation. Tách các trách nhiệm đó, không đổ lỗi cho tên architecture.
+* Có 2 luồn chính trong MVC:
+  * View ⇒ Controller ⇒ Model: Khi user thao tác trên View dẫn đến data thay đổi ở Model.
+  * Model ⇒ Controller ⇒ View: Khi data thay đổi ở Model và View được thông báo để thay đổi theo cho phù hợp.
 
-## MVC thực tế
+#### Ưu điểm:
+
+* Là kiến trúc phổ biến và dễ sử dụng nhất trong lập trình iOS
+* Nó giúp mình thiết kế hệ thống 1 cách rõ ràng hơn. Giúp mình định nghĩa luồng dữ liệu 1 cách rõ ràng
+
+#### Nhược điểm
+
+* Controller nhận quá nhiều trách nhiệm, dẫn đến phình to controller. Hầu như mọi thứ trong app đều được xử lý ở controller ⇒ Chỉ sử dụng trong dự án vừa và nhỏ.
+* Khó kiểm thử. Vì View và Controller trong iOS dính quá chặt với nhau. Nguyên nhân: Controller (UIViewController) quản lý life cycle của View.
+
+## Kiến thức bổ sung
+
+### MVC thực tế
 
 ```swift
 import UIKit
@@ -39,34 +51,12 @@ final class ItemsController: UITableViewController {
 
 Ví dụ tối giản để thấy controller kết nối Model và View; production register/dequeue cell, repository (ranh giới truy xuất dữ liệu) fetch, state loading/error, cancellation (yêu cầu hủy tác vụ). MVC không buộc controller chứa network/business logic; tách service/domain, child VC, data source, coordinator (đối tượng điều phối điều hướng) để tránh massive VC. Dùng MVC cho feature đơn giản hoặc app lớn có boundary rõ, không giới hạn project nhỏ.
 
-## MVC không có nghĩa Controller làm tất cả
-
-Controller tiếp nhận input, kết nối Model và View. Với Gallery, model/repository trả faces, controller quản lý màn hình và render list. Nếu controller phải tự tạo URLRequest, decode, quản lý cache, payment và navigation toàn app, trách nhiệm trở nên khó test. MVC có thể sạch khi logic ngoài UI được tách thành service/domain.
-
 ## Kiểm tra kiến thức
 
-### 1. Massive ViewController là gì?
+**Câu 1: Massive ViewController là gì?**
 
-Là hiện tượng controller phình vì giữ quá nhiều trách nhiệm và dependency, không chỉ vì số dòng. Dấu hiệu sửa API (giao diện giao tiếp giữa các thành phần/hệ thống) phải sửa layout/controller, unit test khó dựng dependencies. Tách repository, formatter, flow coordinator; controller giữ lifecycle/render/action. Đừng tạo 10 lớp nếu thực sự chỉ có screen rất đơn giản.
+Là hiện tượng controller phình vì giữ quá nhiều trách nhiệm và dependency, không chỉ vì số dòng. Dấu hiệu sửa API phải sửa layout/controller, unit test khó dựng dependencies. Tách repository, formatter, flow coordinator; controller giữ lifecycle/render/action. Đừng tạo 10 lớp nếu thực sự chỉ có screen rất đơn giản.
 
-### 2. MVC có test được?
+**Câu 2: MVC có test được?**
 
-Có. Test model/domain/service thuần và inject fake vào controller; kiểm tra state/rendering mapping phù hợp. Nếu logic nghiệp vụ nằm hết trong UIViewController, test khó và phụ thuộc UI. Vấn đề là ranh giới trách nhiệm chứ không phải chữ MVC.
-
-### Câu hỏi ôn tập bổ sung
-
-**MVC vs MVP?**
-
-MVP presenter điều phối passive view qua protocol, tách presentation logic khỏi VC.
-
-**MVC vs MVVM?**
-
-MVVM expose UI state/binding; MVC controller tự điều phối update. Chọn theo complexity/testability.
-
-## Bài thực hành
-
-Chuyển logic fetch trong VC sang service, giữ controller phụ trách cập nhật UI.
-
-**Bài trước:** [Architecture cho màn hình: MVC, MVP, MVVM, VIP và VIPER](README.md)
-
-**Bài tiếp theo:** [MVP: Model, View và Presenter](mvp.md)
+Có. Test model/domain/service thuần và inject fake vào controller; kiểm tra state/rendering mapping phù hợp. Nếu logic nghiệp vụ nằm hết trong UIViewController, test khó và phụ thuộc UI. Vấn đề là ranh giới responsibility chứ không phải chữ MVC.

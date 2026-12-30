@@ -1,4 +1,4 @@
-# VIPER: View, Interactor, Presenter, Entity và Router
+# VIPER
 
 VIPER (View–Interactor–Presenter–Entity–Router) chia một module thành View, Interactor (thành phần thực thi nghiệp vụ), Presenter (thành phần chuyển dữ liệu thành nội dung hiển thị), Entity và Router. Mục đích là tách việc hiển thị, xử lý nghiệp vụ, dữ liệu và điều hướng thành các thành phần rõ ràng. Càng nhiều thành phần thì việc lắp ghép và bảo trì càng cần cân nhắc; không nhất thiết dùng VIPER cho mọi màn hình.
 
@@ -98,7 +98,3 @@ Mock View/Router ghi calls, fake Interactor trả result; assert render/route. T
 
 - Tạo article module, test success/not found/navigation, thay repository fake.
 - Tách một feature có điều hướng thành 5 vai trò, dùng fake Interactor/Router để test Presenter.
-
-**Bài trước:** [VIP (Clean Swift): ViewController, Interactor và Presenter](vip.md)
-
-**Bài tiếp theo:** [Dependency Injection và Clean Architecture](../dependency-injection.md)

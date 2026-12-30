@@ -205,6 +205,8 @@ Thiết lập Widget Extension và App Group trên dự án Watch Faces. Test ga
 
 Tài liệu: [WidgetKit](https://developer.apple.com/documentation/widgetkit), [Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), [Adding interactivity to widgets and Live Activities](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities), [Configuring App Groups](https://developer.apple.com/documentation/xcode/configuring-app-groups).
 
+**Phần tiếp theo:** [Phần 9. Apple Watch và CarPlay](../apple-watch/README.md)
+
 **Bài trước:** [External Payment và QR Code](payment-qr.md)
 
-**Phần tiếp theo:** [Phần 9. Apple Watch và CarPlay](../apple-watch/README.md)
+**Bài tiếp theo:** [Apple Watch và CarPlay](../apple-watch/README.md)

@@ -223,6 +223,8 @@ Không truyền managed reference qua isolation; DTO/objectID và resolve ở co
 - Viết search cancel cũ, task group tối đa 4 request, actor token refresh. Test cancellation và concurrent các bên gọi.
 - Mô phỏng nhiều request cần refresh token, test chỉ có một lần refresh đang chạy và không dùng chung object mutable tùy tiện.
 
-**Bài trước:** [Async/Await: suspension, error và cancellation](async-await.md)
-
 **Phần tiếp theo:** [Phần 4. Networking và giao tiếp backend](../networking/README.md)
+
+**Bài trước:** [Async/Await](async-await.md)
+
+**Bài tiếp theo:** [😝 NETWORKING](../networking/README.md)

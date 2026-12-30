@@ -1,21 +1,21 @@
-# UITableView và UICollectionView: Cell Reuse
+# Reuse UITableViewCell
 
-TableView và CollectionView có thể hiển thị danh sách rất dài mà không nhất thiết tạo tất cả các ô cùng lúc. Chúng sử dụng lại các Cell đã rời khỏi vùng nhìn thấy. Cơ chế này tiết kiệm bộ nhớ nhưng cũng có thể làm ô hiển thị ảnh hoặc dữ liệu cũ nếu chúng ta không cấu hình lại đúng cách.
+The problem: a table view can potentially have thousands of rows (or millions, whatever). It would be tedious and wasteful to create a separate cell for each data row. Instead, the table view only asks for as many rows as it displays on the screen at the same time (the precise count depends on viewport and reuse/prefetch behavior). This is manageable, doesn't consume a lot of memory and plays nice with the fact that not all of the rows are visible on the display anyway.
 
-## Cơ chế tái sử dụng cell
+So, when the table view needs a new cell to be displayed (because the user has scrolled the view), it takes a cell that went out of the visible area, and queues it back to the end, reusing it
 
-```text
-Data source:   1  2  3  4 ... 200
-Viewport:      [Cell A: 1] [Cell B: 2] [Cell C: 3]
-Cuộn:
-               [Cell B: 2] [Cell C: 3] [Cell A: 4]
-```
+Vấn đề: Một tableview có thể có hàng nghìn hàng (hoặc hàng triệu, bất kỳ). Sẽ là mệt mỏi và lãng phí để tạo một ô riêng cho mỗi hàng dữ liệu. Thay vào đó, tableview chỉ yêu cầu bấy nhiêu hàng như nó hiển thị trên màn hình cùng lúc (số lượng cụ thể tùy kích thước màn hình và cơ chế reuse/prefetch). Điều này có thể quản lý, không tiêu tốn nhiều bộ nhớ và hoạt đọng tốt với sự thật rằng không phải tất cả các hàng đều hiển thị trên màn hình.&#x20;
 
-Table view yêu cầu cell cho item cần hiển thị. Khi cell không còn cần, nó có thể đưa lại vào reuse pool; dequeue theo identifier trả cell có sẵn hoặc tạo mới. Số cell phụ thuộc viewport/prefetch (tải trước), không phải một con số cố định. Collection view cũng có cơ chế reuse tương tự.
+Vì vậy, khi tableview cần một ô mới được hiển thị (bởi vì người dùng đã cuộn xem), nó lấy một ô đã rời khỏi khu vực hiển thị, và xếp hàng nó vào cuối, tái sử dụng nó.
 
-Vì Cell A từng phục vụ item 1 nhưng hiện là item 4, một request ảnh của item 1 trả muộn sẽ sai nếu gán vô điều kiện. Configure phải reset placeholder (nội dung tạm/mẫu trước khi có dữ liệu) và state, cancel task cũ, sau đó kiểm tra stable ID (định danh ổn định) trước khi render kết quả mới. Không giả định indexPath luôn ổn định sau khi danh sách thay đổi.
+Cơ chế reuse của table view là quá trình sử dụng lại các đối tượng (thường là các ô trong table view) đã được tạo trước đó. Khi một ô trong table view không còn được hiển thị trên màn hình, nó sẽ được gán cho một mục dữ liệu khác trong danh sách. Điều này giúp giảm số lượng đối tượng mới tạo ra và tăng tốc độ hiển thị của table view.\
+Bạn có thể tạo các ô trong table view bằng cách sử dụng lớp UITableViewCell và xác định một reuse identifier cho chúng. Khi table view cần hiển thị một ô, nó sẽ tìm kiếm một đối tượng đã được tạo với reuse identifier tương tự và sử dụng nó. Nếu không tìm thấy, table view sẽ tạo một đối tượng mới.
 
-## Cell reuse thực tế: async image và stable ID
+nếu muốn download 1000 ảnh dưới background thread thì xử lý ntn => Xử dụng operation queue để giới hạn số ảnh download 1 lần để hiện ra sớm cho user. =>Tối ưu UX, Hoặc dùng Dispatch Semaphore&#x20;
+
+## Kiến thức bổ sung
+
+### Cell reuse thực tế: async image và stable ID
 
 ```swift
 import UIKit
@@ -58,35 +58,12 @@ final class ProductCell: UITableViewCell {
 
 Register/dequeue theo reuseIdentifier, configure đầy đủ mọi state (text, image, selected, hidden). Cell không tương đương record; async callback (hàm được gọi lại khi có sự kiện hoặc kết quả) phải verify stable ID, cancel cũ. prepareForReuse không gọi khi reconfigureItems của diffable data source (nguồn dữ liệu cập nhật dựa trên định danh), nên configure tự reset. Prefetch có thể chạy trước visible; không giả định số cells cố định. Giới hạn concurrent transfer bằng TaskGroup/OperationQueue (hàng đợi Operation có trạng thái và dependency) đúng async operation lifecycle (vòng đời), không block main bằng semaphore (cơ chế đếm quyền truy cập).
 
-## Điều xảy ra khi ảnh về sau khi cuộn
-
-Cell không đại diện cố định cho một index path. Khi cuộn, cell cũ được dùng lại cho item mới; request ảnh cũ có thể hoàn tất sau configure mới. Cell cần reset nội dung trong prepareForReuse, cancel request và lưu representedID để kiểm tra kết quả. Cancellation (yêu cầu hủy tác vụ) giảm work, kiểm tra identity bảo vệ correctness ngay cả khi cancellation không kịp.
-
 ## Kiểm tra kiến thức
 
-### 1. Tại sao cell hiện ảnh sai?
+**Câu 1: Tại sao cell hiện ảnh sai?**
 
 Ví dụ cell được configure cho mặt đồng hồ A, request chậm. Khi cuộn, cell dùng cho B; response của A ghi vào cell đang hiển thị B. Sửa bằng cancellation và so sánh stable item ID với ID đang render trước khi gán ảnh. IndexPath có thể đổi khi insert/reorder; dùng domain ID. Đặt placeholder khi configure, không chỉ reset ảnh lúc reuse.
 
-### 2. reloadData vs diffable snapshot?
+**Câu 2: reloadData vs diffable snapshot?**
 
 reloadData yêu cầu table lấy lại dữ liệu hiển thị rộng hơn, đơn giản nhưng không diễn đạt thay đổi chi tiết. Diffable snapshot dùng item/section identifier ổn định để mô tả state mới, framework tính khác biệt và update. Không dùng ID thay đổi mỗi lần hoặc indexPath như ID nếu dữ liệu có reorder; performance vẫn cần đo.
-
-### Câu hỏi ôn tập bổ sung
-
-**Prefetch có cần cancel?**
-
-Có khi item không còn cần; shared request cần ownership/ref count để không hủy của cell khác.
-
-**prepareForReuse nên reset gì?**
-
-Transient state/callback/request; configure đầy đủ content mỗi lần.
-
-## Bài thực hành
-
-- List 200 ảnh, scroll nhanh, test reorder và async response cũ; profile memory/downsample.
-- Cuộn nhanh danh sách ảnh có delay, xác nhận placeholder, cancellation và stable ID tránh hiển thị ảnh từ item cũ.
-
-**Bài trước:** [Auto Layout: Constraint Priority, Hugging và Compression Resistance](../ui-+-autolayout/autolayout-priority.md)
-
-**Bài tiếp theo:** [Navigation và truyền dữ liệu giữa màn hình](pass-data.md)

@@ -1,4 +1,4 @@
-# Keychain, LocalAuthentication và vòng đời credential
+# Keychain Access
 
 Keychain (dịch vụ lưu credential an toàn của hệ thống) là dịch vụ của hệ điều hành dùng để lưu thông tin xác thực như token hoặc khóa phù hợp với chính sách bảo mật. LocalAuthentication (framework xác thực người dùng tại thiết bị) hỗ trợ Face ID, Touch ID và passcode theo quyền. Hai công cụ thường phối hợp để người dùng đăng nhập tiện hơn, nhưng Face ID không thay cho việc máy chủ kiểm tra tài khoản.
 
@@ -155,7 +155,3 @@ Khi logout, tăng session generation và cancel task refresh hiện hành; xóa 
 
 - Tạo token store protocol, in-memory fake, test login/read/logout và refresh race. Test device locked/Face ID denied trên thiết bị thật.
 - Mô tả luồng login, lưu refresh credential, mở lại app, refresh và logout. Kiểm tra lỗi không có credential và biometric bị từ chối.
-
-**Bài trước:** [UserDefaults, FileManager, Cache và App Groups](file-cache.md)
-
-**Bài tiếp theo:** [Core Data: Object Graph, Context và Persistence](core-data.md)

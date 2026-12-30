@@ -1,111 +1,124 @@
-# Ôn tập tổng hợp và bài tập phỏng vấn iOS
+# 😚 QUESTION INTERVIEW
 
-Phần này dành cho lúc đã học các chương. Mỗi tình huống là một câu hỏi mở để vận dụng Swift, concurrency (nhiều công việc tiến triển trong cùng khoảng thời gian), network, security hoặc framework; hãy tự trả lời trước rồi so với gợi ý và quay lại bài học nếu chưa hiểu cơ chế.
+**Link Question tham khảo:** [**https://fxstudio.dev/ios-swift-tuyen-tap-cac-cau-hoi-cho-phong-van/**](https://fxstudio.dev/ios-swift-tuyen-tap-cac-cau-hoi-cho-phong-van/)
 
-## Cách sử dụng bộ câu hỏi
 
-Đây không phải một danh sách câu trả lời để thuộc lòng. Hãy dành khoảng một phút tự giải thích: vấn đề là gì, cơ chế nào giải quyết, trade-off và cách test. Những câu trả lời dưới đây là gợi ý, không phải kinh nghiệm dự án được xác nhận.
 
-## Swift và thuật toán
+Q: Xử lý đăng nhập FaceID với IOS?\
+\- S1: Không khuyến khích lưu tài khoản/mật khẩu để tự đăng nhập lại. Face ID là xác thực cục bộ, không gửi dữ liệu khuôn mặt tới backend.\
+\- S2: Sau khi đăng nhập thành công, backend cấp refresh token hoặc credential đăng nhập nhanh theo chính sách. App lưu credential trong Keychain với access control phù hợp; Face ID cho phép sử dụng credential, backend kiểm tra phiên và cấp access token mới. Xem [Authentication và Security](ios-system-frameworks/authentication-security.md) để phân biệt logout và app lock.
 
-**1. Khi nào sử dụng struct, khi nào class?**
+**Q1: Xử lý khi thực hiện 1 task nặng dưới background thread Swift ?**
 
-Em ưu tiên chọn theo cách dữ liệu cần được sử dụng chứ không mặc định struct luôn nhanh hơn. Ví dụ màn hình Edit một Watch Face cần bản draft để Cancel bỏ thay đổi, struct giúp giữ ngữ nghĩa giá trị. Nếu đó là ViewModel (thành phần xử lý state và intent cho View) hoặc SessionManager nhiều nơi cần tham chiếu cùng một instance, class hoặc actor phù hợp hơn tùy isolation. Struct vẫn có thể chứa reference, vì thế phải xem ownership (quyền sở hữu và quản lý vòng đời); về tốc độ em đo allocation (cấp phát bộ nhớ), ARC (cơ chế đếm tham chiếu tự động), copy/mutation và cache (bộ nhớ đệm) locality bằng Instruments (bộ công cụ phân tích hiệu năng của Apple) trên Release. [Ôn lại Struct/Class](fundamentals/struct-vs-class.md).
+\=>  Trong lập trình iOS, việc thực hiện các task nặng trong background thread là rất quan trọng để tránh gây tràn bộ nhớ hoặc gián đoạn các task khác trong app. Để thực hiện điều này, bạn có thể sử dụng Grand Central Dispatch (GCD) hoặc Operation Queue trong Swift.
 
-**2. Loại bỏ phần tử trùng mà vẫn giữ thứ tự?**
+1. Sử dụng Grand Central Dispatch (GCD) :
 
-Dùng Set để theo dõi phần tử đã thấy, sau đó filter Array theo thứ tự ban đầu. Array(Set(array)) có thể thay đổi thứ tự. Cách một vòng duyệt và Set có độ phức tạp thời gian kỳ vọng O(n), bộ nhớ O(n).
+* Tạo một queue background với DispatchQueue.global().async
+* Thực hiện task trong closure của async
+* Sử dụng DispatchQueue.main.async để trả kết quả về main thread.
 
-```swift
-func stableUnique<T: Hashable>(_ values: [T]) -> [T] {
-    var seen = Set<T>()
-    return values.filter { seen.insert($0).inserted }
-}
-```
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-10 at 09.55.05.png" alt=""><figcaption><p>USE GCD</p></figcaption></figure>
 
-**3. Tìm phần tử lớn thứ hai phân biệt giá trị?**
+2. Sử dụng Operation Queue :
 
-Xác định yêu cầu: second distinct maximum, không phải phần tử ở vị trí thứ hai sau khi sort. Duyệt một lần, giữ largest và second; cập nhật khi thấy giá trị mới, bỏ duplicate largest. Nếu không có hai giá trị khác nhau, trả nil.
+* Tạo một OperationQueue với qualityOfService cài đặt là .background
+* Tạo một Operation với task cần thực hiện
+* Thêm Operation vào OperationQueue; queue tự gọi start(), không gọi thủ công lần nữa.
 
-```swift
-func secondLargest(_ values: [Int]) -> Int? {
-    var largest: Int?
-    var second: Int?
-    for value in values {
-        if let max = largest {
-            if value > max {
-                second = max
-                largest = value
-            } else if value < max && (second.map { value > $0 } ?? true) {
-                second = value
-            }
-        } else {
-            largest = value
-        }
-    }
-    return second
-}
-```
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-10 at 09.56.04.png" alt=""><figcaption><p>USE OPERATION </p></figcaption></figure>
 
-Test [] → nil, [3, 3] → nil, [3, 3, 2, 1] → 2 và [-2, -5] → -5. Thời gian O(n), bộ nhớ bổ sung O(1). Sắp xếp giảm dần tập distinct là phương án dễ hiểu hơn nhưng tốn chi phí sort.
+**Q2: Nếu muốn download 1000 ảnh dưới background thread trong swift ios thì xử lý như thế nào ?**
 
-## UI, lifecycle và concurrency
+* Để download 1000 ảnh dưới background thread trong Swift iOS, bạn có thể sử dụng Operation Queue để quản lý việc download. Bạn có thể tạo một Operation cho mỗi hình ảnh cần tải xuống và thêm chúng vào Operation Queue. Bạn có thể xác định số lượng Operation có thể chạy song song và số lượng Operation đang chờ trong hàng đợi để đảm bảo tốc độ tải xuống hợp lý và tránh quá tải cho máy.
 
-**4. Khi xử lý một task CPU nặng, làm sao tránh block main?**
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-10 at 09.58.10.png" alt=""><figcaption></figcaption></figure>
 
-Trước hết em xác định đó là I/O chờ server hay công việc tính toán như decode/downsample ảnh. URLSession (API Apple để thực hiện network transfer) async có thể suspend, nhưng một hàm synchronous (đồng bộ, caller phải chờ) decode chạy trên MainActor (actor dùng cho state và công việc UI) vẫn block UI. Em tách xử lý đắt sang dependency có isolation/execution phù hợp, giới hạn concurrency, trả kết quả value/ID rồi update UI ở MainActor. Nếu người dùng scroll/pop thì cancel và kiểm tra ID để kết quả cũ không ghi vào màn hình mới. Sau đó đo Time Profiler/hitches để xác nhận. [Concurrency](multi-thread/README.md).
+Trong ví dụ trên, chúng ta tạo một OperationQueue và xác định số lượng operation có thể chạy song song là 10. Sau đó, chúng ta tạo một BlockOperation cho mỗi hình ảnh cần tải xuống và thêm chúng vào OperationQueue. Tối đa 10 operation chạy cùng lúc. Lưu ý: BlockOperation chỉ giới hạn thời gian thực thi block, không giới hạn download URLSession bất đồng bộ nếu block kết thúc trước callback. Dùng asynchronous Operation quản lý trạng thái finished, hoặc bounded TaskGroup.
 
-**5. Nếu cần tải 1.000 ảnh thì xử lý thế nào?**
+* Cũng có thể sử dụng [Dispatch Semaphore ](multi-thread/dispatchsemaphore.md)để giới hạn số lượng tải xuống đồng thời trong trường hợp này. Dispatch Semaphore là một công cụ để giới hạn số lượng tài nguyên đang được sử dụng đồng thời.
 
-Em không tải đồng thời 1.000 ảnh. Với Gallery, chỉ ưu tiên ảnh đang ở viewport (vùng nội dung đang hiển thị) và prefetch (tải trước) giới hạn cho row sắp hiện. Image pipeline (chuỗi bước xử lý) dùng request compression phù hợp, downsample theo size pixel, memory/disk cache có giới hạn và dedup request cùng key. Khi cell reuse (tái sử dụng ô hiển thị) em hủy subscription/task đang giữ và so stable item ID trước gán ảnh. Nếu tải file offline thì dùng bounded TaskGroup (nhóm tác vụ con có phạm vi quản lý) hoặc background URLSession theo yêu cầu. Em đo scrolling hitches và peak RAM trên device. [Cell reuse](fundamentals/reuse-uitableviewcell.md) · [TaskGroup](multi-thread/structured-concurrency.md).
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-10 at 10.04.57.png" alt=""><figcaption></figcaption></figure>
 
-**6. Call API ở luồng nào? Làm sao gọi nhiều API?**
+Trong ví dụ trên, chúng ta tạo một Dispatch Semaphore với giá trị ban đầu là 5. Điều này có nghĩa là chỉ có tối đa 5 hình ảnh được tải xuống đồng thời. Khi block code gọi semaphore.wait(), nó sẽ đợi cho đến khi một tài nguyên trở lại và gọi semaphore.signal(). Block code sẽ tiếp tục thực hiện khi semaphore.wait() trả về. Điều này giúp giới hạn số lượng tải xuống đồng thời và tránh việc tải quá nhiều dữ liệu tại một thời điểm dẫn đến việc giảm tốc độ hoặc gặp vấn đề bộ nhớ.
 
-Em có thể gọi URLSession async từ MainActor vì lúc đợi I/O task suspend, không giữ main thread chờ. Nhưng parsing hoặc sort dữ liệu lớn phải đặt đúng isolation/executor, tránh công việc tính toán trên main. Với hai API độc lập em dùng async let; số lượng động dùng TaskGroup có giới hạn; nếu B cần ID từ A thì await A trước. Các request cần chuyển đổi lỗi, cancellation, timeout và chỉ cập nhật state trên owner. Với callback legacy DispatchGroup có thể chờ completion nhưng không tự quản lý error/cancel. [API Client](networking/api-client.md).
+**Q3: Call Api ở luồng nào? Cách call nhiều API?**
 
-**7. Vì sao main queue là serial?**
+* Thông thường, gọi **API** dùng API bất đồng bộ như URLSession.dataTask hoặc async/await, có thể bắt đầu từ main thread mà không block UI. Xử lý dữ liệu nặng ngoài main thread khi phù hợp. Cập nhật UI thì thực hiện trong main thread.
+* Khi gọi nhiều API cùng lúc, có thể sử dụng các kỹ thuật như **Dispatch Group**, **OperationQueue** hoặc **Promise**. Chọn phương pháp phù hợp với yêu cầu và mục tiêu của bạn.
 
-Main queue chạy từng công việc theo môi trường main thread để UIKit cập nhật hierarchy, xử lý touch và rendering state nhất quán. Serial không có nghĩa mọi thao tác toàn app đều phải main; em chỉ đưa UI mutation lên MainActor, tách work nặng. Không gọi DispatchQueue.main.sync từ main vì bên gọi chờ block chạy mà main đang bận chờ bên gọi, gây deadlock. [GCD](multi-thread/gcd.md).
+**Q4: Cách tương tác API ?**&#x20;
 
-**8. @StateObject và @ObservedObject có gì khác?**
+Để gọi **API** trong Swift, có nhiều cách như sử dụng thư viện third-party như **Alamofire**, **AFNetworking** hoặc dùng các **API** của **Foundation** như **URLSession**.
 
-Với ObservableObject, em dùng @StateObject khi view là owner muốn model sống theo identity; @ObservedObject khi parent/coordinator inject model để child quan sát. SwiftUI tạo lại View struct nhiều lần, nếu tạo model mới tùy ý ở child có thể reset state hoặc gọi API lặp. Từ iOS 17 Observation, model @Observable có thể được owner giữ bằng @State, child dùng @Bindable nếu cần binding. Em kiểm tra lifecycle pop/push, identity và cancellation. [State và Layout](ui-+-autolayout/swiftui-state-layout.md).
+Các bước call API:  Xem tại [call API](networking/)
 
-## Networking, authentication và dữ liệu
+**Q5: Vì sao main thread là serial queue ?**&#x20;
 
-**9. Face ID có phải login server không?**
+* **Main queue** trong iOS là serial queue (hàng đợi tuần tự) thực thi trên main thread, bởi vì nó cần phải tuần tự xử lý các tác vụ liên quan đến UI. Việc tuần tự hóa này đảm bảo rằng tác vụ nào được thực hiện trước và sau đó sẽ được xử lý một cách chính xác, giúp tránh xảy ra những vấn đề về đồng bộ hoá và tràn đầy bộ nhớ.
 
-Không. Face ID kiểm tra policy xác thực tại thiết bị; app nhận success/failure, không đọc biometric template và không biết đó là account nào của ứng dụng. Em map account ID được lựa chọn với credential bảo vệ trong Keychain; sau local authentication, backend xác minh credential để tạo/refresh session. Nếu logout revoke refresh token thì token đó không thể dùng Quick Login. Muốn logout rồi vẫn login nhanh phải có credential riêng do backend cấp theo consent/revocation; nếu không yêu cầu full login. [Authentication và Security](ios-system-frameworks/authentication-security.md) · [Keychain](data-stroage/keychain-access.md).
+\=> Vì vậy, tất cả các tác vụ liên quan đến cập nhật UI như vẽ đồ họa, cập nhật giao diện, tương tác với người dùng, v.v. đều phải được thực hiện trên main thread. Các tác vụ khác như gọi API, xử lý dữ liệu, v.v. thì có thể được thực hiện trên **background thread.**
 
-**10. Nhiều request bị 401 cùng lúc thì làm sao?**
+**Q4: Loại bỏ phần tử trùng lặp trong mảng dùng swift ?**
 
-Em phân loại 401 theo quy ước trước. Nếu access token hết hạn, SessionManager giữ một in-flight refresh task; ba request cùng chờ, token mới được lưu an toàn rồi retry có giới hạn. Refresh endpoint không qua interceptor tạo vòng lặp. Nếu server xác nhận refresh invalid/revoked, kết thúc phiên; timeout hoặc 5xx thì cho retry theo policy chứ không mặc định logout. Khi logout/chuyển account, tăng generation và bỏ response phiên cũ. Test ba 401 đồng thời và logout trong lúc refresh. [Actor và single-flight](multi-thread/structured-concurrency.md).
+Ví dụ, giả sử bạn có một mảng chứa các phần tử có thể trùng lặp như sau:
 
-**11. SwiftData khác Core Data?**
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-23 at 15.05.15.png" alt=""><figcaption></figcaption></figure>
 
-Cả hai hỗ trợ persistent object graph/context theo quy ước Apple. SwiftData dùng @Model, ModelContainer, ModelContext, @Query và Observation; thuận tiện Swift-first/SwiftUI, yêu cầu OS tương ứng. Core Data có API/store/migration/tooling lâu đời và hỗ trợ dự án cũ. Em chọn theo deployment target, schema, migration risk và khối lượng công việc, không chuyển chỉ vì SwiftData mới. Dùng context isolation và DTO/ID khi qua actor; test mở store phiên bản cũ. [Persistence](data-stroage/README.md).
+* Để loại bỏ các phần tử trùng lặp, bạn có thể sử dụng hàm `removeDuplicates()` tự định nghĩa (không phải API chuẩn của Array) như sau:
 
-## Reactive Programming
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-23 at 15.08.50.png" alt=""><figcaption></figcaption></figure>
 
-**12. flatMapLatest khác flatMapFirst?**
+Trong đó, `Set(numbers)` sẽ tạo ra một tập hợp chứa các phần tử duy nhất của mảng `numbers`, sau đó `Array(...)` sẽ chuyển đổi tập hợp này thành một mảng mới.
+
+Sau khi thực hiện, mảng `numbers` sẽ chỉ chứa các phần tử duy nhất:
+
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-23 at 15.09.35.png" alt=""><figcaption></figcaption></figure>
+
+Lưu ý rằng, khi sử dụng cách này để loại bỏ các phần tử trùng lặp, thứ tự của các phần tử trong mảng có thể bị thay đổi.
+
+* Ngoài cách sử dụng `Set` và `Array` như đã giới thiệu ở trên, bạn có thể sử dụng một phương pháp khác để loại bỏ các phần tử trùng lặp trong một mảng bằng cách sử dụng vòng lặp `for` và kiểm tra xem một phần tử đã xuất hiện trong mảng chưa.
+
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-23 at 15.10.44.png" alt=""><figcaption></figcaption></figure>
+
+Trong đoạn mã này, một mảng mới được khởi tạo với tên là `uniqueNumbers` để chứa các phần tử duy nhất. Trong vòng lặp `for`, mỗi phần tử trong mảng `numbers` được kiểm tra để xem nó đã xuất hiện trong mảng `uniqueNumbers` chưa. Nếu chưa xuất hiện, phần tử đó sẽ được thêm vào mảng `uniqueNumbers`.
+
+Lưu ý rằng cách này có thể hiệu quả hơn khi xử lý các mảng nhỏ hoặc khi bạn cần duy trì thứ tự của các phần tử. Tuy nhiên, với các mảng lớn, cách sử dụng `Set` có thể nhanh hơn.
+
+**Q6:  Tìm phần tử lớn thứ 2 trong mảng**
+
+Để tìm phần tử lớn thứ hai trong một mảng Swift, có thể làm theo các bước sau:
+
+1. Sắp xếp mảng theo thứ tự giảm dần sử dụng hàm `sorted()`.
+2. Lấy phần tử ở vị trí thứ hai của mảng sử dụng toán tử subscript `[]`.
+
+<figure><img src=".gitbook/assets/Screen Shot 2023-02-27 at 16.04.17.png" alt=""><figcaption></figcaption></figure>
+
+Nếu tìm giá trị lớn thứ hai phân biệt, hãy loại trùng trước. Kiểm tra mảng còn ít nhất hai giá trị; nếu không thì trả nil. Nếu chỉ lấy phần tử ở thứ hạng thứ hai thì có thể bằng phần tử lớn nhất.
+
+## Câu hỏi phỏng vấn bổ sung
+
+### Reactive Programming
+
+**flatMapLatest khác flatMapFirst?**
 
 Em nhìn vào business semantics. Search chỉ quan tâm chữ mới nhất nên flatMapLatest chuyển subscription sang request mới, hủy inner cũ theo quy ước và kiểm tra kết quả cũ không còn phù hợp. Login submit một lần khi loading nên flatMapFirst bỏ tap trong khi inner đang chạy. Dữ liệu phải ghi đủ có thể cần concatMap; cancel local không đảm bảo server chưa xử lý POST. Payment order cần idempotency riêng. [Operators](rxswift-+-mvvm-+-clean-architure/operators-composition.md).
 
-**13. retry(2) trong RxSwift có bao nhiêu attempt?**
+**retry(2) trong RxSwift có bao nhiêu attempt?**
 
 Tối đa hai lần subscribe: lần đầu và một retry nếu lỗi. Em chỉ retry lỗi transient thích hợp, có giới hạn và backoff; lỗi 401 đi qua refresh policy riêng, lỗi decode/validation không tự retry. Với POST tạo order, kiểm tra idempotency quy ước trước replay; nếu timeout và server có thể đã tạo, query trạng thái trước.
 
-## Câu hỏi tình huống nâng cao
+### Câu hỏi tình huống nâng cao
 
-**14. Widget cập nhật thế nào khi main app bị kill?**
+**Widget cập nhật thế nào khi main app bị kill?**
 
 Em tách lifecycle của main app khỏi Widget Extension. Main app ghi snapshot vào App Group rồi yêu cầu WidgetCenter reload kind; iOS quyết định khi gọi TimelineProvider và render entries, không đảm bảo refresh ngay. Khi main app bị kill, widget có thể hiển thị dữ liệu đã lưu hoặc system gọi extension theo policy. Interactive widget dùng AppIntent thực hiện hành động nhỏ và ghi shared data; không phụ thuộc ViewModel in-memory. [WidgetKit](ios-system-frameworks/widgetkit-app-intents.md).
 
-**15. User mua premium nhưng app bị crash trước khi cấp quyền?**
+**User mua premium nhưng app bị crash trước khi cấp quyền?**
 
 Em verify transaction rồi xử lý delivery idempotent theo transaction ID; nếu backend là nguồn entitlement, đợi backend xác nhận trước finish. Khi app mở lại, listener/reconcile currentEntitlements và giao dịch chưa finish giúp xử lý trạng thái. Nếu đã cấp quyền nhưng chưa finish, không cấp lần hai. Không tự xác định entitlement bởi một boolean trong UserDefaults. [StoreKit](monetization/storekit.md).
 
-## Tính năng iOS và vận hành
+### Tính năng iOS và vận hành
 
 | Tình huống | Điều cần giải thích | Học lại |
 | --- | --- | --- |
@@ -115,8 +128,16 @@ Em verify transaction rồi xử lý delivery idempotent theo transaction ID; n�
 | Watch gửi dữ liệu khi không reachable | sendMessage interactive; transferFile queued, copy temporary URL ở receiver | [WatchConnectivity](apple-watch/watch-connectivity.md) |
 | UI lag sau release | Reproduce, đo baseline, tìm bottleneck, fix nhỏ và đo lại | [Instruments](production/performance.md) |
 
-## Tự ôn bằng cách thực hành
+**Tìm giá trị lớn thứ hai phân biệt và giữ thứ tự khi loại trùng:**
 
-Tạo một màn hình Gallery load list, hiển thị ảnh, chọn favorite, mở detail rồi pop. Sau đó giải thích cách giữ state, cancellation, release object, persistence và test. Khi trả lời phỏng vấn, chỉ nêu số liệu hoặc công nghệ đã có bằng chứng/kinh nghiệm thực sự.
+```swift
+let numbers = [7, 3, 7, 2, 3]
+var seen = Set<Int>()
+let unique = numbers.filter { seen.insert($0).inserted }
+print(unique) // [7, 3, 2]
+let sorted = Set(numbers).sorted(by: >)
+let secondLargest = sorted.count >= 2 ? sorted[1] : nil
+print(secondLargest as Any) // Optional(3)
+```
 
-[Tham khảo câu hỏi iOS – FxStudio](https://fxstudio.dev/ios-swift-tuyen-tap-cac-cau-hoi-cho-phong-van/)
+Các câu hỏi về từng chủ đề đã được đặt ngay trong bài gốc, giúp học theo bài thay vì lặp lại toàn bộ lý thuyết ở đây.

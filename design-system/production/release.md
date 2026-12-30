@@ -126,6 +126,6 @@ CFBundleVersion định danh build upload, CFBundleShortVersionString là releas
 - Tạo dev/staging schemes + xcconfig, CI test/archive pipeline, mô phỏng signing mismatch và checklist release.
 - Liệt kê target/scheme/configuration cho app và extension; mô phỏng CI build/test/archive, không để signing/token trong repo.
 
-**Bài trước:** [Git: Branch, Commit, Merge, Rebase và Pull Request](../git.md)
+**Bài trước:** [Instruments và Production Debugging](performance.md)
 
 **Bài tiếp theo:** [Localization, Accessibility, Security và AI-assisted Development](production-practices.md)
