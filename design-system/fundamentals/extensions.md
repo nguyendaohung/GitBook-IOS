@@ -1,160 +1,161 @@
 # Extension
 
-Khi làm dự án iOS, chúng ta thường thấy các extension của String, UIViewController hoặc Array. Mục đích của extension (mở rộng kiểu) là bổ sung chức năng cho một kiểu đã tồn tại mà không cần kế thừa hoặc sửa nơi khai báo ban đầu. Nó khác App Extension (target riêng được hệ thống quản lý như Widget Extension).
+Extension (mở rộng kiểu) giúp bổ sung chức năng cho một kiểu dữ liệu đã tồn tại mà không cần sửa phần khai báo ban đầu. Ta có thể mở rộng struct, class, enum và protocol, kể cả một số kiểu thuộc thư viện Swift.
 
-## 1. Khai báo Extension
+## 1. Ví dụ đơn giản
+
+Giả sử ta cần kiểm tra một số nguyên có phải là số chẵn hay không. Thay vì viết một hàm riêng, có thể thêm thuộc tính vào Int:
 
 ```swift
-import Foundation
-
-extension String {
-    var trimmed: String {
-        trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    var isBlank: Bool {
-        trimmed.isEmpty
+extension Int {
+    var isEven: Bool {
+        self % 2 == 0
     }
 }
 
-let input = "  Ocean  "
-print(input.trimmed) // Ocean
-print("   ".isBlank) // true
+print(4.isEven) // true
+print(7.isEven) // false
 ```
 
-trimmed là computed property (thuộc tính tính toán): mỗi lần truy cập sẽ tính từ giá trị String hiện có. Extension không tạo một kiểu mới; String có thêm các member này trong phạm vi module có thể truy cập chúng.
+self trong extension là giá trị đang được sử dụng. Với 4.isEven, self là 4; kết quả của 4 % 2 == 0 là true. Extension không tạo kiểu Int mới; nó thêm member (thành viên) vào kiểu đã có.
 
-## 2. Extension làm được và không làm được gì?
-
-| Chức năng | Extension |
-| --- | --- |
-| Thêm instance/type method | Có |
-| Thêm computed property, subscript | Có |
-| Thêm nested type (kiểu lồng nhau) | Có |
-| Thêm protocol conformance | Có, nếu thỏa yêu cầu |
-| Thêm initializer | Có, theo quy tắc từng kiểu |
-| Thêm instance stored property | Không |
-| Thêm property observer cho thuộc tính hiện có | Không |
-| Thêm designated initializer/deinit cho class | Không |
-| Thay đổi implementation của member có sẵn bằng override thông thường | Không |
-
-Ví dụ, nếu cần lưu thêm token cho mỗi instance UIViewController, extension không thể khai báo var token: String? như stored property. Hãy đặt state vào subclass phù hợp hoặc ViewModel (thành phần giữ trạng thái màn hình); ưu tiên composition thay vì dùng Objective-C associated object tùy tiện.
-
-Một extension có thể khai báo static stored property trên một số kiểu không generic theo các quy tắc của Swift, nhưng không dùng nó để lưu state riêng của từng instance.
-
-## 3. Mở rộng Struct bằng initializer
+## 2. Extension có thể thêm những gì?
 
 ```swift
-struct FaceSize {
+extension String {
+    func repeated(_ count: Int) -> String {
+        String(repeating: self, count: Swift.max(0, count))
+    }
+}
+
+print("Hi".repeated(3)) // HiHiHi
+```
+
+| Có thể thêm | Không thể thêm trực tiếp |
+| --- | --- |
+| Method (phương thức) | Instance stored property (thuộc tính lưu trữ) |
+| Computed property (thuộc tính tính toán) | Property observer vào property đã có |
+| Subscript | Designated initializer hoặc deinit của class |
+| Nested type, protocol conformance | Override thông thường member đã có |
+| Initializer theo quy tắc của kiểu | Stored state mới cho mỗi instance |
+
+Ví dụ sau không hợp lệ:
+
+```swift
+struct Person {
+    let name: String
+}
+
+extension Person {
+    // var age: Int = 0 // Lỗi: không thêm instance stored property
+    var greeting: String {
+        "Hello \(name)"
+    }
+}
+
+print(Person(name: "An").greeting) // Hello An
+```
+
+Extension có thể tính greeting từ name nhưng không được thêm vùng nhớ age riêng cho mỗi Person. Nếu dữ liệu age thực sự cần lưu, khai báo nó trong struct Person. Type-level static stored property có quy tắc riêng và không tạo state riêng cho mỗi instance.
+
+## 3. Thêm initializer vào struct
+
+```swift
+struct Size {
     let width: Double
     let height: Double
 }
 
-extension FaceSize {
+extension Size {
     init(square side: Double) {
         self.init(width: side, height: side)
     }
 }
 
-let rectangle = FaceSize(width: 20, height: 40)
-let square = FaceSize(square: 30)
-print(square.height) // 30.0
+let rectangle = Size(width: 2, height: 3)
+let square = Size(square: 4)
+print(square.width, square.height) // 4.0 4.0
 ```
 
-Custom initializer được đặt trong extension cùng module giúp giữ memberwise initializer (hàm khởi tạo theo thuộc tính) của struct khi điều kiện tổng hợp được đáp ứng. Nếu tự khai báo initializer trong thân struct, Swift không tự cung cấp memberwise initializer theo cách đó. Với class, extension có thể bổ sung convenience initializer (khởi tạo tiện ích), không thêm designated initializer.
+Initializer mới cung cấp cách tạo hình vuông ngắn hơn. Đặt custom initializer trong extension cùng module giúp giữ memberwise initializer (khởi tạo theo thuộc tính) nếu struct đủ điều kiện tổng hợp. Với class, extension có thể thêm convenience initializer, không thêm designated initializer. Xem [Initialization](initialization-inheritance.md).
 
-## 4. Thêm protocol conformance và tổ chức code
+## 4. Thêm protocol conformance
 
 ```swift
-struct Face {
-    let id: String
+struct Book {
     let title: String
 }
 
-extension Face: CustomStringConvertible {
+extension Book: CustomStringConvertible {
     var description: String {
-        "\(id): \(title)"
+        "Book: \(title)"
     }
 }
 
-print(Face(id: "f1", title: "Ocean")) // f1: Ocean
+print(Book(title: "Swift")) // Book: Swift
 ```
 
-CustomStringConvertible là protocol của Swift, yêu cầu description. Cách tách conformance vào extension giúp dễ đọc; đừng đưa dữ liệu nhạy cảm vào description nếu nó có thể xuất hiện trong log.
+CustomStringConvertible là protocol của Swift để mô tả một giá trị dưới dạng String. Book được mở rộng để đáp ứng requirement description. Tách phần conformance ra extension giúp đọc code dễ hơn, đặc biệt khi một kiểu conform nhiều protocol.
 
-Trong UIKit, thường tách từng nhóm chức năng của ViewController:
+Private member của kiểu có thể được truy cập bởi extension của chính kiểu đó nếu extension nằm cùng file. Khi tách sang file khác, private không cho phép truy cập như vậy. Xem [Access Levels](access-levels.md).
+
+## 5. Protocol extension và conditional extension
+
+Protocol extension cung cấp implementation dùng chung cho các kiểu conform:
 
 ```swift
-import UIKit
-
-final class GalleryController: UIViewController {
-    let titles = ["Ocean", "Night"]
+protocol Greeting {
+    var name: String { get }
 }
 
-extension GalleryController: UITableViewDataSource {
-    func tableView(_ tableView: UITableView,
-                   numberOfRowsInSection section: Int) -> Int {
-        titles.count
-    }
-
-    func tableView(_ tableView: UITableView,
-                   cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "Cell",
-                                                 for: indexPath)
-        cell.textLabel?.text = titles[indexPath.row]
-        return cell
+extension Greeting {
+    func sayHello() {
+        print("Hello \(name)")
     }
 }
+
+struct Student: Greeting {
+    let name: String
+}
+
+Student(name: "An").sayHello() // Hello An
 ```
 
-Đây là phần data source; trước khi dùng hãy register cell identifier "Cell", gán tableView.dataSource = controller và bố trí table view. Extension chỉ giúp tổ chức code, không tự đăng ký data source.
+Method sayHello sử dụng name do Student cung cấp. Nếu muốn method có đa hình qua protocol, khai báo nó thành requirement rồi bổ sung implementation mặc định. Xem [Protocol](protocols.md).
 
-Private member của một kiểu có thể được truy cập từ extension của chính kiểu đó trong cùng file; extension ở file khác không có quyền private như vậy. Xem [Access Levels](access-levels.md).
-
-## 5. Conditional extension và protocol extension
-
-Khi muốn thêm chức năng chỉ cho Array có phần tử Equatable (so sánh bằng nhau):
+Conditional extension (mở rộng có điều kiện) giúp giới hạn kiểu được áp dụng:
 
 ```swift
-extension Array where Element: Equatable {
-    func containsDuplicate() -> Bool {
-        for (index, element) in enumerated() {
-            if dropFirst(index + 1).contains(element) {
-                return true
-            }
-        }
-        return false
+extension Array where Element == Int {
+    func sum() -> Int {
+        reduce(0, +)
     }
 }
 
-print([1, 2, 1].containsDuplicate()) // true
+print([1, 2, 3].sum()) // 6
 ```
 
-where là generic constraint (ràng buộc kiểu). Method này chỉ khả dụng với Array có Element conform Equatable. Thuật toán trên có thể O(n²) ở trường hợp xấu. Nếu Element: Hashable, có thể dùng Set để giảm chi phí kiểm tra trùng trong thực tế. Xem [Collections](collections-algorithms.md).
-
-Protocol extension có thể cung cấp default implementation của requirement. Cần phân biệt với extension-only member khi gọi qua protocol; bài [Protocol](protocols.md) có ví dụ hoàn chỉnh.
-
-Hạn chế việc mở rộng type/protocol đều thuộc thư viện bên ngoài (retroactive conformance), bởi module khác có thể thêm conformance tương tự gây xung đột. Ưu tiên wrapper hoặc kiểu do project sở hữu; nếu dùng Swift 6, lưu ý compiler có chẩn đoán về dạng conformance này.
+Chỉ Array có phần tử Int mới dùng được sum ở trên; Array<String> không dùng được. where biểu diễn điều kiện kiểu. Không cần biết generic nâng cao để dùng ví dụ này; học thêm tại [Generics](generics-codable.md).
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Extension khác kế thừa class thế nào?**
+**Extension khác kế thừa (inheritance) như thế nào?**
 
-Extension bổ sung member vào kiểu hiện có, không tạo subclass hay thêm stored state riêng cho instance. Kế thừa tạo kiểu con với identity và quy tắc override. Struct và enum không kế thừa class nhưng vẫn dùng extension.
+Extension bổ sung chức năng cho kiểu hiện có, không tạo kiểu con. Kế thừa tạo subclass và cho phép override member hợp lệ của class cha. Struct và enum cũng dùng extension dù không kế thừa class.
 
-**Câu 2: Vì sao không thể thêm một stored property instance vào extension?**
+**Vì sao không thêm được stored property vào extension?**
 
-Stored property thay đổi cấu trúc lưu trữ và điều kiện khởi tạo của kiểu. Extensions trong Swift không được mở rộng storage layout (bố cục lưu trữ) của từng instance theo cách đó. Dùng computed property để tính từ state đã có, hoặc định nghĩa kiểu sở hữu state nếu cần lưu dữ liệu mới.
+Stored property cần vùng lưu trữ riêng và phải được khởi tạo cùng instance. Extension không được thay đổi cấu trúc lưu trữ đó. Computed property không lưu giá trị riêng mà tính dựa trên những gì đã có, nên có thể thêm.
 
-**Câu 3: Khi nào nên tách UITableViewDataSource vào extension?**
+**Khi nào nên dùng extension?**
 
-Khi muốn phân nhóm các method thuộc cùng protocol, để phần thân ViewController tập trung lifecycle và state. Điều này không tự giảm coupling (mức phụ thuộc) hoặc làm controller ít trách nhiệm hơn. Nếu data source có nghiệp vụ riêng lớn, cân nhắc tách đối tượng và test độc lập.
+Khi cần bổ sung một hành vi nhỏ thuộc về kiểu, thêm conformance hoặc tổ chức các method cùng nhóm. Nếu một chức năng cần nhiều state riêng, hãy tạo kiểu phù hợp thay vì cố nhét vào extension.
 
-**Câu 4: Extension có thể dùng để viết helper mọi nơi không?**
+**Extension có override method của class cha không?**
 
-Có thể, nhưng tên method cần rõ nghiệp vụ. Ví dụ format giá tiền thuộc formatter/locale phù hợp hơn một method String chung chung. Tránh extension quá rộng hoặc ghi đè tên dễ xung đột; chỉ mở public API nếu cần cho module khác.
+Extension không phải cơ chế override thông thường. Dùng khai báo subclass để override member được phép; protocol default implementation có quy tắc riêng, đã trình bày ở bài Protocol.
 
-**Bài thực hành:** Viết extension String kiểm tra chuỗi trống và extension cho model Face để tạo mô tả hiển thị. Tách một protocol conformance thành extension, kiểm tra quyền truy cập private khi chuyển sang file khác.
+**Bài tập:** Viết extension Int thêm computed property isPositive; viết extension String có method thêm dấu chấm than; mở rộng struct Rectangle để thêm computed property area.
 
 [Tài liệu Swift – Extensions](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/extensions/)
 

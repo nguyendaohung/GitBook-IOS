@@ -1,134 +1,190 @@
 # Operators, String, Tuple và Control Flow
 
-Bài [Swift căn bản](swift-basics.md) giới thiệu let, var, if và guard. Bài này bổ sung những cú pháp thường gặp khi xử lý dữ liệu và thuật toán trong một ứng dụng iOS.
+Operator (toán tử) là ký hiệu dùng để tính toán, so sánh hoặc kết hợp giá trị. Control flow (luồng điều khiển) quy định chương trình chạy lệnh nào tiếp theo, ví dụ if, switch và vòng lặp.
 
-## 1. Operator và Range
-
-Operator (toán tử) biểu diễn thao tác tính toán hoặc so sánh. Các toán tử thường dùng:
-
-| Nhóm | Ví dụ |
-| --- | --- |
-| Số học | +, -, *, /, % |
-| Gán/cập nhật | =, +=, -= |
-| So sánh | ==, !=, <, <=, >, >= |
-| Logic | !, &&, \|\| |
-| Range | 0..<3, 0...3 |
-| Nil coalescing | value ?? fallback |
-| Điều kiện | condition ? a : b |
-
-&& và || short-circuit (đánh giá ngắn mạch): vế phải chỉ chạy nếu cần. Swift Int không tự ép thành Bool; if đòi điều kiện Bool. Chia Int lấy phần nguyên (7 / 2 là 3), muốn 3.5 cần Double. Int overflow thông thường trap; các wrapping operators như &+ cho phép tràn theo modulo của kiểu, chỉ dùng khi thuật toán thật sự cần. Không dùng chúng để che lỗi tính toán.
+## 1. Các toán tử thường dùng
 
 ```swift
-let total = 4
-let selected = 2
-let hasSelection = selected >= 0 && selected < total
+let a = 7
+let b = 2
 
-let closed = Array(0...3) // [0, 1, 2, 3]
-let halfOpen = Array(0..<3) // [0, 1, 2]
-print(hasSelection)
+print(a + b) // 9
+print(a - b) // 5
+print(a * b) // 14
+print(a / b) // 3
+print(a % b) // 1
 ```
 
-Range (khoảng giá trị) nửa mở thường hợp với chỉ số từ 0 đến count không gồm count. Với collection không có index dạng Int, dùng indices thay vì giả định 0..<count là index hợp lệ.
-
-## 2. Tuple và String
+a và b là Int nên phép chia cho kết quả nguyên. Muốn 3.5, dùng Double(a) / Double(b). % là phần dư của phép chia.
 
 ```swift
-let faceInfo = (id: "f1", title: "Ocean", isPremium: true)
-print(faceInfo.title)
-let (id, title, _) = faceInfo
-print(id, title)
+let age = 20
+let hasTicket = true
+
+print(age >= 18) // true
+print(age >= 18 && hasTicket) // true
+print(!hasTicket) // false
 ```
 
-Tuple hợp với dữ liệu nhóm tạm thời; khi cần identity, conformance hoặc invariant rõ ràng, tạo struct.
+== so sánh bằng, != so sánh khác, && là AND (và), || là OR (hoặc), ! đảo giá trị Bool. && và || đánh giá vế phải chỉ khi cần (short-circuit). Khác một số ngôn ngữ, Swift không tự coi số 1 là true.
 
-String trong Swift xử lý Unicode; Character có thể gồm nhiều Unicode scalar (đơn vị mã Unicode). Ví dụ một emoji kết hợp có thể là một Character nhưng nhiều UTF-8 bytes. Không dùng Int trực tiếp làm String.Index.
+Toán tử ba ngôi condition ? value1 : value2 chọn một trong hai giá trị:
 
 ```swift
-let name = "🌊Ocean"
-print(name.count)        // 6 Character
-print(name.utf8.count)   // 9 byte UTF-8
-let second = name.index(after: name.startIndex)
-print(name[second])      // O
-let preview = String(name.prefix(3)) // "🌊Oc"
+let score = 8
+let grade = score >= 5 ? "Đạt" : "Chưa đạt"
+print(grade) // Đạt
 ```
 
-Việc index theo offset có thể tốn thời gian duyệt, không giả định O(1) cho String. Với string rỗng, không gọi index(after:) từ endIndex; prefix hoặc first là lựa chọn an toàn. Substring có thể giữ storage của String gốc; khi lưu một đoạn nhỏ lâu dài, chuyển sang String.
+Int overflow thông thường trap (dừng do lỗi runtime). Wrapping operators như &+ cho phép tràn theo modulo; chỉ dùng khi thuật toán yêu cầu, không dùng để che lỗi tính toán.
+
+## 2. Range và Tuple
+
+Range (khoảng giá trị) có hai dạng thường dùng:
+
+```swift
+print(Array(1...3)) // [1, 2, 3]
+print(Array(1..<3)) // [1, 2]
+```
+
+... có cả điểm cuối, ..< không có điểm cuối. Array có count phần tử thì index hợp lệ thường từ 0 đến count - 1; dùng array.indices khi cần duyệt index.
+
+Tuple (bộ giá trị) nhóm nhiều giá trị lại:
+
+```swift
+let student = (name: "An", age: 20)
+print(student.name) // An
+let (name, age) = student
+print(name, age) // An 20
+```
+
+Tuple phù hợp khi cần kết quả ngắn gọn. Nếu dữ liệu lớn hơn và dùng lặp lại ở nhiều nơi, khai báo struct để có kiểu rõ ràng.
+
+## 3. String và Character
+
+```swift
+let greeting = "Hello"
+let name = "An"
+let message = "\(greeting), \(name)!"
+print(message) // Hello, An!
+
+let letters = "Swift"
+print(letters.count) // 5
+print(letters.first as Any) // Optional("S")
+```
+
+String là chuỗi ký tự, Character là một ký tự theo Unicode. String interpolation (nội suy chuỗi) dùng \(...) để đưa giá trị vào String.
+
+Swift không dùng Int trực tiếp làm index của String vì Character có thể gồm nhiều mã Unicode. Ví dụ emoji được mã hóa bằng nhiều byte nhưng có thể chỉ là một Character.
+
+```swift
+let text = "🌟Hi"
+print(text.count) // 3
+print(text.utf8.count) // 6
+print(String(text.prefix(2))) // 🌟H
+```
+
+Dùng first, prefix hoặc String.Index để thao tác an toàn. Nếu lưu một Substring nhỏ lâu dài, chuyển thành String để tránh giữ storage chuỗi lớn không cần thiết.
 
 ```swift
 import Foundation
 
-let query = " ocean "
-let normalized = query.trimmingCharacters(in: .whitespacesAndNewlines)
-print("Ocean Wave".localizedCaseInsensitiveContains(normalized)) // true
+let text = "  Hello  "
+let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+print(trimmed) // Hello
 ```
 
-Với tìm kiếm hiển thị cho người dùng, cân nhắc locale và Unicode thay vì tự so sánh byte. Không dùng cách chuẩn hóa tùy ý cho token/mật khẩu/identifier.
+Foundation cung cấp nhiều API xử lý Unicode, locale và định dạng. Không tự đổi mã định danh, mật khẩu hoặc token theo cách normalize tùy ý.
 
-## 3. Vòng lặp và pattern matching
+## 4. if, else và guard
 
 ```swift
-let names = ["Ocean", "", "Night"]
-for (index, name) in names.enumerated() {
-    guard !name.isEmpty else { continue }
-    print(index, name)
+let score = 7
+
+if score >= 8 {
+    print("Giỏi")
+} else if score >= 5 {
+    print("Đạt")
+} else {
+    print("Chưa đạt")
 }
 ```
 
-for-in duyệt Sequence; enumerated trả offset đếm từ 0, không luôn tương đương index thật của collection. while kiểm tra điều kiện trước mỗi vòng; repeat-while chạy ít nhất một lần. break thoát vòng lặp/switch; continue bỏ phần còn lại của vòng hiện tại. Không dùng vòng lặp đồng bộ chờ request (busy wait) vì sẽ chặn thread.
+if chọn nhánh với điều kiện Bool. guard kiểm tra điều kiện cần để tiếp tục hàm:
 
 ```swift
-let status = 404
-switch status {
-case 200..<300:
-    print("Success")
-case 401, 403:
-    print("Authentication/authorization")
-case 404:
-    print("Not found")
-case let value where (500...599).contains(value):
-    print("Server error \(value)")
+func checkAge(_ age: Int) {
+    guard age >= 0 else {
+        print("Tuổi không hợp lệ")
+        return
+    }
+    print(age)
+}
+checkAge(-1) // Tuổi không hợp lệ
+```
+
+Dùng guard nếu điều kiện sai thì không thể làm tiếp. Dùng if nếu muốn thực hiện các nhánh khác nhau.
+
+## 5. switch và vòng lặp
+
+```swift
+let score = 8
+
+switch score {
+case 8...10:
+    print("Giỏi")
+case 5..<8:
+    print("Đạt")
 default:
-    print("Other")
+    print("Khác")
 }
 ```
 
-Swift switch có pattern matching, range, where condition. Không tự fallthrough (rơi xuống case kế tiếp); mỗi case cần xử lý rõ ràng, switch exhaustive. fallthrough chủ động hiếm khi cần; không kiểm tra lại điều kiện case tiếp theo. Với enum tự định nghĩa, ưu tiên liệt kê các case thay cho default nếu có thể. Xem [Enum](enums.md).
-
-## 4. Number, Date, Locale và dữ liệu hiển thị
-
-Dùng Int cho số đếm, Double cho tọa độ hoặc phép tính xấp xỉ. Với tiền tệ thực tế, không cộng giá Float/Double để quyết định số tiền chính xác; dùng Decimal hay integer minor units theo quy ước backend/StoreKit, cùng quy tắc làm tròn.
+switch có thể so khớp range, enum và pattern. Swift không tự chạy tiếp case sau, không cần break để kết thúc mỗi case như một số ngôn ngữ; chỉ dùng fallthrough có chủ đích.
 
 ```swift
-import Foundation
-let amount = Decimal(199) / Decimal(100)
-let formatter = NumberFormatter()
-formatter.numberStyle = .currency
-formatter.locale = Locale(identifier: "en_US")
-print(formatter.string(from: amount as NSDecimalNumber) ?? "—")
-// $1.99
+for number in 1...5 {
+    if number == 3 { continue }
+    print(number)
+}
+// 1, 2, 4, 5
 ```
 
-Date là một timestamp (mốc thời gian tuyệt đối); format hiển thị phụ thuộc timezone/locale. Không lưu Date dạng chuỗi hiển thị không có timezone để tính toán server. Với API dùng ISO 8601, chọn decoder date strategy đúng contract (xem [Codable](generics-codable.md)).
+for-in duyệt Sequence; continue bỏ vòng hiện tại, break thoát vòng lặp. while kiểm tra điều kiện trước mỗi vòng; repeat-while chạy ít nhất một lần.
+
+```swift
+var count = 0
+while count < 3 {
+    count += 1
+}
+print(count) // 3
+```
+
+enumerated() trả cặp offset và phần tử; offset không phải luôn là index của collection gốc. Không dùng vòng lặp bận chờ để đợi một tác vụ bất đồng bộ.
+
+## 6. Đọc thêm: số thập phân, Date và Locale
+
+Int thích hợp cho số nguyên, Double cho số thực xấp xỉ. Khi cần phép tính thập phân chính xác theo quy ước, có thể dùng Decimal từ Foundation. Date biểu diễn một thời điểm; cách hiển thị phụ thuộc múi giờ và locale (quy ước ngôn ngữ/khu vực), nên dùng DateFormatter hoặc API format phù hợp. Đây là phần nâng cao hơn so với toán tử cơ bản.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: 0...count và 0..<count khác nhau thế nào?**
+**0...3 và 0..<3 khác nhau?**
 
-0...count gồm cả count, nên nếu dùng để truy cập Array sẽ ra ngoài phạm vi ở phần tử cuối (Array rỗng cũng có thể tạo range 0...0 nhưng không có phần tử). 0..<count không gồm count. Dùng array.indices để diễn đạt mục đích an toàn hơn.
+0...3 chứa 0, 1, 2, 3; 0..<3 chứa 0, 1, 2. Với Array 3 phần tử, index 3 không hợp lệ.
 
-**Câu 2: Tại sao không thể dùng text[0] cho String?**
+**7 / 2 tại sao ra 3?**
 
-Unicode Character có độ dài mã hóa khác nhau. Swift dùng String.Index để biểu diễn vị trí hợp lệ. Nếu chỉ cần ký tự đầu, text.first trả Optional<Character> thay vì tự tính index.
+Cả hai là Int nên Swift chia số nguyên. Ép kiểu sang Double trước khi chia để có 3.5.
 
-**Câu 3: switch khác chuỗi if-else ra sao?**
+**Tại sao String không truy cập bằng text[0]?**
 
-switch phù hợp với tập trường hợp, pattern matching và kiểm tra exhaustive. if phù hợp với điều kiện phức tạp hoặc không xuất phát từ một giá trị chung. Swift không tự chạy case tiếp theo như switch của C; chỉ dùng fallthrough khi chủ đích.
+Một Character có thể gồm nhiều mã Unicode, Swift dùng String.Index để xác định vị trí. Dùng first nếu cần ký tự đầu tiên an toàn.
 
-**Câu 4: Tại sao Double không phù hợp cho mọi phép tính tiền?**
+**guard khác if?**
 
-Double là số dấu chấm động nhị phân, nhiều số thập phân không biểu diễn chính xác. Sai số tích lũy có thể ảnh hưởng tổng tiền. Chọn Decimal hoặc minor units theo quy ước, vẫn phải có quy tắc làm tròn, tiền tệ và xác minh ở server/StoreKit khi phù hợp.
+guard dùng cho điều kiện bắt buộc để tiếp tục, nhánh else phải thoát scope. if dùng khi cần xử lý các nhánh thông thường.
 
-**Bài thực hành:** Tạo một danh sách title chứa tiếng Việt và emoji, lọc title rỗng, lấy preview bằng prefix, format price với locale. Dùng switch xử lý HTTP code mà không truy cập index sai.
+**Bài tập:** In các số chẵn từ 1 đến 10, tạo tuple tên/tuổi, nối một String với Int, viết switch phân loại điểm từ 0 đến 10.
 
 [Tài liệu Swift – Basic Operators](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/basicoperators/), [Strings and Characters](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/stringsandcharacters/), [Control Flow](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/controlflow/)
 

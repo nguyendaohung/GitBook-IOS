@@ -1,149 +1,166 @@
 # Collections, Higher-order Functions và độ phức tạp
 
-Nếu app có 10.000 mặt đồng hồ, thường phải tìm sản phẩm theo ID, loại những phần tử trùng, lọc nhóm premium và sắp xếp danh sách. Chọn đúng collection (tập hợp dữ liệu) và thuật toán giúp giảm thời gian xử lý.
+Collection (tập hợp dữ liệu) giúp chứa nhiều giá trị. Swift có ba kiểu thường dùng: Array, Set và Dictionary.
 
-## 1. Array, Set, Dictionary
+## 1. Array
 
-| Collection | Đặc điểm | Tình huống |
+```swift
+var numbers = [10, 20, 30]
+numbers.append(40)
+print(numbers[0]) // 10
+print(numbers.count) // 4
+```
+
+Array có thứ tự, có thể chứa phần tử trùng nhau. Index bắt đầu từ 0 với Array thông thường; numbers[0] là phần tử đầu. Truy cập index ngoài phạm vi sẽ trap. Có thể dùng numbers.first hoặc kiểm tra numbers.indices.contains(index).
+
+## 2. Set
+
+```swift
+var numbers: Set<Int> = [1, 2, 2, 3]
+print(numbers.count) // 3
+print(numbers.contains(2)) // true
+numbers.insert(4)
+```
+
+Set chỉ chứa giá trị duy nhất, không đảm bảo thứ tự hiển thị. Phù hợp khi cần kiểm tra có phần tử hoặc loại trùng, không cần thứ tự.
+
+## 3. Dictionary
+
+```swift
+var scores = ["An": 8, "Bình": 9]
+scores["An"] = 10
+print(scores["An"] as Any) // Optional(10)
+print(scores["Cường"] as Any) // nil
+```
+
+Dictionary lưu theo cặp key (khóa) và value (giá trị). Key duy nhất; gán lại key thì cập nhật value. Truy cập key chưa tồn tại trả nil.
+
+| Collection | Thứ tự | Đặc điểm |
 | --- | --- | --- |
-| Array | Có thứ tự, phần tử cho phép trùng | Danh sách mặt đồng hồ |
-| Set | Phần tử duy nhất, không có thứ tự hiển thị cố định | ID yêu thích |
-| Dictionary | Key duy nhất và ánh xạ tới value | Sản phẩm theo ID, cache |
+| Array | Có | Cho phép trùng |
+| Set | Không đảm bảo | Phần tử duy nhất |
+| Dictionary | Không đảm bảo | Key duy nhất, tra cứu value theo key |
+
+## 4. Equatable, Hashable, Comparable
+
+Equatable là protocol cho phép so sánh bằng ==. Hashable hỗ trợ phép hash, được dùng cho Set.Element và Dictionary.Key. Nếu hai giá trị bằng nhau, hash phải nhất quán; hai giá trị có cùng hash chưa chắc bằng nhau.
 
 ```swift
-let orderedIDs = ["f1", "f2", "f1"]
-let favoriteIDs: Set<String> = ["f1", "f3"]
-var titles: [String: String] = ["f1": "Ocean"]
-titles["f2"] = "Night"
-
-print(orderedIDs.count) // 3
-print(favoriteIDs.contains("f1")) // true
-print(titles["f2"] as Any) // Optional("Night")
-```
-
-Array index ngoài phạm vi gây trap. Khi dữ liệu đến từ UI, không giả định indexPath cũ vẫn hợp lệ sau khi danh sách đổi; ổn định theo ID. Set và Dictionary dùng Hashable để tìm giá trị/key, không dựa vào thứ tự iteration để render UI.
-
-## 2. Equatable, Hashable, Comparable và Identifiable
-
-Equatable (giao thức so sánh bằng nhau) hỗ trợ ==. Hashable bổ sung quy tắc hash để làm key của Dictionary hoặc phần tử Set. Nếu a == b thì hash của a và b phải nhất quán trong cùng một lần thực thi; hash trùng không có nghĩa hai giá trị bằng nhau. Không dùng hashValue làm persistent ID vì kết quả có thể thay đổi giữa các process.
-
-```swift
-struct Face: Identifiable, Hashable {
-    let id: String
-    let title: String
+struct Point: Hashable {
+    let x: Int
+    let y: Int
 }
 
-let faces = [
-    Face(id: "f1", title: "Ocean"),
-    Face(id: "f1", title: "Ocean updated")
+let points: Set<Point> = [
+    Point(x: 1, y: 2),
+    Point(x: 1, y: 2),
+    Point(x: 2, y: 3)
 ]
-
-print(Set(faces).count) // 2: equality tổng hợp xét cả id và title
+print(points.count) // 2
 ```
 
-Identifiable cung cấp ID để nhận biết cùng một thực thể theo nghiệp vụ. Nó không tự thay đổi equality của Hashable; hai snapshot cùng id nhưng title khác vẫn có thể không bằng nhau. Muốn loại trùng theo id, kiểm tra key id hoặc xác định riêng quy tắc equality/hash nhất quán. Không mutate class key làm thay đổi hash khi còn nằm trong Set/Dictionary.
+Swift có thể tổng hợp equality và hashing khi các stored properties phù hợp. Không dùng hashValue làm ID lâu dài vì có thể thay đổi giữa những lần chạy. Identifiable cung cấp ID nhưng không tự định nghĩa lại equality; nếu cần loại trùng theo ID, phải kiểm tra ID hoặc thiết kế equality/hash phù hợp.
 
-Comparable bổ sung thứ tự với toán tử <. Dùng sorted(by:) nếu thứ tự hiển thị theo quy ước riêng, chẳng hạn tên theo locale, không ép mọi model có một thứ tự tự nhiên.
+Comparable bổ sung thứ tự so sánh, dùng sorted() cho các kiểu như Int. Nếu thứ tự theo tiêu chí riêng, dùng sorted(by:).
 
-## 3. map, compactMap, flatMap, filter, reduce, sorted
+## 5. map, filter, compactMap, flatMap và reduce
 
-Dùng nhóm higher-order functions (hàm nhận closure) để diễn tả thao tác biến đổi dữ liệu.
+Higher-order function (hàm bậc cao) nhận closure như tham số. Các phép sau thường dùng khi xử lý Array.
 
 ```swift
-struct Product {
-    let id: String
-    let title: String
-    let isPremium: Bool
+let numbers = [1, 2, 3, 4]
+
+let doubled = numbers.map { $0 * 2 }
+print(doubled) // [2, 4, 6, 8]
+
+let even = numbers.filter { $0 % 2 == 0 }
+print(even) // [2, 4]
+
+let total = numbers.reduce(0) { sum, number in
+    sum + number
 }
-let products = [
-    Product(id: "f1", title: "Ocean", isPremium: false),
-    Product(id: "f2", title: "Night", isPremium: true),
-    Product(id: "f3", title: "Sport", isPremium: true)
-]
-
-// map: mỗi input thành một output
-let titles = products.map { $0.title } // Ocean, Night, Sport
-
-// filter: chỉ giữ phần tử đạt điều kiện
-let premium = products.filter { $0.isPremium }
-
-// compactMap: biến đổi và bỏ kết quả nil
-let rawIDs = ["1", "x", "3"]
-let numericIDs = rawIDs.compactMap { Int($0) } // [1, 3]
-
-// flatMap: làm phẳng một cấp các collection con
-let grouped = [["f1", "f2"], ["f3"]]
-let allIDs = grouped.flatMap { $0 } // ["f1", "f2", "f3"]
-
-// reduce: tích lũy kết quả
-let premiumCount = products.reduce(0) { count, product in
-    count + (product.isPremium ? 1 : 0)
-}
-
-// sorted: tạo Array đã sắp xếp
-let byTitle = products.sorted { $0.title < $1.title }
+print(total) // 10
 ```
 
-sorted không sửa Array gốc; sort() sửa tại chỗ với var. reduce(into:) tiện khi tích lũy collection bằng mutation để tránh các bản sao trung gian không cần thiết. map không phải để thực hiện side effect (tác động phụ) như lưu DB; dùng vòng for khi cần kiểm soát break/continue hay error rõ ràng.
+map biến đổi từng phần tử, số phần tử đầu ra bằng số phần tử đầu vào. filter giữ lại phần tử thỏa điều kiện. reduce đi qua các giá trị và tích lũy thành một kết quả; số 0 là giá trị khởi tạo.
 
-first(where:), contains(where:), allSatisfy và prefix có thể dừng sớm. Nếu chỉ cần tìm phần tử đầu tiên phù hợp, không filter toàn bộ rồi first.
+```swift
+let strings = ["1", "abc", "3"]
+let numbers = strings.compactMap { Int($0) }
+print(numbers) // [1, 3]
 
-## 4. Độ phức tạp Big-O và ví dụ loại trùng
+let nested = [[1, 2], [3, 4]]
+let flat = nested.flatMap { $0 }
+print(flat) // [1, 2, 3, 4]
+```
 
-Big-O mô tả tốc độ tăng chi phí theo kích thước dữ liệu, không phải số mili giây cố định.
+compactMap biến đổi phần tử, đồng thời bỏ kết quả nil. flatMap ở đây làm phẳng một cấp các sequence con. Nếu cần biết phần tử nào chuyển đổi thất bại, không dùng compactMap làm mất thông tin lỗi.
 
-| Thao tác thường gặp | Độ phức tạp |
+```swift
+var numbers = [3, 1, 2]
+let sorted = numbers.sorted()
+print(sorted) // [1, 2, 3]
+print(numbers) // [3, 1, 2]
+
+numbers.sort()
+print(numbers) // [1, 2, 3]
+```
+
+sorted() trả Array mới, sort() sửa tại chỗ. first(where:) hoặc contains(where:) có thể dừng sớm; nếu chỉ cần phần tử đầu, không cần filter toàn bộ rồi first. reduce(into:) hữu ích khi tích lũy collection bằng mutation, xem thêm sau khi hiểu reduce thông thường.
+
+## 6. Độ phức tạp Big-O và loại trùng
+
+Big-O mô tả chi phí thuật toán tăng theo số lượng phần tử, không phải thời gian cụ thể.
+
+| Thao tác | Độ phức tạp thường gặp |
 | --- | --- |
-| Array truy cập index hợp lệ | O(1) |
-| Array contains/first tìm tuần tự | O(n) trường hợp xấu |
-| Array append | Thường amortized O(1), có lúc cần cấp phát/copy |
-| Array insert/remove đầu hoặc giữa | O(n) do dời phần tử |
-| Set contains, Dictionary lookup | O(1) kỳ vọng với hash tốt; trường hợp xấu O(n) |
-| sort/sorted theo so sánh | O(n log n) theo tài liệu Swift |
+| Array đọc index hợp lệ | O(1) |
+| Array contains | O(n) trường hợp xấu |
+| Array append | O(1) trung bình theo nhiều lần append (amortized) |
+| Array insert/remove ở đầu hoặc giữa | O(n) |
+| Set contains, Dictionary lookup | O(1) kỳ vọng với hash tốt, xấu nhất O(n) |
+| Sắp xếp bằng sorted | O(n log n) |
 
-Chi phí hash/so sánh của key, Copy-on-Write và allocation (cấp phát) có thể ảnh hưởng thời gian thực tế. Xem [Performance của Struct và Class](struct-performance.md) và [Copy-on-Write](copy-on-write.md).
+Ví dụ loại trùng và giữ thứ tự:
 
 ```swift
-let ids = ["f1", "f2", "f1", "f3", "f2"]
-
-var seen = Set<String>()
-let uniqueInOrder = ids.filter { seen.insert($0).inserted }
-print(uniqueInOrder) // ["f1", "f2", "f3"]
+let numbers = [3, 1, 3, 2, 1]
+var seen = Set<Int>()
+let unique = numbers.filter { seen.insert($0).inserted }
+print(unique) // [3, 1, 2]
 ```
 
-Duyệt một lượt và ghi Set các ID đã thấy. Với hash tốt, tổng thời gian kỳ vọng O(n), bộ nhớ thêm O(n) trong trường hợp mọi ID khác nhau. Array(Set(ids)) cũng loại trùng nhưng không giữ thứ tự xuất hiện.
+insert trả thông tin inserted: true nếu phần tử chưa có. Ta duyệt một lần và chỉ giữ lần xuất hiện đầu. Với hash tốt, thời gian kỳ vọng O(n), bộ nhớ thêm O(n). Array(Set(numbers)) loại trùng nhưng không giữ thứ tự xuất hiện.
 
-## 5. Lazy sequences và xử lý dữ liệu lớn
+## 7. Đọc thêm: lazy sequence
 
 ```swift
-let numbers = 1...100_000
-let firstThree = Array(numbers.lazy.filter { $0.isMultiple(of: 2) }.prefix(3))
+let firstThree = Array((1...100_000).lazy
+    .filter { $0.isMultiple(of: 2) }.prefix(3))
 print(firstThree) // [2, 4, 6]
 ```
 
-lazy sequence trì hoãn biến đổi cho đến khi duyệt phần tử, giúp tránh tạo array trung gian trong một số pipeline. Không phải mọi lazy pipeline đều nhanh hơn; phần tử có thể được tính lại mỗi lượt duyệt. Closure nên có behavior rõ ràng, không phụ thuộc side effect. Đo trên thiết bị với dữ liệu đại diện trước khi tối ưu.
-
-Nếu dữ liệu lớn từ backend, kết hợp pagination (phân trang), stable ID và hủy request cũ; không tải 10.000 ảnh vào memory chỉ vì dùng lazy. RxSwift có operators cùng tên nhưng hoạt động trên stream theo thời gian; xem [Higher-order Functions trong RxSwift](../rxswift-+-mvvm-+-clean-architure/higher-order-functions.md).
+lazy trì hoãn việc biến đổi đến khi duyệt. Ví dụ chỉ cần ba số chẵn đầu, không cần tạo danh sách mọi số chẵn. Không phải lúc nào lazy cũng nhanh hơn; nếu duyệt nhiều lần, một số phép tính có thể lặp lại. Collection chuẩn Swift có value semantics; tìm hiểu sâu về [Copy-on-Write](copy-on-write.md).
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Khi nào dùng Set thay Array?**
+**Khi nào dùng Array, Set, Dictionary?**
 
-Khi ưu tiên kiểm tra thành viên và không cần thứ tự, ví dụ danh sách ID đã yêu thích. Nếu cần hiển thị theo thứ tự người dùng thêm, dùng Array với Set hỗ trợ tra cứu hoặc cấu trúc phù hợp khác. Set không tự giữ thứ tự insertion theo quy ước API.
+Array cho danh sách có thứ tự. Set cho kiểm tra thành viên và uniqueness (tính duy nhất). Dictionary cho tra cứu theo key. Không chuyển Array thành Set nếu thứ tự là yêu cầu.
 
-**Câu 2: map, compactMap và flatMap khác nhau?**
+**map, filter, compactMap, flatMap khác nhau?**
 
-map biến đổi mỗi phần tử, compactMap bỏ kết quả nil, flatMap với closure trả Sequence làm phẳng các collection con. Nếu parse chuỗi sang Int? và cần giữ lỗi từng phần tử, compactMap không phù hợp vì nó bỏ kết quả nil; hãy trả Result hoặc lưu trạng thái riêng.
+map biến đổi, filter lọc, compactMap biến đổi rồi bỏ nil, flatMap ở Collection làm phẳng các sequence con. reduce tích lũy nhiều phần tử thành kết quả.
 
-**Câu 3: Hashable có nghĩa ID duy nhất không?**
+**Tại sao Set thường tìm phần tử nhanh hơn Array?**
 
-Không. Hash collision (hai giá trị có cùng hash) hợp lệ. Set/Dictionary dùng thêm equality để phân biệt; hai giá trị bằng nhau phải hash nhất quán. Business identity dùng id server hoặc id lưu bền, không phải hashValue.
+Array phải duyệt lần lượt nếu không biết index. Set dùng hash để tìm vị trí dự kiến, nhưng cần thêm bộ nhớ và chi phí hash. Với Array nhỏ chỉ tìm một lần, chưa chắc xây Set có lợi.
 
-**Câu 4: Tại sao contains của Set thường nhanh hơn Array?**
+**Hashable có đảm bảo hash là ID duy nhất không?**
 
-Array có thể phải kiểm tra từng phần tử, O(n) trường hợp xấu. Set dựa trên hash, lookup kỳ vọng O(1) với hash phù hợp, nhưng tốn bộ nhớ và chi phí xây dựng Set. Nếu chỉ tìm một lần trong Array rất nhỏ, chưa chắc chuyển sang Set có lợi.
+Không. Có thể collision, và hashValue không ổn định giữa mọi lần chạy. Hashable yêu cầu hash nhất quán với equality; identity nghiệp vụ cần ID rõ ràng.
 
-**Bài thực hành:** Tạo 1.000 model, chọn premium, sắp xếp theo title, loại trùng theo id giữ thứ tự. Dùng Dictionary(grouping:by:) để chia nhóm; so sánh kết quả với vòng for, đo bằng Instruments khi có nhu cầu performance.
+**Bài tập:** Cho mảng [1, 2, 3, 2, 4]. Tính tổng, lọc chẵn, nhân đôi, loại trùng giữ thứ tự và sắp xếp giảm dần.
 
 [Tài liệu Swift – Collection Types](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/collectiontypes/)
 

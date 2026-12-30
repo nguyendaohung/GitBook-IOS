@@ -24,7 +24,7 @@ Fundamental
 
 ## Swift language – các bài nền tảng cần học thêm
 
-Các bài sau bổ sung những kiến thức ngôn ngữ chưa được giải thích thành bài riêng. Giữ thứ tự mục lục cũ; nếu học Swift từ đầu, nên học nhóm cú pháp, kiểu dữ liệu, sau đó protocol/extension và bài nâng cao.
+Các bài sau tập trung vào cú pháp và kiến thức nền tảng Swift. Mỗi bài dùng ví dụ độc lập như số, chuỗi, hình học hoặc các đối tượng đơn giản; không cần biết kiến trúc hay một dự án iOS cụ thể. Hãy đọc định nghĩa, chạy từng ví dụ trong Playground, rồi thử trả lời phần Kiểm tra kiến thức. Các khối code là ví dụ riêng, trừ những phần ghi rõ dùng lại khai báo ở ví dụ trước. Nếu các kiểu trùng tên, hãy chạy riêng từng ví dụ. Những mục nâng cao có thể đọc sau.
 
 * [Operators, String, Tuple và Control Flow](operators-string-control-flow.md)
 * [Function và tham số](functions-parameters.md)

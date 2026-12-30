@@ -1,162 +1,169 @@
 # Properties, Methods và Subscript
 
-Sau khi biết Struct và Class, ta cần hiểu cách chúng quản lý dữ liệu. Không phải thuộc tính nào cũng cần lưu trong memory; nhiều giá trị có thể được tính trực tiếp từ dữ liệu gốc.
+Property (thuộc tính) mô tả dữ liệu của một instance hoặc một kiểu. Method (phương thức) là hàm thuộc về instance hoặc kiểu. Subscript là cách truy cập giá trị bằng dấu ngoặc vuông.
 
 ## 1. Stored Property và Computed Property
 
 ```swift
-struct WatchFacePrice {
-    let currency = "USD"         // stored constant
-    var basePrice: Double        // stored variable
-    var discount: Double
+struct Rectangle {
+    var width: Double
+    var height: Double
 
-    var finalPrice: Double {      // computed property
-        basePrice * (1 - discount)
+    var area: Double {
+        width * height
     }
 }
 
-var price = WatchFacePrice(basePrice: 10, discount: 0.2)
-print(price.finalPrice) // 8.0
-price.discount = 0.5
-print(price.finalPrice) // 5.0
+var rectangle = Rectangle(width: 3, height: 4)
+print(rectangle.area) // 12.0
+rectangle.width = 5
+print(rectangle.area) // 20.0
 ```
 
-Stored property (thuộc tính lưu trữ) giữ giá trị. Computed property (thuộc tính tính toán) trả giá trị dựa trên các thuộc tính khác; ở ví dụ này không cần lưu finalPrice riêng và không lo đồng bộ khi discount thay đổi. Computed property có thể có getter và setter:
+width và height là stored properties (thuộc tính lưu trữ), tức giá trị được lưu lại. area là computed property (thuộc tính tính toán). Mỗi lần truy cập area, nó tính từ width và height hiện tại; không cần lưu area rồi cập nhật thủ công.
+
+Computed property có thể chỉ đọc hoặc đọc/ghi thông qua getter (phần đọc) và setter (phần ghi).
 
 ```swift
-struct Progress {
-    private(set) var fraction = 0.0
+struct Temperature {
+    var celsius: Double
 
-    var percent: Double {
-        get { fraction * 100 }
-        set { fraction = min(max(newValue / 100, 0), 1) }
+    var fahrenheit: Double {
+        get {
+            celsius * 9 / 5 + 32
+        }
+        set {
+            celsius = (newValue - 32) * 5 / 9
+        }
     }
 }
 
-var progress = Progress()
-progress.percent = 75
-print(progress.fraction) // 0.75
+var temperature = Temperature(celsius: 0)
+print(temperature.fahrenheit) // 32.0
+temperature.fahrenheit = 212
+print(temperature.celsius) // 100.0
 ```
 
-newValue là giá trị được truyền khi gán vào setter (hàm ghi). get có thể bỏ từ khóa get nếu property chỉ đọc. Ví dụ giá và progress dùng Double để minh họa, không dùng Double cho tính tiền chính xác trong hệ thống thanh toán; cần Decimal/quy ước đơn vị tiền và validate dữ liệu.
+newValue là giá trị truyền khi gán fahrenheit. Giá trị được lưu thực tế vẫn chỉ là celsius. Nếu property chỉ có getter, có thể bỏ từ khóa get.
 
 ## 2. Property observer: willSet và didSet
 
 ```swift
-final class GallerySelection {
-    var selectedID: String? {
+struct Counter {
+    var count = 0 {
         willSet {
-            print("Chuẩn bị chọn:", newValue as Any)
+            print("Sắp thay đổi thành \(newValue)")
         }
         didSet {
-            print("Đã đổi từ:", oldValue as Any)
+            print("Giá trị cũ là \(oldValue), mới là \(count)")
         }
     }
 }
 
-let selection = GallerySelection()
-selection.selectedID = "f1"
+var counter = Counter()
+counter.count = 5
+// Sắp thay đổi thành 5
+// Giá trị cũ là 0, mới là 5
 ```
 
-willSet chạy trước phép gán; didSet chạy sau phép gán. Observer (hàm quan sát thuộc tính) được gọi khi gán, kể cả giá trị mới bằng giá trị cũ; thường không gọi khi khởi tạo thuộc tính lần đầu trong initializer của chính kiểu. Nếu chỉ muốn xử lý thay đổi thật sự, so sánh oldValue với giá trị hiện tại trong didSet. Không đưa công việc mạng nặng vào mỗi thay đổi property; dùng một luồng xử lý state rõ ràng.
+willSet chạy trước khi gán, có newValue. didSet chạy sau khi gán, có oldValue. Khi gán giá trị giống giá trị cũ, observer vẫn có thể chạy; nếu chỉ muốn xử lý thay đổi thực sự, so sánh oldValue != count. Observer thông thường không chạy khi khởi tạo property lần đầu trong initializer của chính kiểu.
 
-## 3. Lazy property, instance và type property
+## 3. Lazy property
 
 ```swift
-final class FaceCatalog {
-    let titles: [String]
-
-    lazy var index: [String: Int] = {
-        var result = [String: Int]()
-        for (position, title) in self.titles.enumerated() {
-            result[title] = position // trùng tên: vị trí cuối
-        }
-        return result
+class Example {
+    lazy var value: Int = {
+        print("Khởi tạo value")
+        return 10
     }()
+}
 
-    init(titles: [String]) {
-        self.titles = titles
+let example = Example()
+print("Đã tạo object")
+print(example.value)
+print(example.value)
+
+// Đã tạo object
+// Khởi tạo value
+// 10
+// 10
+```
+
+lazy (khởi tạo trì hoãn) nghĩa là giá trị chưa được tính khi tạo object mà đợi đến lần truy cập đầu tiên. Lần sau dùng giá trị đã có. lazy instance property phải là var; việc khởi tạo lần đầu không tự an toàn nếu nhiều thread truy cập đồng thời.
+
+## 4. Instance property và type property
+
+```swift
+struct Student {
+    static let schoolName = "ABC"
+    var name: String
+}
+
+let a = Student(name: "An")
+let b = Student(name: "Bình")
+
+print(a.name, b.name) // An Bình
+print(Student.schoolName) // ABC
+```
+
+name thuộc từng instance, mỗi học sinh có tên riêng. schoolName thuộc kiểu Student và được truy cập qua tên kiểu. static let giữ một giá trị ở cấp kiểu; nếu static var là state chung có thể sửa, cần chú ý đồng bộ trong đa luồng.
+
+## 5. Method và mutating
+
+```swift
+struct Counter {
+    var value = 0
+
+    mutating func increment() {
+        value += 1
     }
 }
 
-let catalog = FaceCatalog(titles: ["Ocean", "Night"])
-print(catalog.index["Night"] as Any) // Optional(1)
+var counter = Counter()
+counter.increment()
+print(counter.value) // 1
 ```
 
-lazy var (thuộc tính khởi tạo trì hoãn) chỉ được khởi tạo khi truy cập lần đầu, hữu ích khi việc khởi tạo tốn công và có thể không dùng đến. Instance lazy property không tự bảo đảm thread-safe khi nhiều thread truy cập đồng thời lần đầu; cần isolation (cô lập truy cập), queue hoặc actor nếu dùng chung. lazy phải là var. Có thể dùng self trong phần khởi tạo lazy vì instance đã được khởi tạo trước khi truy cập.
+Đây là ví dụ độc lập với Counter ở phần 2. Struct là value type, khi đổi property phải khai báo method mutating. Nếu counter là let, không thể gọi increment(). Class không cần mutating để sửa var của object. Xem [Struct vs Class](struct-vs-class.md).
+
+Type method thuộc kiểu, dùng static; class method của class có thể được override nếu quy tắc cho phép. Xem [class func và static func](class-func-va-static-func-swift.md).
+
+## 6. Subscript
 
 ```swift
-struct CatalogConfig {
-    static let maximumFavorites = 100
-    var currentCount = 0
-}
-print(CatalogConfig.maximumFavorites) // 100
-```
+struct TimesTable {
+    let multiplier: Int
 
-currentCount thuộc mỗi instance; maximumFavorites thuộc type. Static stored property được khởi tạo trì hoãn theo cơ chế type property của Swift; việc khởi tạo một lần không khiến mọi mutation sau đó tự thread-safe. Phân biệt static và class method ở [class func và static func](class-func-va-static-func-swift.md).
-
-## 4. Instance method, mutating và inout
-
-```swift
-struct FavoriteList {
-    private(set) var ids: Set<String> = []
-
-    mutating func toggle(_ id: String) {
-        if ids.contains(id) {
-            ids.remove(id)
-        } else {
-            ids.insert(id)
-        }
-    }
-}
-var favorites = FavoriteList()
-favorites.toggle("f1")
-print(favorites.ids.contains("f1")) // true
-```
-
-Method của value type cần mutating khi sửa thuộc tính hoặc gán lại self; caller cần biến var. Class không cần mutating để thay đổi var của object vì biến giữ reference không bị gán lại. Đối với hàm bên ngoài, inout (tham số cho phép sửa giá trị bên gọi) chỉ định bằng & tại call site. Trong thời gian sửa, Swift yêu cầu truy cập độc quyền; xem [Functions](functions-parameters.md) và [Memory Safety](advanced-swift.md).
-
-## 5. Subscript
-
-Subscript cho phép dùng cú pháp ngoặc vuông giống Array hoặc Dictionary. Ví dụ cache theo FaceID:
-
-```swift
-struct FaceCache {
-    private var titles: [String: String] = [:]
-
-    subscript(id: String) -> String? {
-        get { titles[id] }
-        set { titles[id] = newValue }
+    subscript(index: Int) -> Int {
+        multiplier * index
     }
 }
 
-var cache = FaceCache()
-cache["f1"] = "Ocean"
-print(cache["f1"] as Any) // Optional("Ocean")
-cache["f1"] = nil         // xóa mục khỏi Dictionary
+let table = TimesTable(multiplier: 3)
+print(table[4]) // 12
 ```
 
-Subscript có thể read-only hoặc read/write. Nếu truy cập Array theo index không hợp lệ sẽ trap (dừng do lỗi runtime); với dữ liệu từ người dùng, kiểm tra indices.contains(index) trước. Không nhầm index trong danh sách với ID ổn định.
+Subscript giúp sử dụng cú pháp table[4] thay cho một hàm riêng. Subscript có thể có getter và setter. Array cũng dùng cú pháp này, nhưng index ngoài phạm vi sẽ gây lỗi runtime; kiểm tra indices.contains(index) nếu index chưa chắc hợp lệ.
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Khi nào dùng stored property, khi nào dùng computed property?**
+**Stored property và computed property khác nhau thế nào?**
 
-Dữ liệu gốc cần được lưu (name, price) phù hợp stored property. Giá trị suy ra từ dữ liệu gốc (fullName, formattedPrice) phù hợp computed property. Nếu tính toán đắt hoặc gọi lặp nhiều, cân nhắc cache có quy tắc invalidation (làm mới khi dữ liệu thay đổi) thay vì tính vô điều kiện.
+Stored property giữ trạng thái thực trong instance. Computed property trả giá trị từ phép tính hoặc phần triển khai khác. Với hình chữ nhật, lưu width/height và tính area giúp tránh dữ liệu diện tích cũ không còn đúng.
 
-**Câu 2: lazy var và static let khác nhau?**
+**willSet khác didSet?**
 
-lazy var được khởi tạo khi một instance truy cập lần đầu, mỗi instance có giá trị riêng. static let thuộc type, chia sẻ một giá trị giữa các lần truy cập của type trong process. lazy instance không tự bảo đảm đồng bộ đa luồng. static let bảo đảm khởi tạo một lần nhưng object được tham chiếu có thể có mutable state cần đồng bộ.
+willSet chạy trước phép gán, có giá trị mới newValue. didSet chạy sau khi gán, có giá trị cũ oldValue.
 
-**Câu 3: didSet có tương đương với State trong SwiftUI không?**
+**lazy có tác dụng gì?**
 
-Không. didSet cung cấp callback khi property được gán. @State và Observation quản lý việc lưu state, theo dõi phụ thuộc và làm mới view theo cơ chế SwiftUI. Xem [State và Layout](../ui-+-autolayout/swiftui-state-layout.md).
+Trì hoãn khởi tạo đến lần đầu cần dùng. Nó hữu ích khi tính giá trị tốn công và có thể không được sử dụng. lazy không đảm bảo thread safety.
 
-**Câu 4: Vì sao subscript cache trả Optional<String> thay vì String?**
+**Tại sao struct cần mutating nhưng class không cần?**
 
-Do key có thể chưa tồn tại; Optional phản ánh trường hợp hợp lệ đó. Nếu trả String với mặc định rỗng, caller không còn phân biệt chưa có data và tiêu đề thật sự rỗng.
+Struct sửa thuộc tính tức là sửa giá trị của chính instance. Class được truy cập qua reference, khi sửa var của object không cần thay đổi binding tham chiếu. Class vẫn có quy tắc let/var đối với property.
 
-**Bài thực hành:** Viết struct chứa danh sách yêu thích, computed property count, subscript kiểm tra phần tử và method mutating để cập nhật. Thử dùng let cho instance rồi xem compiler phản hồi khi gọi method mutating.
+**Bài tập:** Tạo struct Circle có radius, computed property area và method mutating resize. Thêm observer cho radius để in giá trị mới. Viết subscript cho bảng nhân.
 
 [Tài liệu Swift – Properties](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/properties/), [Methods](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/methods/), [Subscripts](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/subscripts/)
 

@@ -1,123 +1,136 @@
 # Enum (Enumeration)
 
-Giả sử ứng dụng Watch Faces có ba loại tài khoản: miễn phí, premium và khách. Nếu lưu loại tài khoản dưới dạng String, lập trình viên có thể vô tình gán "premuim", dù API chỉ chấp nhận "premium". Enum giúp giới hạn tập giá trị hợp lệ ngay trong kiểu dữ liệu, nhờ đó Compiler (trình biên dịch) phát hiện nhiều lỗi trước khi app chạy.
-
-## 1. Khai báo và sử dụng
+Enum (kiểu liệt kê) dùng để định nghĩa một kiểu dữ liệu chỉ có một số trường hợp đã xác định. Ví dụ một đèn giao thông chỉ có ba trạng thái: đỏ, vàng và xanh. Thay vì dùng String và cho phép bất kỳ chuỗi nào, ta khai báo:
 
 ```swift
-enum AccountType {
-    case guest
-    case free
-    case premium
+enum TrafficLight {
+    case red
+    case yellow
+    case green
 }
 
-let account: AccountType = .premium
-
-switch account {
-case .guest:
-    print("Mời đăng nhập")
-case .free:
-    print("Hiển thị gói nâng cấp")
-case .premium:
-    print("Mở nội dung premium")
-}
+let light: TrafficLight = .red
 ```
 
-Enum là value type (kiểu giá trị), giống Struct về ngữ nghĩa khi gán. Mỗi giá trị của enum là một case (trường hợp) cụ thể. Compiler yêu cầu switch bao phủ tất cả trường hợp (exhaustive switch). Nếu sau này thêm case trial, những switch chưa xử lý trial có thể báo lỗi lúc biên dịch. Đây là lợi thế so với việc kiểm tra nhiều String rời rạc.
+Kiểu của light là TrafficLight. Dấu chấm trong .red có nghĩa Swift đã biết ta đang sử dụng case red thuộc kiểu TrafficLight. Ta không thể gán "red" hay .blue cho biến này vì chúng không thuộc tập giá trị đã khai báo.
 
-Một enum có thể có methods (phương thức), computed properties (thuộc tính tính toán) và tuân theo protocol. Enum thông thường không có instance stored property (thuộc tính lưu trữ riêng cho mỗi giá trị) như struct; dữ liệu riêng của một case được biểu diễn bằng associated values.
-
-## 2. Raw Value và Associated Value
-
-**Raw value (giá trị thô)** là một giá trị được gắn cố định cho từng case. Thường dùng khi trao đổi dữ liệu đơn giản với server hoặc lưu một lựa chọn.
+## 1. Sử dụng enum với switch
 
 ```swift
-enum FaceCategory: String, CaseIterable, Codable {
-    case classic
-    case sport
-    case digital = "digital_face"
+switch light {
+case .red:
+    print("Dừng lại")
+case .yellow:
+    print("Chú ý")
+case .green:
+    print("Đi")
 }
-
-let category = FaceCategory.digital
-print(category.rawValue) // digital_face
-
-let decoded = FaceCategory(rawValue: "classic") // Optional(.classic)
-let unknown = FaceCategory(rawValue: "new_category") // nil
-print(FaceCategory.allCases.count) // 3
+// Dừng lại
 ```
 
-CaseIterable cho phép duyệt các case khi compiler có thể tổng hợp allCases (thường là enum không có associated value). RawRepresentable cung cấp rawValue và init?(rawValue:). Không thay đổi raw value đã dùng cho dữ liệu được lưu lâu dài nếu chưa có migration (chuyển đổi dữ liệu cũ).
+Đoạn code dùng tiếp biến light ở trên. Swift yêu cầu switch xử lý đủ mọi case (exhaustive switch). Nếu sau này thêm case mới và switch chưa xử lý, compiler (trình biên dịch) có thể báo lỗi. Đây là lợi ích rất quan trọng của enum: tránh bỏ sót trường hợp trong dữ liệu.
 
-**Associated value (giá trị đi kèm)** là dữ liệu có thể khác nhau mỗi lần tạo case. Ví dụ trạng thái tải dữ liệu cần chứa kết quả hoặc thông tin lỗi:
+Enum là value type (kiểu giá trị) giống struct. Tuy nhiên, struct mô tả một dữ liệu gồm nhiều thuộc tính cùng tồn tại, enum mô tả một trong các trường hợp đã định nghĩa.
+
+## 2. Raw value (giá trị cố định)
+
+Raw value là giá trị được gắn cố định cho từng case. Khi cần chuyển enum thành String hoặc Int, ta thường dùng raw value.
 
 ```swift
-enum GalleryState {
+enum Direction: String {
+    case north = "Bắc"
+    case south = "Nam"
+    case east = "Đông"
+    case west = "Tây"
+}
+
+let direction = Direction.north
+print(direction.rawValue) // Bắc
+
+let value = Direction(rawValue: "Nam")
+print(value == .south) // true
+
+let invalid = Direction(rawValue: "Không hợp lệ")
+print(invalid == nil) // true
+```
+
+Direction(rawValue:) trả Optional vì chuỗi đầu vào có thể không tương ứng với case nào. Nếu khai báo enum có raw type Int, Swift có thể tự tăng giá trị số nguyên theo thứ tự; nếu là String và không chỉ định giá trị, compiler dùng tên case.
+
+## 3. Associated value (giá trị đi kèm)
+
+Khác raw value cố định, associated value là dữ liệu được truyền khi tạo một giá trị enum.
+
+```swift
+enum Shape {
+    case circle(radius: Double)
+    case rectangle(width: Double, height: Double)
+}
+
+let first = Shape.circle(radius: 2)
+let second = Shape.rectangle(width: 3, height: 4)
+
+func area(of shape: Shape) -> Double {
+    switch shape {
+    case .circle(let radius):
+        return Double.pi * radius * radius
+    case .rectangle(let width, let height):
+        return width * height
+    }
+}
+
+print(area(of: second)) // 12.0
+```
+
+Hai hình tròn cùng case circle nhưng bán kính có thể khác nhau. Khi switch lấy radius, width, height ra gọi là pattern matching (so khớp mẫu). Enum có raw type không được có case chứa associated value. Nếu enum dùng để decode dữ liệu bên ngoài (Codable), raw value không được nhận diện thường làm decode thất bại; quyết định cách xử lý giá trị lạ theo quy ước dữ liệu.
+
+| Raw value | Associated value |
+| --- | --- |
+| Cố định từ lúc khai báo case | Truyền vào lúc tạo giá trị |
+| Ví dụ north luôn là "Bắc" | circle(radius: 2) và circle(radius: 5) khác nhau |
+| Một kiểu raw value chung | Mỗi case có thể mang dữ liệu khác nhau |
+
+## 4. Property, method và CaseIterable
+
+Enum có thể chứa computed property (thuộc tính tính toán), method (phương thức) và tuân theo protocol. Nó không có instance stored property (thuộc tính lưu trữ riêng) như struct; muốn lưu dữ liệu riêng cho case thì dùng associated value.
+
+```swift
+enum Day: String, CaseIterable {
+    case monday, tuesday, wednesday
+    case thursday, friday, saturday, sunday
+
+    var isWeekend: Bool {
+        self == .saturday || self == .sunday
+    }
+}
+
+print(Day.sunday.isWeekend) // true
+print(Day.allCases.count) // 7
+```
+
+CaseIterable cung cấp allCases. Swift tự tổng hợp allCases cho nhiều enum không có associated value. Với associated value, không có sẵn một danh sách hữu hạn mọi giá trị có thể xảy ra.
+
+## 5. Enum dùng để biểu diễn trạng thái
+
+```swift
+enum LoadingState {
     case idle
     case loading
-    case loaded([String])
-    case failed(message: String)
+    case success(data: String)
+    case failure(message: String)
 }
 
-func render(_ state: GalleryState) -> String {
-    switch state {
-    case .idle:
-        return "Chưa tải dữ liệu"
-    case .loading:
-        return "Đang tải..."
-    case .loaded(let faces):
-        return faces.isEmpty ? "Chưa có mặt đồng hồ" : "Có \(faces.count) mặt đồng hồ"
-    case .failed(let message):
-        return message
-    }
-}
+let state = LoadingState.success(data: "Hello")
 
-print(render(.loaded(["Ocean", "Night"])))
-// Có 2 mặt đồng hồ
-```
-
-Raw value là một giá trị cố định được định nghĩa sẵn; associated value là dữ liệu truyền vào lúc tạo một giá trị enum. Swift không cho enum có raw type và case chứa associated value đồng thời. Với enum associated value, cấu trúc JSON do Codable tổng hợp không nhất thiết giống JSON của backend; quy định rõ schema và viết custom decode nếu cần.
-
-## 3. Dùng enum thay cho nhiều biến Bool
-
-Nếu ViewModel có isLoading, isSuccess, isError và data, rất dễ tạo trạng thái mâu thuẫn (ví dụ isLoading và isSuccess cùng true dù màn hình chỉ có một chế độ). Với GalleryState, mỗi thời điểm chỉ có một case hợp lệ. Khi bắt đầu tải, gán .loading; khi nhận dữ liệu, gán .loaded; khi lỗi, gán .failed.
-
-```text
-idle -- load --> loading -- success --> loaded(data)
-                          |
-                          +-- failure --> failed(message)
-                                             |
-                                           retry --> loading
-```
-
-Nếu cần hiển thị danh sách cũ trong lúc refresh, hãy mô hình hóa rõ trạng thái đó, chẳng hạn case refreshing(previous: [String]), thay vì ép mọi màn hình vào bốn case trên. Enum mô tả trạng thái, còn ViewModel quyết định phép chuyển trạng thái.
-
-## 4. Method, pattern matching và recursive enum
-
-```swift
-enum DownloadState {
-    case waiting
-    case downloading(progress: Double)
-    case finished
-
-    var title: String {
-        switch self {
-        case .waiting: return "Đang chờ"
-        case .downloading(let progress):
-            return "\(Int(progress * 100))%"
-        case .finished: return "Hoàn tất"
-        }
-    }
-}
-
-let state = DownloadState.downloading(progress: 0.5)
-if case .downloading(let progress) = state {
-    print(progress) // 0.5
+if case .success(let data) = state {
+    print(data) // Hello
 }
 ```
 
-if case là pattern matching (so khớp mẫu dữ liệu), dùng khi chỉ quan tâm một case. Với ví dụ progress, caller cần bảo đảm giá trị hữu hạn từ 0 đến 1.
+Ở mỗi thời điểm, state chỉ nhận một trường hợp. Nếu dùng hai biến Bool isLoading và isSuccess riêng, ta có thể gán cả hai true dù không muốn. Enum giúp quy định các trạng thái rõ ràng. Nếu nghiệp vụ thực sự cho phép vừa tải vừa giữ dữ liệu cũ, hãy thêm case phù hợp thay vì tạo trạng thái mâu thuẫn.
 
-Enum có thể tự chứa chính kiểu của nó qua indirect case (gián tiếp qua vùng lưu trữ do compiler quản lý). Ví dụ cây biểu thức:
+## 6. Đọc thêm: recursive enum và Optional
+
+Recursive enum (enum đệ quy) có thể chứa chính kiểu của nó bằng indirect.
 
 ```swift
 indirect enum Expression {
@@ -128,41 +141,39 @@ indirect enum Expression {
 func evaluate(_ expression: Expression) -> Int {
     switch expression {
     case .number(let number): return number
-    case .add(let lhs, let rhs): return evaluate(lhs) + evaluate(rhs)
+    case .add(let lhs, let rhs):
+        return evaluate(lhs) + evaluate(rhs)
     }
 }
+
 print(evaluate(.add(.number(2), .number(3)))) // 5
 ```
 
-Optional cũng là một enum với .some(Wrapped) và .none; xem [Optional và Type Casting](optionals-type-casting.md).
-
-## 5. Khi nào nên dùng enum, struct, class?
-
-* Enum: tập lựa chọn, event (sự kiện), route (đích điều hướng), UI state hoặc error có các trường hợp rõ ràng.
-* Struct: một dữ liệu gồm nhiều thuộc tính cùng tồn tại, chẳng hạn Face có id, title và category.
-* Class hoặc actor: đối tượng cần identity (định danh đối tượng) hoặc sở hữu trạng thái/tài nguyên dùng chung. Không dùng enum để thay toàn bộ ViewModel.
-
-Lưu ý với API: nếu server có thể đưa thêm category, việc khởi tạo enum raw value từ chuỗi lạ trả nil. Với Codable tổng hợp, raw type không hợp lệ gây lỗi decode. Cần quyết định rõ trường hợp unknown được bỏ qua, hiển thị fallback hay phải báo lỗi; không mặc nhiên đổi unknown thành premium.
+Optional cũng là enum với hai case .some và .none. Ta sẽ học sâu hơn ở bài [Optional](optionals-type-casting.md).
 
 ## Kiểm tra kiến thức
 
-**Câu 1: Tại sao không dùng String thay enum?**
+**Enum khác String như thế nào?**
 
-String chấp nhận mọi chuỗi, kể cả lỗi chính tả. Enum giới hạn giá trị nên compiler hỗ trợ kiểm tra switch và gợi ý case. Tuy nhiên nếu dữ liệu mở rộng tự do (ví dụ tên mặt đồng hồ do người dùng đặt), String vẫn là kiểu phù hợp.
+String có thể nhận mọi chuỗi, bao gồm lỗi chính tả. Enum chỉ nhận các case hợp lệ. Khi dữ liệu thực sự là một tập lựa chọn xác định, enum giúp kiểm tra kiểu và xử lý từng trường hợp rõ ràng.
 
-**Câu 2: Raw value khác associated value ở điểm nào?**
+**Raw value khác associated value như thế nào?**
 
-Raw value của mỗi case cố định: .digital luôn có rawValue "digital_face". Associated value khác nhau theo từng instance: .loaded(["Ocean"]) và .loaded(["Night"]) có cùng case nhưng dữ liệu khác nhau. Raw value hợp với mã trạng thái đơn giản; associated value hợp với trạng thái mang dữ liệu.
+Raw value gắn cố định với case, chẳng hạn Direction.north luôn là "Bắc". Associated value là dữ liệu đi kèm một giá trị enum, chẳng hạn Shape.circle(radius: 2) và Shape.circle(radius: 5).
 
-**Câu 3: Enum có chứa một class được không?**
+**Khi nào dùng enum, khi nào dùng struct?**
 
-Có, thông qua associated value hoặc computed property. Nếu hai giá trị enum chứa cùng reference tới một class, sửa object đó có thể được nhìn thấy từ cả hai. Value type không đảm bảo deep copy (sao chép toàn bộ đồ thị tham chiếu). Xem [Struct vs Class](struct-vs-class.md).
+Enum biểu diễn một lựa chọn/trạng thái; struct biểu diễn dữ liệu có nhiều thuộc tính cùng tồn tại, chẳng hạn Student gồm id, name và age. Enum có thể chứa struct hoặc class thông qua associated value.
 
-**Câu 4: Có nên thêm default vào mọi switch không?**
+**Enum có thể chứa class không?**
 
-Không. Với enum do mình định nghĩa và các case đã biết, switch exhaustive giúp phát hiện case mới khi biên dịch. Với enum non-frozen của framework bên ngoài có thể dùng @unknown default để xử lý case tương lai, đồng thời compiler cảnh báo khi case đã biết bị bỏ sót.
+Có. Nếu case chứa tham chiếu đến class, hai giá trị enum có thể cùng tham chiếu một object. Value type không đồng nghĩa sao chép sâu mọi object bên trong.
 
-**Bài thực hành:** Tạo enum PurchaseState gồm idle, purchasing, pending, success và failed(Error). Viết hàm sinh thông báo cho từng case. Phân biệt giao dịch pending với failure; quyền premium chỉ được cấp sau khi xác minh giao dịch.
+**Có nên thêm default vào mọi switch không?**
+
+Không. Với enum của mình, liệt kê đủ case giúp compiler báo khi có case mới. @unknown default hữu ích đối với enum không cố định từ framework bên ngoài.
+
+**Bài tập:** Tạo enum Month gồm 12 tháng; tạo enum CalculationResult có success(Double) và failure(String). Viết switch in kết quả cho từng trường hợp.
 
 [Tài liệu Swift – Enumerations](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/enumerations/)
 
