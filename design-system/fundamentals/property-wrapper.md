@@ -44,3 +44,5 @@ Compiler sinh backing storage _volume; wrappedValue là property interface; proj
 **Câu 1: Property wrapper vs macro?**
 
 Wrapper tạo cơ chế storage/access thông qua wrappedValue và projectedValue. Macro tạo hoặc biến đổi source declaration theo quy tắc compiler, ví dụ @Observable tổng hợp logic quan sát. Cùng dùng ký hiệu @ nhưng không đồng nghĩa. Đừng đoán lifetime hoặc data flow chỉ từ syntax, hãy đọc semantics của tính năng.
+
+Xem [Properties, Methods và Subscript](properties-methods-subscripts.md) để nắm stored/computed property, getter/setter và observer trước khi học wrapper; [Swift nâng cao](advanced-swift.md) phân biệt property wrapper với Macro.

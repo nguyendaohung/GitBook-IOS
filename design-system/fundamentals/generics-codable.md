@@ -2,9 +2,11 @@
 
 Giả sử ứng dụng có nhiều API (giao diện giao tiếp giữa các thành phần/hệ thống) trả danh sách mặt đồng hồ, sản phẩm và tài khoản. Cấu trúc phản hồi có thể giống nhau nhưng kiểu phần tử khác nhau. Generics giúp tái sử dụng code mà vẫn giữ kiểu dữ liệu rõ ràng; Optional (kiểu có thể chứa giá trị hoặc nil) giúp xử lý trường chưa có giá trị; Codable (giao thức hỗ trợ mã hóa và giải mã dữ liệu) giúp chuyển đổi dữ liệu JSON (định dạng dữ liệu văn bản có cấu trúc) sang model Swift.
 
+Để hiểu cơ chế protocol từ đầu, đọc [Protocol](protocols.md) và [Extension](extensions.md). Phần [Optional và Type Casting](optionals-type-casting.md) giải thích chi tiết unwrap/cast; [Error Handling](error-handling.md) tập trung cơ chế throws.
+
 ## Các khái niệm và cách sử dụng
 
-Generic (tham số hóa kiểu dữ liệu) giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time (thời điểm biên dịch). Protocol constraint (ràng buộc bố cục) giới hạn hành vi cần thiết; associatedtype (kiểu liên quan do implementation xác định) biểu diễn kiểu phụ thuộc vào conforming type.
+Generic (tham số hóa kiểu dữ liệu) giúp viết code dùng lại cho nhiều kiểu mà vẫn kiểm tra type tại compile time (thời điểm biên dịch). Protocol constraint (ràng buộc kiểu phải tuân giao thức) giới hạn hành vi cần thiết; associatedtype (kiểu liên quan do implementation xác định) biểu diễn kiểu phụ thuộc vào conforming type.
 
 ```swift
 func first<T: Equatable>(_ items: [T], matching value: T) -> T? {
@@ -31,6 +33,8 @@ struct Product: Codable, Equatable, Hashable {
 ### Parse JSON và Error Handling
 
 ```swift
+import Foundation
+
 enum APIError: Error {
     case invalidResponse
     case status(Int)

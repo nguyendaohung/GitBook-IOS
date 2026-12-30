@@ -201,3 +201,5 @@ Có thể tham gia gián tiếp. Ví dụ class Screen giữ một struct Handle
 **Câu 3: Array chứa class, copy Array rồi sửa object có ảnh hưởng bản gốc?**
 
 Có, nếu hai array cùng chứa reference tới object đó. Array là value type và COW bảo vệ việc thay thế, thêm hoặc xóa phần tử; nó không tự clone object được tham chiếu. Ví dụ a và b cùng chứa một FaceModel class, b[0].title = ... sửa đúng instance mà a[0] đang giữ. Nếu cần draft độc lập hãy dùng value model hoặc thực hiện copy dữ liệu theo nghiệp vụ.
+
+Đọc tiếp [Enum](enums.md) để hiểu kiểu giá trị biểu diễn tập trường hợp, [Properties, Methods và Subscript](properties-methods-subscripts.md) để hiểu cách quản lý thuộc tính và [Initialization](initialization-inheritance.md) để hiểu init/deinit.

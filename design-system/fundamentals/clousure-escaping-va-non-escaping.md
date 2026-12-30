@@ -52,3 +52,5 @@ Capture list [weak self] không giữ owner; unowned không giữ nhưng trap n�
 **Câu 1: weak self luôn cần?**
 
 Không. Closure đồng bộ ngắn, không được lưu bởi self, thường không có cycle. Với self giữ callback hoặc task dài và closure giữ self, cần xem đồ thị ownership. Có trường hợp giữ self strong là đúng để công việc hoàn tất; [weak self] phù hợp khi mất owner thì bỏ cập nhật UI. Đừng thêm weak một cách máy móc rồi làm mất sự kiện bắt buộc.
+
+Xem [Function và tham số](functions-parameters.md) để hiểu function type, inout, argument label và [Collections](collections-algorithms.md) để áp dụng closure trong map/filter/reduce.

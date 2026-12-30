@@ -4,7 +4,7 @@ Link tham khảo :  [https://viblo.asia/p/gioi-thieu-protocol-oriented-programmi
 
 Protocol-Oriented Programming (POP) là một phong cách lập trình trong Swift mà nổi bật với việc ưu tiên sử dụng protocol để thể hiện các tính năng và chức năng của một đối tượng. Trong POP, chúng ta sử dụng protocol để xác định các chức năng của một đối tượng và việc sử dụng protocol như một "template" để tạo ra các đối tượng cụ thể.
 
-Bời vì POP được kế thừa từ OOP nên POP có rất nhiều ưu diểm vượt trội hơn OOP. Ngày nay, trong Swift, Mình thấy rất nhiều người ưa thích sử dụng Struct kết hợp Protocol (Thường được sử dụng trong POP) thay vì sử dụng class (OOP). Mọi thứ Class có thể làm, Struct cũng có thể. Struct dựa trên Value Type thay vì Reference Type như Class -> Chúng ta không cần phải lo nghĩ nhiều tới việc Memory Leak, deadlock (multithread), implicit sharing data...
+POP và OOP không loại trừ nhau. Swift thường kết hợp Struct với Protocol để mô tả hành vi và tận dụng value semantics; Class vẫn cần khi có object identity, inheritance hoặc reference lifecycle. Struct chứa reference hoặc closure vẫn có thể tham gia retain cycle, và value type không tự tránh deadlock/data race. Xem [Protocol](protocols.md), [Extension](extensions.md) và [Memory leaks](memory-leaks.md).
 
 ### Ví dụ về POP <a href="#id-2-vi-du-ve-pop-1" id="id-2-vi-du-ve-pop-1"></a>
 
@@ -62,7 +62,7 @@ Và giờ mình muốn theo Penguin. Oops...
 ```none
 class Penguin:Bird { 
     
-    //Oops, i do not have feather
+    // Penguin có lông nhưng không thể bay
     override init(name: String, feathers: String) {
         super.init(name: name, feathers: feathers)
     }
@@ -73,9 +73,9 @@ class Penguin:Bird {
 }
 ```
 
-Penguin là chim, nhưng nó không hề có lông và không thể bay&#x20;
+Penguin là chim có lông, nhưng không thể bay&#x20;
 
-Vậy giờ phải sửa thế nào? Trong OOP chúng ta sẽ làm cách sau:
+Vậy giờ phải sửa thế nào? Nếu chỉ dựa vào class hierarchy, có thể gặp các cách sau:
 
 Chia tách ra thành 2 class khác nhau : Bird và Penguin Class → Oops, ý tưởng tồi. Tạo 1 protocol Flyable → Chúng ta sẽ phải viết lại khá nhiều code Đổi thành static func fly() → Sẽ thế nào nếu ta có 10 - 100 subclass???
 
@@ -98,15 +98,12 @@ extension Flyable {
 }
 
 protocol Featherable {
-    var feather:String?{get set}
+    var feather: String? { get }
 }
 extension Featherable {
     var feather:String? {
         get {
             return "I have feather"
-        }
-        set{
-            
         }
     }
 }
@@ -131,7 +128,7 @@ struct Eagle:Bird,Flyable,Featherable {
     }
 }
 
-struct Penguin:Bird{
+struct Penguin:Bird,Featherable{
     var name: String?
     
     init(name:String){
@@ -140,7 +137,7 @@ struct Penguin:Bird{
 }
 ```
 
-Như bạn có thể thấy, Penguin không cần phải implement Flyable và Featherable và không phá vỡ thiết kế và cấu trúc.
+Như bạn có thể thấy, Penguin có thể conform Featherable nhưng không cần conform Flyable và không phá vỡ thiết kế và cấu trúc.
 
 Bây giờ bạn có thể thêm loài mới như Ostrich(Không thể bay nhưng có lông) ) ![😄](https://twemoji.maxcdn.com/2/72x72/1f604.png)
 

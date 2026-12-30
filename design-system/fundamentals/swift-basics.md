@@ -36,7 +36,7 @@ let uniqueIDs = faceIDs.filter { seen.insert($0).inserted }
 let namesByID = ["f1": "Ocean", "f2": "Night"]
 ```
 
-Set và Dictionary yêu cầu các kiểu key phù hợp Hashable; dùng stable ID (định danh ổn định) cho nghiệp vụ, không lưu hashValue làm identifier dài hạn.
+Set yêu cầu Element: Hashable; Dictionary yêu cầu Key: Hashable. Xem [Collections](collections-algorithms.md) để hiểu độ phức tạp và các phép map/filter/reduce. Dùng stable ID (định danh ổn định) cho nghiệp vụ, không lưu hashValue làm identifier dài hạn.
 
 ## Optional và control flow
 
@@ -72,7 +72,7 @@ func message(_ state: LoadState) -> String {
 }
 ```
 
-Enum có associated value rất phù hợp để biểu diễn trạng thái UI. Compiler yêu cầu switch xử lý các case cần thiết.
+Enum có associated value (giá trị đi kèm) rất phù hợp để biểu diễn trạng thái UI. Compiler yêu cầu switch xử lý các case cần thiết. Xem bài [Enum](enums.md) để phân biệt raw value, associated value và cách dùng trong ViewModel.
 
 ## Function và error handling
 
@@ -92,7 +92,7 @@ do {
 }
 ```
 
-throws cho biết bên gọi cần xử lý khả năng lỗi. Optional hợp lý khi không có giá trị là tình huống bình thường; Error phù hợp khi bên gọi cần biết thao tác thất bại vì lý do gì. try? chuyển lỗi thành nil, chỉ dùng nếu không cần phân biệt nguyên nhân.
+throws cho biết bên gọi cần xử lý khả năng lỗi. Optional hợp lý khi không có giá trị là tình huống bình thường; Error phù hợp khi bên gọi cần biết thao tác thất bại vì lý do gì. try? chuyển lỗi thành nil, chỉ dùng nếu không cần phân biệt nguyên nhân. Bài [Error Handling](error-handling.md) giải thích do-catch, throw, throws, try/try?/try! và xử lý lỗi API.
 
 **Tự kiểm tra:** Nếu không có FaceID, app nên dừng điều hướng hay lấy default ID? Chọn cách biểu diễn và nêu lý do.
 
@@ -128,4 +128,4 @@ Chạy các đoạn ví dụ trong Playground; thay đổi dữ liệu nil và k
 
 **Bài trước:** [💻 Fundamentals](README.md)
 
-**Bài tiếp theo:** [Style convention](style-convention.md)
+**Bài tiếp theo:** [Operators, String, Tuple và Control Flow](operators-string-control-flow.md)

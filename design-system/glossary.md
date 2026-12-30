@@ -579,3 +579,47 @@ Mỗi thuật ngữ được giữ nguyên tiếng Anh để chúng ta dễ đ�
 | witness table | bảng triển khai requirement của protocol |
 
 [Quay về mục lục giáo trình](SUMMARY.md)
+
+## Thuật ngữ Swift cần nắm thêm
+
+| Thuật ngữ | Cách hiểu bằng tiếng Việt |
+| --- | --- |
+| Enum (Enumeration) | kiểu gồm các trường hợp được xác định |
+| case | một trường hợp trong enum hoặc switch |
+| associated value | dữ liệu đi kèm một case enum |
+| raw value | giá trị cố định gắn với một case enum |
+| exhaustive switch | switch xử lý đủ các trường hợp cần có |
+| pattern matching | so khớp mẫu và tách dữ liệu |
+| requirement | yêu cầu mà kiểu tuân protocol phải đáp ứng |
+| default implementation | phần triển khai mặc định của requirement |
+| class-bound protocol | giao thức giới hạn kiểu conform là class/reference theo ràng buộc AnyObject |
+| protocol composition | kết hợp nhiều giao thức |
+| getter / setter | phần đọc / ghi thuộc tính tính toán |
+| lazy property | thuộc tính được khởi tạo trì hoãn khi truy cập |
+| willSet / didSet | callback trước / sau khi gán thuộc tính |
+| subscript | cơ chế truy cập giá trị bằng ngoặc vuông |
+| designated initializer | hàm khởi tạo chính của class |
+| convenience initializer | hàm khởi tạo tiện ích của class |
+| failable initializer | hàm khởi tạo có thể thất bại và trả Optional |
+| optional chaining | truy cập qua Optional bằng ?. |
+| conditional cast | kiểm tra và ép kiểu an toàn bằng as? |
+| throwing function | hàm khai báo có thể throw lỗi |
+| throw / throws | phát sinh lỗi / khai báo khả năng phát sinh lỗi |
+| do-catch | phạm vi thực thi và bắt Error |
+| defer | đoạn cleanup chạy khi thoát scope đã vào |
+| Result | enum biểu diễn kết quả thành công hoặc thất bại |
+| rethrows | hàm chỉ có thể throw theo quy tắc lỗi của tham số hàm throwing |
+| typed throws | chỉ rõ kiểu lỗi có thể throw, từ Swift 6 |
+| argument label | nhãn tham số tại nơi gọi hàm |
+| variadic parameter | tham số nhận số lượng đối số linh hoạt |
+| inout | tham số cho phép sửa giá trị caller truyền vào |
+| exclusive access | quyền truy cập độc quyền trong thời gian sửa |
+| Equatable | protocol hỗ trợ so sánh bằng nhau |
+| Hashable | protocol hỗ trợ hash nhất quán với equality |
+| Comparable | protocol mô tả thứ tự so sánh |
+| OptionSet | kiểu biểu diễn tập tùy chọn có thể cùng bật |
+| Big-O | tốc độ tăng chi phí khi kích thước input tăng |
+| typealias | bí danh của một kiểu, không tạo một kiểu mới |
+| nested type | kiểu lồng trong kiểu khác |
+| availability | tính khả dụng của API theo phiên bản OS |
+| conditional compilation | lựa chọn mã nguồn biên dịch dựa trên condition |
