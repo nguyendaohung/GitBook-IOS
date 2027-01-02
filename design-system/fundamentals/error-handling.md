@@ -1,13 +1,13 @@
 # Error Handling: throws, do-catch, try, try? và try!
 
-Error Handling (xử lý lỗi) là cơ chế giúp chương trình báo cho nơi gọi biết một thao tác không thể hoàn thành. Ví dụ phép chia không thể thực hiện nếu số chia bằng 0. Thay vì trả kết quả sai hoặc để chương trình crash, ta có thể trả về một lỗi có ý nghĩa.
+Error Handling giúp một thao tác báo thất bại cho nơi gọi để chương trình có thể xử lý phù hợp, thay vì trả dữ liệu sai hoặc crash. Trong iOS, request API, đọc file, decode JSON và xác thực người dùng đều có thể thất bại.
 
-Bắt đầu với phần 1–6 để nắm cú pháp Swift; phần 7–8 dành cho kiến thức nâng cao và tích hợp SDK. Phần 9–11 mô tả một lần tải dữ liệu thực tế qua các tầng MVVM/Clean Architecture, cách xử lý lỗi và viết test.
+Phần 1–6 giải thích cú pháp; phần 7–8 dành cho kiến thức nâng cao. Phần 9–11 áp dụng vào MVVM/Clean Architecture và kiểm thử. Ví dụ phần 1–8 có thể chạy trong Playground (các ví dụ chia số sau dùng lại divide/DivisionError ở phần 1).
 
 ## 1. Error, throw và throws
 
 ```swift
-enum DivisionError: Error {
+enum DivisionError: Error, Equatable {
     case divisionByZero
 }
 
@@ -19,65 +19,45 @@ func divide(_ a: Double, by b: Double) throws -> Double {
 }
 ```
 
-Đọc hàm divide theo thứ tự:
+| Từ khóa | Ý nghĩa |
+| --- | --- |
+| `Error` | Protocol mà kiểu lỗi cần tuân theo. Enum là cách thông dụng để mô tả các lỗi khác nhau. |
+| `throws` | Khai báo hàm **có thể** ném lỗi; không có nghĩa lần nào gọi cũng thất bại. |
+| `throw` | Ném một lỗi cụ thể và kết thúc luồng chạy bình thường của hàm tại vị trí đó. |
 
-1. DivisionError là enum tuân protocol Error, dùng để định nghĩa loại lỗi.
-2. throws nằm trong khai báo hàm, thông báo rằng hàm có thể ném lỗi.
-3. throw là lệnh thực sự ném lỗi tại vị trí số chia bằng 0. Khi chạy đến đây, hàm dừng, không thực hiện return a / b.
-4. Nếu b khác 0, hàm trả Double như bình thường.
-
-throws chỉ nói rằng lỗi có thể xảy ra. Không có nghĩa mỗi lần gọi hàm đều lỗi.
+Ví dụ `divide(8, by: 2)` tính được 4; nếu số chia bằng 0, hàm ném `DivisionError.divisionByZero` và bỏ qua `return a / b`. Trong dự án, dùng custom error khi caller cần biết nguyên nhân cụ thể, chẳng hạn mật khẩu rỗng, file không đọc được hoặc API từ chối.
 
 ## 2. do-catch và try
 
-Dùng tiếp hàm divide đã định nghĩa ở phần trên:
+`try` đánh dấu biểu thức có thể throw; **không tự xử lý lỗi**. `do-catch` là nơi bắt lỗi và quyết định nên làm gì.
 
 ```swift
-do {
-    let result = try divide(8, by: 2)
-    print(result)
-} catch {
-    print("Có lỗi:", error)
+for divisor in [2.0, 0.0] {
+    do {
+        let value = try divide(8, by: divisor)
+        print(value) // Chỉ chạy nếu thành công
+    } catch DivisionError.divisionByZero {
+        print("Không thể chia cho 0")
+    } catch {
+        print("Lỗi khác:", error)
+    }
+    print("Tiếp tục")
 }
 // 4.0
-```
-
-do chứa các lệnh có thể lỗi. try đặt trước lời gọi hàm throws. Nếu thành công, nhận giá trị và tiếp tục những lệnh còn lại trong do.
-
-Thử thay số chia bằng 0:
-
-```swift
-do {
-    let result = try divide(8, by: 0)
-    print(result) // Không chạy
-} catch DivisionError.divisionByZero {
-    print("Không thể chia cho 0")
-} catch {
-    print("Lỗi khác:", error)
-}
-
-print("Tiếp tục chương trình")
+// Tiếp tục
 // Không thể chia cho 0
-// Tiếp tục chương trình
+// Tiếp tục
 ```
-
-catch nhận lỗi được ném ra. Ta có thể viết nhiều catch để xử lý từng loại Error, đặt trường hợp cụ thể trước và catch tổng quát cuối.
 
 ```text
-       try divide(...)
-              |
-         Có lỗi không?
-          /        \
-        Không       Có
-          |          |
-      Nhận kết quả  Nhảy đến catch
-          |          |
-          +----------+
-               |
-       Tiếp tục sau do-catch
+try divide(...)
+  ├─ Thành công → tiếp tục phần còn lại trong do
+  └─ Throw      → bỏ qua phần còn lại, chạy catch phù hợp
+                      ↓
+              Tiếp tục sau do-catch
 ```
 
-Nếu hàm bên ngoài cũng throws, nó có thể dùng try để truyền lỗi cho caller (nơi gọi), không bắt buộc phải do-catch ngay chỗ đó:
+Nếu cần nhiều `catch`, đặt các trường hợp cụ thể trước và catch tổng quát sau. Khi một hàm chưa có đủ thông tin để xử lý, truyền lỗi cho caller bằng `throws`:
 
 ```swift
 func halfOf(_ a: Double, dividedBy b: Double) throws -> Double {
@@ -85,62 +65,47 @@ func halfOf(_ a: Double, dividedBy b: Double) throws -> Double {
 }
 ```
 
-Nên bắt lỗi ở nơi có đủ thông tin để quyết định cách xử lý. Nếu hàm chỉ thực hiện phép tính, việc chuyển lỗi lên cho bên gọi có thể phù hợp hơn tự in thông báo.
+Ví dụ Repository nhận lỗi từ APIClient: nếu không thể phục hồi hoặc chuyển thành lỗi nghiệp vụ, cứ truyền lên UseCase/ViewModel. Không bắt lỗi chỉ để in hoặc trả dữ liệu giả thành công. Lỗi runtime như force unwrap nil, truy cập mảng ngoài phạm vi, `fatalError` hay `try!` thất bại không phải Error throwing mà do-catch có thể bắt.
 
 ## 3. try, try? và try! giống và khác nhau
 
-Cả ba dùng để gọi một biểu thức có thể throw. Các ví dụ dưới đây dùng lại hàm divide ở phần 1; khác nhau là cách xử lý khi có lỗi.
+Cả ba gọi một biểu thức throwing; điểm khác nhau là điều xảy ra khi biểu thức thất bại.
+
+| Cú pháp | Khi thành công | Khi thất bại | Dùng trong dự án |
+| --- | --- | --- | --- |
+| `try` | Giá trị đúng kiểu trả về | Truyền Error đến catch hoặc caller | Mặc định cho API, decode JSON, lưu database, xử lý thanh toán. |
+| `try?` | Optional chứa kết quả; giữ Optional nếu đã có | nil, mất nguyên nhân lỗi | Đọc cache tùy chọn hoặc parse phần dữ liệu phụ có fallback an toàn. |
+| `try!` | Giá trị đúng kiểu trả về | Runtime trap (crash) | Hiếm khi dùng; chỉ khi điều kiện không lỗi được bảo đảm. |
 
 ### try – giữ nguyên lỗi
 
-```swift
-do {
-    let value = try divide(10, by: 0)
-    print(value)
-} catch {
-    print(error) // divisionByZero
-}
-```
-
-Dùng khi muốn biết nguyên nhân của thất bại hoặc chuyển lỗi lên hàm throws bên ngoài. Đây thường là lựa chọn mặc định.
+Tải hồ sơ người dùng, giải mã JSON hoặc lưu database: dùng `try` hay `try await` để caller biết nguyên nhân thất bại, như mất mạng, hết phiên hoặc dữ liệu sai schema. Phần 2 đã minh họa do-catch và propagation.
 
 ### try? – chuyển lỗi thành nil
 
 ```swift
-let a = try? divide(10, by: 2)
-let b = try? divide(10, by: 0)
-
-print(a as Any) // Optional(5.0)
-print(b as Any) // nil
+let a = try? divide(10, by: 2) // Optional(5.0)
+let b = try? divide(10, by: 0) // nil
+let fallback = b ?? 0         // 0 (minh họa Optional)
 ```
 
-try? biến kết quả thành Optional. Nếu throw, Swift trả nil và không giữ thông tin nguyên nhân. Có thể dùng với if let hoặc ?? để xử lý nil. Chỉ dùng khi mọi lỗi đều được xử lý cùng một cách.
+Đọc ảnh cache là ví dụ phù hợp: cache không có hoặc bị hỏng đều có thể tải lại ảnh. Không dùng fallback 0 khi lỗi tải số dư hay thao tác nghiệp vụ.
 
 ### try! – khẳng định rằng không có lỗi
 
 ```swift
-let value = try! divide(10, by: 2)
-print(value) // 5.0
-
-// let invalid = try! divide(10, by: 0)
-// Nếu chạy dòng trên, chương trình sẽ trap.
+// Input cố định, chỉ để minh họa cú pháp:
+let fixedValue = try! divide(10, by: 2) // 5.0
+// try! divide(10, by: 0) sẽ crash nếu được chạy.
 ```
 
-try! không trả Optional nếu hàm trả kiểu non-optional. Nếu thực sự có lỗi, chương trình trap (dừng do lỗi runtime), không chuyển lỗi sang catch. Chỉ cân nhắc khi điều kiện không thể lỗi đã được đảm bảo, chẳng hạn dữ liệu mẫu cố định trong bài học. Không dùng với dữ liệu động chưa kiểm tra.
+Tránh try! với network, file hoặc dữ liệu động. Ngay cả với fixture cố định trong test, thường ưu tiên hàm test throws để test báo lỗi rõ ràng thay vì làm crash process.
 
-| | Thành công | Thất bại |
-| --- | --- | --- |
-| try | Giá trị đúng kiểu trả về | Ném lỗi cho catch hoặc caller |
-| try? | Optional chứa giá trị | nil |
-| try! | Giá trị đúng kiểu trả về | Crash/trap |
-
-Nếu hàm trả Optional sẵn, từ Swift 5 try? không tự tạo thêm lớp Optional tương ứng. Điều này khiến nil hợp lệ và lỗi đều có thể trở thành nil; nếu cần phân biệt, dùng try.
+Nếu hàm đã trả Optional, từ Swift 5 `try?` không bọc thêm lớp Optional. Vì nil hợp lệ và lỗi throwing đều có thể trở thành nil, dùng `try` khi cần phân biệt hai trường hợp.
 
 ## 4. Result là gì? Khác throws như thế nào?
 
-Result là enum trong Swift chứa một trong hai trường hợp: .success(value) hoặc .failure(error). Nó đóng gói thành công và thất bại thành một giá trị.
-
-Dùng lại `DivisionError` ở phần 1 để so sánh cùng một nghiệp vụ:
+`Result<Success, Failure>` lưu một trong hai giá trị: `.success(value)` hoặc `.failure(error)`. Kiểu Failure tuân Error. Khác throws, lỗi trong Result là một **giá trị**, không tự chuyển luồng thực thi.
 
 ```swift
 func divideResult(_ a: Double, by b: Double)
@@ -161,102 +126,80 @@ case .failure(let error):
 }
 ```
 
-Hàm divideResult không khai báo throws, do đó không cần try khi gọi. Cả thành công lẫn thất bại đều là return của hàm. Bên nhận dùng switch để tách giá trị hoặc lỗi.
-
-So sánh với hàm ở phần 1:
-
-| throws | Result |
+| throws / async throws | Result |
 | --- | --- |
-| Thành công return Double, lỗi throw Error | Luôn return một Result<Double, DivisionError> |
-| Lỗi đi theo luồng thực thi khác | Lỗi là một giá trị trong enum |
-| try, do-catch hoặc chuyển lỗi lên | switch, lưu/truyền Result hoặc get() |
-| Thường phù hợp khi gọi hàm trực tiếp, kể cả async throws | Phù hợp khi cần giữ kết quả, truyền qua callback hoặc xử lý sau |
+| Gọi bằng try hoặc try await, dùng do-catch nếu xử lý tại chỗ. | Nhận Result rồi switch, lưu lại hoặc gọi get(). |
+| Ưu tiên hàm đồng bộ/async trả một giá trị (APIClient, Repository, UseCase). | Phù hợp với callback SDK cũ, lưu kết quả từng tác vụ hoặc truyền kết quả sang thành phần khác. |
+| Khi throw, các lệnh tiếp theo trong scope không chạy bình thường. | .failure không tự throw; phải xử lý hoặc chuyển đổi. |
 
-Ví dụ truyền Result qua callback (hàm nhận kết quả):
+Ví dụ callback nhận Result (dùng lại hàm divideResult; callback dưới đây gọi đồng bộ để dễ quan sát cả hai nhánh):
 
 ```swift
-func calculate(completion: (Result<Int, DivisionError>) -> Void) {
-    completion(.success(5))
+func divideWithCompletion(
+    _ a: Double,
+    by b: Double,
+    completion: (Result<Double, DivisionError>) -> Void
+) {
+    completion(divideResult(a, by: b))
 }
 
-calculate { result in
+divideWithCompletion(8, by: 0) { result in
     switch result {
-    case .success(let number): print(number)
-    case .failure(let error): print(error)
+    case .success(let value): print(value)
+    case .failure(let error): print(error) // divisionByZero
     }
 }
 ```
 
-Đoạn code minh họa sử dụng tiếp DivisionError ở trên. Callback không tự có nghĩa là chạy bất đồng bộ; nếu implementation giữ callback để gọi sau thì tham số cần @escaping.
+Với callback thực sự được giữ để gọi sau, tham số cần `@escaping`. Với API dùng async/await mới, thường chọn async throws. Chuyển callback sang async đã có ví dụ continuation trong [Async/Await](../multi-thread/async-await.md); cần đảm bảo callback kết thúc đúng một lần.
 
-Hai cách có thể chuyển qua nhau. Dùng get() để lấy giá trị success theo cú pháp throwing:
+Chuyển đổi giữa hai cách:
 
 ```swift
+// throws → Result
+let captured: Result<Double, Error> = Result {
+    try divide(10, by: 0)
+}
+
+// Result → throws (get() trả success hoặc throw failure)
 do {
-    let number = try divideResult(10, by: 0).get()
-    print(number)
+    let value = try captured.get()
+    print(value)
 } catch {
     print(error) // divisionByZero
 }
 ```
 
-Hoặc đặt lời gọi throwing trong `Result { try ... }` để nhận một Result. Với hàm `divide` ở phần 1:
-
-```swift
-let captured: Result<Double, Error> = Result {
-    try divide(10, by: 0)
-}
-switch captured {
-case .success(let value): print(value)
-case .failure(let error): print(error) // divisionByZero
-}
-```
-
-Đây là chuyển từ throws sang Result. Không cần dùng cả throws lẫn Result trong cùng hàm nếu một cách đã mô tả đầy đủ kết quả.
-
-Trong dự án mới, APIClient/Repository thường dùng `async throws` để tạo một luồng gọi tuyến tính. SDK cũ trả completion có thể dùng `Result<Model, Error>` để caller xử lý một lần kết quả. Result cũng tiện khi cần lưu kết quả riêng của từng tác vụ; đừng nhầm Result với UI State, vì UI còn có idle, loading và dữ liệu cache.
+Không cần vừa throws vừa trả Result nếu một cơ chế đã mô tả đủ kết quả. Ngoài ra Result không thay cho UI State vì giao diện còn có loading, idle hoặc dữ liệu cache.
 
 ## 5. Optional khác Error
 
-```swift
-let number = Int("abc")
-print(number as Any) // nil
-```
-
-Int("abc") trả nil vì không chuyển chuỗi đó thành Int. Optional nói rằng dữ liệu có thể không tồn tại. Nếu cần biết lý do cụ thể, chẳng hạn rỗng hay sai định dạng, ta có thể viết hàm throws. Không phải mọi trường hợp nil đều là lỗi; một danh sách không có phần tử là tình huống bình thường.
+`Int("abc")` trả nil. Optional nói rằng **có thể không có giá trị**, không chỉ rõ vì sao. Ví dụ ảnh đại diện không được thiết lập là Optional hợp lệ, không nhất thiết phải throw. Nếu đăng ký tài khoản cần báo chính xác email rỗng, sai định dạng hay đã tồn tại, dùng một kiểu lỗi có case tương ứng. Lựa chọn dựa vào ý nghĩa nghiệp vụ, không phải cứ nil là lỗi.
 
 ## 6. defer – giải phóng tài nguyên khi rời scope
 
-defer (thực hiện khi rời phạm vi) dùng cho công việc cần chạy trước khi hàm kết thúc, kể cả return hay throw thông thường. Ví dụ sau dùng lại DivisionError.
+`defer` chạy khi rời scope đã đăng ký, kể cả return hoặc throw thông thường. Ví dụ đọc tệp nhỏ:
 
 ```swift
-func example() throws {
-    print("Bắt đầu")
-    defer {
-        print("Dọn dẹp")
-    }
-    throw DivisionError.divisionByZero
-}
+import Foundation
 
-do {
-    try example()
-} catch {
-    print("Xử lý lỗi")
+func readSmallFile(at url: URL) throws -> Data {
+    let handle = try FileHandle(forReadingFrom: url)
+    defer {
+        // Chỉ đọc: cố đóng handle; không che lỗi đọc nếu có.
+        try? handle.close()
+    }
+    return try handle.readToEnd() ?? Data()
 }
-// Bắt đầu
-// Dọn dẹp
-// Xử lý lỗi
 ```
 
-Nhiều defer cùng scope chạy theo thứ tự ngược lúc đăng ký. Nếu throw trước khi đến defer thì block defer đó chưa được đăng ký. Không dựa vào defer khi process bị kill hoặc fatal trap.
-
-Lưu ý: catch xử lý Error được throw, không bắt được các lỗi runtime như ép mở Optional nil, truy cập array ngoài phạm vi hoặc fatalError.
+Nếu mở file thất bại, defer chưa được đăng ký. Sau khi mở thành công, handle được đóng dù đọc thành công hay throw. Với thao tác ghi cần xác nhận lỗi close/flush, xử lý rõ ràng thay vì nuốt lỗi bằng try?. Ví dụ dùng cho file nhỏ, không thực hiện I/O nặng trên MainActor. Nhiều defer cùng scope chạy theo thứ tự ngược lúc đăng ký; không dựa vào defer khi process bị kill hoặc runtime trap.
 
 ## 7. rethrows và Typed Throws
 
 ### rethrows – truyền lỗi từ closure
 
-Giả sử ta viết một hàm nhận closure để xử lý dữ liệu. Có lúc closure chỉ tính toán bình thường; có lúc chính closure gọi hàm có thể throw. Nếu khai báo hàm bao ngoài là `throws`, nơi gọi luôn phải viết `try` dù closure không bao giờ lỗi. `rethrows` diễn đạt chính xác hơn: hàm có thể ném lỗi theo quy tắc phụ thuộc vào tham số hàm throwing, không tự ý ném một lỗi độc lập.
+Dùng khi viết helper nhận throwing closure và chỉ có thể throw theo quy tắc phụ thuộc vào lỗi của closure đó. Caller không cần try nếu closure không throw.
 
 ```swift
 func transform<T, U>(
@@ -280,13 +223,11 @@ do {
 }
 ```
 
-Trong lần gọi thứ nhất, closure không throw nên lời gọi không cần `try`. Trong lần thứ hai, closure gọi `divide` có thể throw nên cần `try`. Đây cũng là lý do các hàm xử lý collection như `map` hỗ trợ closure throwing: nếu phép biến đổi một phần tử thất bại, lỗi có thể được truyền ra ngoài.
-
-Không dùng `rethrows` để khai báo một hàm có thể tự thất bại vì gọi API, đọc file hay kiểm tra dữ liệu. Những hàm đó thường phải dùng `throws`.
+Ứng dụng thường gặp là helper transform/map một tập dữ liệu. Nếu bản thân helper có thể tự thất bại vì gọi API, đọc file hoặc kiểm tra dữ liệu độc lập với closure, dùng throws thay vì rethrows.
 
 ### Typed Throws – giới hạn kiểu lỗi từ Swift 6
 
-Với `throws` thông thường, hàm có thể ném bất kỳ giá trị nào tuân `Error`. Từ Swift 6 có thể khai báo một kiểu lỗi cụ thể bằng `throws(ErrorType)`. Compiler kiểm tra rằng lỗi thoát khỏi hàm phải thuộc kiểu đã khai báo.
+`throws(AgeError)` cho compiler biết hàm chỉ được ném AgeError.
 
 ```swift
 enum AgeError: Error, Equatable {
@@ -312,22 +253,13 @@ do {
 }
 ```
 
-Ví dụ này phù hợp vì tập lỗi nhỏ, do ta kiểm soát. Nếu hàm gọi thêm JSONDecoder (có thể ném DecodingError) hoặc thư viện bên ngoài, không được để lỗi khác kiểu tự thoát qua `throws(AgeError)`; phải xử lý hoặc chuyển đổi sang một case phù hợp.
-
-| Cú pháp | Khi nào chọn? |
-| --- | --- |
-| `throws` | Lựa chọn mặc định khi gọi nhiều thành phần hoặc chưa thể giới hạn tất cả lỗi. |
-| `rethrows` | Viết helper nhận throwing closure và chỉ truyền lỗi theo quy tắc của closure đó. |
-| `throws(AgeError)` | Swift 6, khi muốn biểu diễn tập lỗi hữu hạn và kiểm soát tốt contract. |
-| `Result<Int, AgeError>` | Cần truyền hoặc lưu cả kết quả lẫn kiểu lỗi dưới dạng giá trị. |
-
-Typed Throws không thay thế Result: một bên mô tả lỗi trên luồng thực thi, một bên là kiểu dữ liệu. Không cần áp dụng typed throws cho mọi API chỉ vì dự án đã dùng Swift 6.
+Dùng cho một contract nhỏ, hữu hạn, ví dụ bộ kiểm tra tuổi hoặc hàm tính toán nội bộ. Với APIClient gọi URLSession, JSONDecoder và SDK, throws thông thường là lựa chọn linh hoạt; typed throws yêu cầu map mọi lỗi ra ngoài về kiểu đã khai báo. Cần Swift 6/toolchain phù hợp cho ví dụ này; các ví dụ khác dùng throws thông thường. Result có Failure cụ thể vẫn phù hợp khi phải lưu chính giá trị kết quả.
 
 ## 8. Error, NSError, LocalizedError và CustomNSError
 
 ### Error với associated value
 
-Một lỗi không chỉ cần tên. Đôi khi tầng xử lý cần biết thêm mốc giới hạn hoặc giá trị liên quan. Enum với associated value giúp giữ thông tin có kiểu thay vì trả một chuỗi chung.
+Enum Error có thể chứa thêm dữ liệu liên quan. `LocalizedError` cung cấp thông báo thân thiện thông qua Foundation, không tự dịch ngôn ngữ.
 
 ```swift
 import Foundation
@@ -354,25 +286,16 @@ enum UploadError: LocalizedError {
         }
     }
 }
+
+let uploadError: Error = UploadError.fileTooLarge(maxMB: 10)
+print(uploadError.localizedDescription) // Tệp vượt quá giới hạn 10 MB.
 ```
 
-Ví dụ sử dụng với Foundation:
-
-```swift
-import Foundation
-
-let error: Error = UploadError.fileTooLarge(maxMB: 10)
-print(error.localizedDescription)
-// Tệp vượt quá giới hạn 10 MB.
-```
-
-Các đoạn trên dùng chung type UploadError. `LocalizedError` là protocol của Foundation giúp cung cấp thông tin lỗi và gợi ý khắc phục. Với dự án đa ngôn ngữ, đưa nội dung thông báo vào String Catalog hoặc dùng NSLocalizedString; tên protocol không có nghĩa Swift tự dịch chuỗi.
-
-Không nên dùng nội dung `localizedDescription` để quyết định nghiệp vụ (ví dụ so sánh chuỗi chứa "timeout"). Chuỗi có thể thay đổi theo ngôn ngữ và phiên bản hệ điều hành. Kiểm kiểu lỗi, error code hoặc enum case để ra quyết định; dùng message đã được ứng dụng kiểm soát để hiển thị.
+Dùng LocalizedError khi lỗi cần thông báo/gợi ý khắc phục. App đa ngôn ngữ đưa message vào String Catalog hoặc NSLocalizedString. Luồng nghiệp vụ phân nhánh theo enum case hoặc code, không so chuỗi localizedDescription vì chuỗi thay đổi theo ngôn ngữ.
 
 ### NSError – làm việc với Foundation và Objective-C SDK
 
-`NSError` chứa `domain` (nhóm lỗi), `code` (mã lỗi trong nhóm đó) và `userInfo` (thông tin bổ sung). Nhiều SDK Objective-C và Apple framework dùng kiểu lỗi này. Swift có cơ chế bridge giữa Error và NSError.
+NSError biểu diễn lỗi bằng domain (nhóm), code (mã) và userInfo (dữ liệu phụ). Kiểu Error có thể bridge sang NSError. Ví dụ SDK trả lỗi URLSession:
 
 ```swift
 import Foundation
@@ -390,9 +313,7 @@ func isTimeout(_ error: Error) -> Bool {
 }
 ```
 
-Cùng một code ở hai domain khác nhau có thể mang ý nghĩa khác nhau. Khi biết chắc kiểu lỗi là URLError, có thể kiểm trực tiếp `(error as? URLError)?.code == .timedOut`. Khi tích hợp SDK chỉ trả NSError, kiểm cả domain và code theo tài liệu SDK.
-
-Nếu cần tương tác với API Objective-C hoặc quy ước mã lỗi ổn định do chính ứng dụng định nghĩa, có thể dùng CustomNSError:
+Phải kiểm cả domain lẫn code nếu nhận NSError; cùng code khác domain có thể có ý nghĩa khác. Khi biết lỗi là URLError, dùng `(error as? URLError)?.code == .timedOut`. Dùng CustomNSError nếu cần mã/domain ổn định khi giao tiếp Objective-C:
 
 ```swift
 import Foundation
@@ -408,51 +329,45 @@ enum StorageError: Int, CustomNSError {
     var errorCode: Int { rawValue }
 }
 
-let ns = StorageError.cannotRead as NSError
-print(ns.domain, ns.code) // com.example.app.storage 1
+let storageNSError = StorageError.cannotRead as NSError
+print(storageNSError.domain, storageNSError.code) // com.example.app.storage 1
 ```
 
-Không tự dùng domain Apple cho lỗi của app. Không dựa vào NSError.userInfo hoặc error body chưa được lọc để đưa nguyên văn lên UI hay analytics: chúng có thể chứa URL, dữ liệu cá nhân hoặc thông tin nội bộ. Log tối thiểu loại lỗi, mã an toàn, tên thao tác và correlation ID khi có.
+Không tự hiện raw userInfo/body lên UI hoặc log token, URL chứa secret, thông tin khách. Chỉ ghi loại lỗi, mã an toàn và request ID khi cần điều tra.
 
 ## 9. Error Propagation và Error Mapping trong dự án thực tế
 
 ### Một lỗi đi qua những tầng nào?
 
-Hãy lấy một màn hình chi tiết sản phẩm trong app thương mại điện tử. Người dùng bấm vào sản phẩm có ID 42. Có thể mất mạng, sản phẩm đã bị gỡ, response không đúng schema hoặc dữ liệu tải thành công.
-
-Nếu mỗi tầng tự hiện Alert, việc xử lý sẽ rối: APIClient không biết màn hình nào đang mở, Repository không biết phải điều hướng đi đâu, ViewModel lại nhận một chuỗi chung không biết có nên retry hay không.
+Ví dụ màn hình chi tiết sản phẩm trong app thương mại điện tử.
 
 ```text
-Gửi yêu cầu:
-View → ViewModel → UseCase → Repository → APIClient → Backend
+Request: View → ViewModel → UseCase → Repository → APIClient → Backend
+Response/lỗi: APIClient → Repository → UseCase → ViewModel → View
 
-Trả kết quả/lỗi:
-APIClient → Repository → UseCase → ViewModel → View
-
-Ví dụ: mất mạng
-APIClient ném APIError.transport(.notConnectedToInternet)
-     ↓ Repository chuyển thành ProductError.offline
-     ↓ UseCase truyền lỗi lên nếu không thể phục hồi
-     ↓ ViewModel tạo state .failed(message, canRetry: true)
-     ↓ View hiển thị thông báo và nút Thử lại
+Mất mạng: APIError.transport(.notConnectedToInternet)
+    ↓ Repository: ProductError.offline
+    ↓ UseCase: truyền lỗi
+    ↓ ViewModel: .failed(message, canRetry: true)
+    ↓ View: thông báo + Thử lại
 ```
 
-| Tầng | Trách nhiệm khi có lỗi |
+| Tầng | Trách nhiệm |
 | --- | --- |
-| APIClient | Kiểm transport, response HTTP, status và decoding; biểu diễn lỗi kỹ thuật. |
-| Repository | Chuyển lỗi từ data source/SDK thành kiểu lỗi có ý nghĩa với domain (Error Mapping). |
-| UseCase | Kiểm điều kiện nghiệp vụ, truyền lỗi hoặc xử lý khi có giải pháp thật sự. |
-| ViewModel | Chuyển lỗi thành UI State, thông báo và hành động tương ứng. |
-| View/Coordinator | Hiển thị lỗi tại chỗ hoặc điều hướng khi phù hợp; không đọc raw HTTP body. |
-| Backend | Kiểm quyền và nghiệp vụ, trả HTTP status, machine-readable error code và request ID theo API contract. |
+| Backend | Kiểm quyền và nghiệp vụ; trả status, machine-readable code và request ID. |
+| APIClient | Phân loại transport, HTTP status và decoding. |
+| Repository | Map lỗi kỹ thuật thành lỗi domain (nghiệp vụ). |
+| UseCase | Kiểm điều kiện nghiệp vụ; xử lý nếu có cách phục hồi, nếu không truyền lỗi. |
+| ViewModel | Chuyển lỗi thành UI State và hành động phù hợp. |
+| View/Coordinator | Render state hoặc điều hướng; không xử lý raw HTTP response. |
 
-Error Propagation là việc lỗi được truyền lên caller qua các lời gọi `try`/`throws`. Error Mapping là việc đổi một kiểu lỗi thành kiểu khác tại ranh giới giữa các tầng. Hai việc này không giống nhau: Repository có thể chỉ truyền lỗi, hoặc chuyển lỗi kỹ thuật sang lỗi domain; ViewModel mới quyết định UI.
+**Propagation** là truyền Error qua try/throws; **Mapping** là chuyển kiểu lỗi ở ranh giới tầng. Lỗi 404 có thể được map thành ProductError.notFound, trong khi UseCase chỉ truyền lỗi đó lên ViewModel. Không để từng tầng tự hiện alert.
 
-Bài [REST API với URLSession, Alamofire và Moya](../networking/api-client.md) đã giải thích HTTP pipeline, status, decoding và interceptor; [MVVM](../design-patterns-architecture/architectures/mvvm.md) đã giải thích state ownership. Phần dưới đây chỉ tập trung nối các ranh giới lỗi lại với nhau để dễ áp dụng.
+Đọc [Networking](../networking/api-client.md) và [MVVM](../design-patterns-architecture/architectures/mvvm.md) nếu cần học toàn bộ pipeline và state ownership.
 
 ### 9.1. Thống nhất error contract với Backend
 
-Ví dụ GET /products/42 nhận 200 kèm sản phẩm khi thành công. API này giả định response lỗi được trả theo status thích hợp và một JSON error envelope:
+GET /products/42 giả định 200 + JSON sản phẩm khi thành công; 409 khi sản phẩm không còn khả dụng, với envelope sau:
 
 ```json
 {
@@ -461,20 +376,11 @@ Ví dụ GET /products/42 nhận 200 kèm sản phẩm khi thành công. API nà
 }
 ```
 
-| HTTP status hoặc sự cố | Ý nghĩa trong API giả định | UI mong đợi |
-| --- | --- | --- |
-| Mất mạng / timeout | Thiết bị chưa nhận được phản hồi | Thông báo kết nối và cho thử lại. |
-| 404 | Sản phẩm không tồn tại | Hiện thông báo và có thể quay về danh sách. |
-| 409 + PRODUCT_UNAVAILABLE | Sản phẩm không còn được phép hiển thị trong luồng này | Hiện không khả dụng, không retry liên tục. |
-| 403 | Không có quyền xem | Hiện thông báo thiếu quyền. |
-| 5xx | Máy chủ không xử lý được | Thông báo tạm thời, retry theo policy. |
-| 200 nhưng JSON sai kiểu | Client không đọc được dữ liệu | Thông báo dữ liệu không hợp lệ, kiểm schema. |
-
-Các mã trên là hợp đồng **minh họa**, không phải mọi API đều dùng 409 cho sản phẩm không khả dụng. Backend và iOS cần thống nhất trường nào là mã máy đọc, trường nào là dữ liệu; nếu dự án dùng business error envelope trong 200, xử lý theo contract đó thay vì xem mọi 200 là thành công. Không dựa vào chuỗi message server để phân nhánh lỗi. Backend có thể tra log bằng requestId; app chỉ ghi các trường an toàn, không log token/body nhạy cảm.
+Đây là contract minh họa. 404 là không tìm thấy; 403 là thiếu quyền; 500/502/503/504 có thể là lỗi tạm thời tùy service; 200 với JSON sai schema là lỗi dữ liệu. Nếu Backend quy định business error trong HTTP 200, phải decode success/error envelope theo contract. Không so sánh chuỗi message của server để phân nhánh.
 
 ### 9.2. APIClient – phân biệt lỗi kỹ thuật
 
-Các đoạn code từ 9.2 đến 9.5 nối tiếp nhau, đặt trong module ứng dụng với Swift 5.7+ và iOS 15+ (ví dụ View dùng SwiftUI). Tách thành file theo tầng trong dự án thật; các type minh họa có thể dùng chung. Ví dụ dùng endpoint GET, bỏ qua phần gắn token và refresh (đã có ở Networking/Authentication) để tập trung vào xử lý lỗi. baseURL và quyền truy cập thật do dự án cung cấp.
+Các đoạn 9.2–9.5 và 10.2 là một ví dụ nối tiếp, đặt trong cùng module (Swift 5.7+; iOS 15+). Tách file theo tầng nếu triển khai thật. API GET đọc sản phẩm, không triển khai auth/refresh tại đây.
 
 ```swift
 import Foundation
@@ -526,9 +432,7 @@ struct ProductAPI: ProductRemote {
         guard (200..<300).contains(http.statusCode) else {
             // Chỉ dùng try? cho envelope lỗi phụ:
             // không parse được vẫn giữ HTTP status để xử lý.
-            let body = try? JSONDecoder().decode(
-                APIErrorBody.self, from: data
-            )
+            let body = try? JSONDecoder().decode(APIErrorBody.self, from: data)
             throw APIError.http(
                 status: http.statusCode, code: body?.code
             )
@@ -543,7 +447,7 @@ struct ProductAPI: ProductRemote {
 }
 ```
 
-**Tại sao viết như vậy?** `session.data(from:)` có thể throw ở tầng transport, nhưng 404 hay 500 không mặc nhiên làm nó throw. Vì vậy kiểm status trước khi decode sản phẩm. Lỗi parse envelope phụ dùng `try?` có chủ đích: status vẫn còn nên xử lý được; nếu dùng `try?` cho toàn bộ fetch product thì UI không phân biệt được offline, 404 hay schema sai. Cancellation được truyền như cancellation, không biến thành lỗi mạng thông thường. Các lỗi ngoài những case đã dự kiến vẫn có thể truyền lên Repository.
+URLSession có thể throw lỗi transport; HTTP 404/500 cần kiểm status riêng. `try?` chỉ dùng với error envelope phụ để vẫn giữ status nếu body không parse được. Endpoint này luôn cần JSON sản phẩm khi thành công; 204 với body rỗng sẽ thành invalidPayload. Cancellation không phải lỗi mạng thông thường.
 
 ### 9.3. Repository – chuyển lỗi kỹ thuật thành lỗi domain
 
@@ -569,25 +473,26 @@ struct ProductRepository: Sendable {
     let remote: any ProductRemote
 
     func getProduct(id: Int) async throws -> Product {
+        let dto: ProductDTO
         do {
-            let dto = try await remote.fetchProduct(id: id)
-            try Task.checkCancellation()
-            return Product(id: dto.id, name: dto.name)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as URLError where error.code == .cancelled {
-            throw CancellationError()
-        } catch let error as APIError {
-            try Task.checkCancellation()
-            if case .transport(.cancelled) = error {
+            dto = try await remote.fetchProduct(id: id)
+        } catch {
+            if Task.isCancelled || error is CancellationError ||
+                (error as? URLError)?.code == .cancelled {
                 throw CancellationError()
             }
-            throw map(error)
-        } catch {
-            try Task.checkCancellation()
-            // Ghi loại lỗi an toàn vào diagnostics nếu cần.
+            if let apiError = error as? APIError {
+                if case .transport(.cancelled) = apiError {
+                    throw CancellationError()
+                }
+                throw map(apiError)
+            }
+            // Ghi diagnostics đã lọc nếu cần.
             throw ProductError.unexpected
         }
+        try Task.checkCancellation()
+        guard dto.id == id else { throw ProductError.invalidData }
+        return Product(id: dto.id, name: dto.name)
     }
 
     private func map(_ error: APIError) -> ProductError {
@@ -608,7 +513,7 @@ struct ProductRepository: Sendable {
             if status == 409 && code == "PRODUCT_UNAVAILABLE" {
                 return .unavailable
             }
-            if (500..<600).contains(status) {
+            if [500, 502, 503, 504].contains(status) {
                 return .serverUnavailable
             }
             return .unexpected
@@ -620,9 +525,7 @@ struct ProductRepository: Sendable {
 }
 ```
 
-Repository không trả NSError của SDK hay HTTP status lên màn hình. Nó cung cấp ProductError ổn định cho chức năng sản phẩm. Nhờ vậy nếu sau này đổi URLSession sang Moya, UseCase hoặc ViewModel không cần biết chi tiết framework.
-
-Lưu ý không phải mọi lỗi đều cần đổi kiểu. Chỉ map khi chuyển đổi mang thêm ý nghĩa hoặc che giấu chi tiết implementation. Với lỗi chưa biết, giữ một case fallback và ghi diagnostics đã lọc ở nơi phù hợp. Nếu client cần giữ nguyên nguyên nhân để debug, có thể đính kèm thông tin an toàn hoặc dùng logging có cấu trúc thay vì biến toàn bộ lỗi thành string.
+Repository đổi APIError sang ProductError để phần nghiệp vụ không phụ thuộc HTTP framework; DTO phải có ID khớp yêu cầu. Nếu gặp lỗi chưa biết, fallback sang unexpected và ghi diagnostics phù hợp đã lọc. Giữ ý nghĩa cancellation; không catch rồi map mọi thứ thành lỗi mạng.
 
 ### 9.4. UseCase – chỉ bắt lỗi khi có mục đích
 
@@ -639,7 +542,7 @@ struct GetProductUseCase: Sendable {
 }
 ```
 
-UseCase kiểm tra ID hợp lệ trước khi gọi data source. Nó không có lý do để bắt rồi ném lại cùng Error, vì không có cách phục hồi ở đây. Dùng `throws` để chuyển lỗi lên ViewModel là đủ. Nếu nghiệp vụ cho phép fallback (ví dụ sản phẩm đã cache), UseCase/Repository mới xử lý theo policy: dữ liệu cũ cần được đánh dấu rõ, không biến một giao dịch thất bại thành thành công giả.
+UseCase kiểm ID trước khi gọi Repository. Không cần catch chỉ để throw lại lỗi cũ. Chỉ phục hồi nếu nghiệp vụ cho phép, ví dụ dùng cache được đánh dấu là dữ liệu cũ. Không biến lỗi thành thành công giả.
 
 ### 9.5. ViewModel – biểu diễn lỗi dưới dạng UI State
 
@@ -665,6 +568,7 @@ final class ProductViewModel: ObservableObject {
     }
 
     func load(id: Int) async {
+        guard !Task.isCancelled else { return }
         let current = UUID()
         generation = current
         state = .loading
@@ -708,9 +612,9 @@ final class ProductViewModel: ObservableObject {
 }
 ```
 
-ViewModel dùng `@MainActor` để cập nhật state UI. Khi mạng lỗi, nó tạo `.failed` thay vì tự hiện UIAlertController. Khi cancellation xảy ra, không hiện lỗi; nếu request A về muộn sau request B, generation ngăn A ghi đè state B. Generation không hủy công việc cũ; View hoặc caller vẫn phải quản lý cancellation theo vòng đời. Đây là mẫu tải toàn bộ màn hình đơn giản; khi refresh một danh sách đang có dữ liệu, nên giữ dữ liệu cũ và biểu diễn lỗi refresh riêng để không làm màn hình nhấp nháy.
+`@MainActor` bảo vệ cập nhật state UI. Mỗi lần load gắn generation để bỏ qua phản hồi cũ. Khi task bị cancel không hiện Alert; request mới vẫn có state riêng. Generation không tự hủy request cũ; caller phải quản lý vòng đời task.
 
-Ví dụ View SwiftUI được parent sở hữu ViewModel (`@StateObject` ở nơi tạo), nhận qua `@ObservedObject`:
+View SwiftUI chỉ render State và tạo lại task khi Retry hoặc đổi sản phẩm:
 
 ```swift
 import SwiftUI
@@ -720,6 +624,11 @@ struct ProductView: View {
     @ObservedObject var model: ProductViewModel
     let productID: Int
     @State private var attempt = 0
+
+    init(model: ProductViewModel, productID: Int) {
+        self._model = ObservedObject(wrappedValue: model)
+        self.productID = productID
+    }
 
     private struct LoadKey: Equatable {
         let id: Int
@@ -751,27 +660,21 @@ struct ProductView: View {
 }
 ```
 
-Để lắp các tầng, ở nơi khởi tạo ViewModel (composition root) tiêm lần lượt `ProductAPI(baseURL: baseURL, session: .shared)` vào `ProductRepository`, Repository vào `GetProductUseCase` và UseCase vào `ProductViewModel`. Parent giữ ViewModel bằng `@StateObject`, truyền cho `ProductView`. `baseURL` là URL môi trường của dự án, không được lấy trực tiếp từ input tùy ý.
-
-Khi View xuất hiện, `.task(id:)` gọi load. Bấm Thử lại hoặc đổi productID làm key thay đổi, SwiftUI hủy task cũ và tạo task mới; task cũng có thể bị hủy khi View không còn xuất hiện. View chỉ đọc State để quyết định hiển thị. ViewModel không biết View là SwiftUI hay UIKit; trong UIKit, binding state và hành động Retry do ViewController phối hợp.
+Ở parent, tạo ProductAPI với baseURL đã cấu hình và URLSession, tiêm vào ProductRepository → GetProductUseCase → ProductViewModel (sở hữu bằng `@StateObject`); truyền ViewModel vào ProductView. `.task(id:)` quản lý cancellation khi key đổi hoặc View rời màn hình. UIKit có thể triển khai cùng state bằng binding trong ViewController. Với danh sách đang refresh, có thể giữ dữ liệu cũ và state lỗi refresh riêng.
 
 ## 10. Cancellation, Retry và Global Error Handling
 
-`async throws` kết hợp hai khả năng độc lập: hàm có thể suspend trong khi chờ (async) và có thể ném lỗi (throws). Gọi bằng `try await` như trong ví dụ Repository. Nếu hàm gọi cũng `async throws`, lỗi tiếp tục được propagate; nếu đây là ranh giới UI, dùng do-catch. Không bắt buộc đổi sang Result chỉ vì thao tác bất đồng bộ.
+`async throws` kết hợp hai khả năng độc lập: thao tác có thể suspend và có thể throw. Gọi bằng `try await`; hàm async throws bao ngoài có thể truyền lỗi, còn ViewModel thường catch để cập nhật State.
 
 ### 10.1. Cancellation không phải lỗi nghiệp vụ
 
-Người dùng đang tìm kiếm "ios" rồi gõ thành "ios swift". Kết quả cũ không còn cần nữa. App có thể hủy task; nếu hiện Alert "Không tải được dữ liệu" trong trường hợp này sẽ khiến người dùng tưởng hệ thống lỗi.
+Khi người dùng rời màn hình hoặc đổi query tìm kiếm, gọi cancel phù hợp với vòng đời task. Hủy là cooperative: task phải tôn trọng yêu cầu; `Task.checkCancellation()` throw CancellationError, URLSession có thể trả URLError.cancelled. Ví dụ phần 9 giữ cả hai dấu hiệu và kiểm generation trước khi render. Hủy client không đồng nghĩa một giao dịch đã gửi tới Backend được đảo ngược.
 
-`Task.cancel()` yêu cầu hủy theo cơ chế cooperative (tác vụ cần tôn trọng việc hủy), không đảm bảo công việc lập tức dừng. `Task.checkCancellation()` throw CancellationError khi task đã hủy; URLSession cũng có thể báo URLError.cancelled. Trong code phần 9, tầng API và Repository giữ ý nghĩa cancellation, ViewModel bỏ qua lỗi hiển thị và kiểm generation. Không dùng `try?` để nuốt toàn bộ lỗi async; đặc biệt không mở lại dữ liệu hoặc điều hướng sau khi task/phiên đã hết hiệu lực.
-
-Đọc [Async/Await](../multi-thread/async-await.md) và [Structured Concurrency](../multi-thread/structured-concurrency.md) để hiểu cơ chế task, actor, reentrancy và cách chuyển callback sang async. Cancellation phía client không khẳng định một POST ở Backend đã bị hủy hoặc đảo ngược.
+Đọc [Async/Await](../multi-thread/async-await.md) và [Structured Concurrency](../multi-thread/structured-concurrency.md) để hiểu vòng đời task, actor và cách hủy callback.
 
 ### 10.2. Retry có giới hạn
 
-Có những lỗi tạm thời mà gửi lại request đọc có thể giúp ích, như timeout hoặc mất kết nối giữa chừng. Nhưng retry liên tục khi không có mạng, khi server báo thiếu quyền hoặc khi JSON sai schema sẽ không giải quyết được vấn đề.
-
-Ví dụ helper cho **GET đọc dữ liệu**: tối đa 3 lần gọi (lần gốc + 2 lần retry). Chỉ retry timeout và networkConnectionLost; chờ 0,5 giây, sau đó 1 giây. Sử dụng APIError ở phần 9.2.
+Ví dụ helper dùng trước khi Repository map APIError, **chỉ cho GET đọc an toàn**. Tối đa 3 lần gọi (1 lần gốc + 2 lần retry), chỉ retry timeout/đứt kết nối giữa chừng, chờ 0,5 rồi 1 giây.
 
 ```swift
 func retryRead<T: Sendable>(
@@ -805,24 +708,22 @@ func retryRead<T: Sendable>(
         }
     }
 }
-
-// Ở API hoặc data source, trước khi Repository map APIError:
-// let dto = try await retryRead { try await api.fetchProduct(id: 42) }
 ```
 
-Helper này sử dụng `throws` để trả lỗi cuối cho caller và `Task.sleep` để không block thread. Tham số sleep giúp unit test không phải đợi thời gian thật. Không bọc mọi request bằng helper: retry production còn phụ thuộc operation có an toàn/idempotent không, giới hạn tổng thời gian, backoff + jitter (thời gian chờ ngẫu nhiên) và Retry-After do server trả. Đọc bài [Networking](../networking/api-client.md) để áp dụng 429/503, interceptor và idempotency đúng contract.
+Ví dụ gọi trong data source: `let dto = try await retryRead { try await api.fetchProduct(id: 42) }` với api là ProductAPI đã khởi tạo. sleep có thể được thay bằng fake khi test, và Task.sleep không block thread. Không retry nếu task hủy, decode sai hoặc thiếu quyền.
 
-Hãy phân biệt ba tình huống:
-
-| Tình huống | Cách xử lý |
+| Tình huống thực tế | Cách xử lý |
 | --- | --- |
-| GET sản phẩm bị timeout | Retry giới hạn hoặc cho người dùng thử lại. |
-| POST tạo đơn hàng/chuyển tiền bị timeout | Chưa biết Backend đã xử lý chưa; tra cứu lệnh gốc, chỉ retry theo idempotency contract. |
-| Request bị cancel vì rời màn hình | Dừng việc cập nhật UI và không retry tự động. |
+| GET timeout | Retry giới hạn hoặc cho người dùng thử lại. |
+| Mất mạng hoàn toàn | Chờ kết nối hoặc nút Retry, không gọi liên tục. |
+| 403 / 404 / JSON sai | Không tự retry vì không giải quyết nguyên nhân. |
+| POST tạo đơn hàng/chuyển tiền timeout | Tra cứu lệnh gốc; chỉ retry theo idempotency contract, không tự tạo lệnh mới. |
+
+Production còn cần tổng thời gian retry, backoff + jitter và Retry-After với 429/503 theo contract; xem [Networking](../networking/api-client.md). Mẫu trên không xử lý 429/503 tự động.
 
 ### 10.3. Global Error Handling – lỗi chung toàn app
 
-Không nên tạo một ErrorManager nhận mọi Error rồi hiện Alert ở mọi nơi. Một lỗi form nhập liệu thuộc về màn hình đó, còn một phiên thực sự hết hiệu lực có thể cần xử lý ở cấp ứng dụng.
+Lỗi form, lỗi sản phẩm hoặc mất mạng thuộc màn hình đang xử lý. Chỉ đưa trạng thái thực sự ảnh hưởng toàn ứng dụng tới thành phần chung.
 
 ```text
 API lỗi → phân loại tại tầng phù hợp
@@ -836,15 +737,11 @@ API lỗi → phân loại tại tầng phù hợp
             → Root Coordinator / root View điều hướng một lần
 ```
 
-Một thiết kế hay gặp: APIClient/Repository cung cấp error có cấu trúc, SessionManager quản lý trạng thái phiên, Coordinator nhận sự kiện thay đổi phiên, ViewModel xử lý lỗi local. Tách các quyết định này giúp mười request trả lỗi đồng thời không hiện mười alert hoặc mở nhiều màn login. Lỗi HTTP 403 không tự tăng quyền bằng cách refresh token. Việc phát hiện kết nối, refresh rotation, single-flight, logout và quyền của Backend đã có ở [Authentication và Security](../ios-system-frameworks/authentication-security.md); không triển khai lại ở đây.
-
-Nếu tích hợp Crashlytics hoặc SDK khác, chỉ báo lỗi bất ngờ có ích cho điều tra sau khi đã lọc dữ liệu. Lỗi người dùng hủy, validation thông thường hay thao tác offline dự kiến không phải crash. Tránh log token, request/response nguyên bản, nội dung nhạy cảm; không tự hiện raw message từ server.
+SessionManager xử lý refresh/phiên; Root Coordinator điều hướng một lần khi Backend xác nhận phiên đã kết thúc. Không logout chỉ vì refresh bị timeout/5xx; không refresh để tự tăng quyền khi nhận 403. Xem [Authentication và Security](../ios-system-frameworks/authentication-security.md) về refresh rotation, single-flight và logout. Không tạo một global Alert cho mọi Error.
 
 ## 11. Kiểm thử Error Handling
 
-Mục tiêu test không chỉ là "hàm throw" mà phải kiểm **throw đúng lỗi**, lỗi chuyển qua tầng đúng và không thực hiện side effect sai. Dùng các type từ ví dụ trên, thêm fake (đối tượng thay thế) để giả lập API mà không gọi network.
-
-Các đoạn sau đặt trong XCTest target. Thêm `@testable import TenModuleApp` với tên module thật. Ví dụ typed throws ở phần 7 cần Swift 6; các test dưới đây dùng `throws` thông thường.
+Test cần kiểm **đúng loại lỗi và đúng hành vi**. Dùng fake remote, không gọi API thật. Các code sau đặt trong XCTest target; import module app thật trong Xcode bằng `@testable import TenModuleApp` (thay tên module).
 
 ```swift
 import Foundation
@@ -865,6 +762,14 @@ struct CancelledProductRemote: ProductRemote {
 }
 
 final class ProductErrorTests: XCTestCase {
+    func testDivisionByZero() {
+        XCTAssertThrowsError(try divide(8, by: 0)) { error in
+            XCTAssertEqual(
+                error as? DivisionError, DivisionError.divisionByZero
+            )
+        }
+    }
+
     func test404MapsToNotFound() async {
         let remote = StubProductRemote(
             result: .failure(.http(status: 404, code: nil))
@@ -911,124 +816,99 @@ final class ProductErrorTests: XCTestCase {
 }
 ```
 
-Với hàm đồng bộ throwing, XCTest còn có XCTAssertThrowsError. Chẳng hạn dùng lại divide ở phần 1 (không cần gọi network):
+XCTAssertThrowsError dùng cho hàm đồng bộ. Hàm async dùng do-catch trong test và XCTFail nếu đáng lẽ phải fail nhưng lại thành công. Test cancellation dùng fake kiểm việc truyền lỗi không hiện state failed; kiểm hủy task thực sự, stale request và lifecycle bằng test riêng có dữ liệu điều khiển.
 
-```swift
-func testDivisionByZero() {
-    XCTAssertThrowsError(try divide(8, by: 0)) { error in
-        guard let divisionError = error as? DivisionError,
-              case .divisionByZero = divisionError else {
-            XCTFail("Sai loại lỗi: \(error)")
-            return
-        }
-    }
-}
-```
-
-Đặt test này trong XCTestCase. Với hàm async, dùng do-catch như test404MapsToNotFound, vì XCTAssertThrowsError thông thường nhận biểu thức đồng bộ. Test số lần retry dùng fake actor và inject sleep rỗng, không cần sleep trên mạng thật:
+Test retry dùng fake actor, thay sleep bằng closure rỗng để không phụ thuộc thời gian thật:
 
 ```swift
 actor FlakyRead {
     private(set) var calls = 0
+    let failuresBeforeSuccess: Int
+
+    init(failuresBeforeSuccess: Int) {
+        self.failuresBeforeSuccess = failuresBeforeSuccess
+    }
 
     func run() throws -> Int {
         calls += 1
-        if calls < 3 {
+        if calls <= failuresBeforeSuccess {
             throw APIError.transport(.timedOut)
         }
         return 42
     }
 }
 
-func testRetryRead() async throws {
-    let fake = FlakyRead()
-    let value = try await retryRead(sleep: { _ in }) {
-        try await fake.run()
+final class RetryReadTests: XCTestCase {
+    func testSuccessOnThirdAttempt() async throws {
+        let fake = FlakyRead(failuresBeforeSuccess: 2)
+        let value = try await retryRead(sleep: { _ in }) {
+            try await fake.run()
+        }
+        XCTAssertEqual(value, 42)
+        let calls = await fake.calls
+        XCTAssertEqual(calls, 3)
     }
 
-    XCTAssertEqual(value, 42)
-    let calls = await fake.calls
-    XCTAssertEqual(calls, 3)
+    func testStopsAfterThirdFailure() async {
+        let fake = FlakyRead(failuresBeforeSuccess: 10)
+        do {
+            _ = try await retryRead(sleep: { _ in }) {
+                try await fake.run()
+            }
+            XCTFail("Expected timeout")
+        } catch {
+            guard let apiError = error as? APIError,
+                  case .transport(.timedOut) = apiError else {
+                XCTFail("Expected APIError.transport(.timedOut)")
+                return
+            }
+        }
+        let calls = await fake.calls
+        XCTAssertEqual(calls, 3)
+    }
 }
 ```
 
-Đặt test thứ hai trong XCTestCase. Fake này thành công ở lần thứ ba; cần thêm trường hợp luôn fail để xác nhận helper trả lỗi cuối và không gọi lần thứ tư. Với use case thật, không cần test implementation private hay dựa vào thời gian mạng thật. Các case nên kiểm:
+Hai test xác nhận lần thứ ba có thể thành công, nhưng nếu tiếp tục timeout thì không có lần thứ tư.
 
-| Case | Kỳ vọng |
+| Ca cần kiểm thêm | Kỳ vọng |
 | --- | --- |
-| 200 + JSON đúng | Product hợp lệ, state loaded. |
-| 200 + JSON sai schema | invalidData, không báo thành công. |
-| 404 / 403 / 409 + code đúng | Map đúng lỗi nghiệp vụ, không retry vô ích. |
-| Timeout lặp lại | Dừng sau giới hạn retry. |
-| Cancel trước hoặc trong khi tải | Không hiện Alert lỗi, không tự retry. |
-| Response A về sau response B | Không ghi đè state mới. |
-| 401 hoặc token refresh thất bại | Xử lý theo session contract; timeout không tự logout. |
-| SDK báo lỗi có dữ liệu nhạy cảm | UI và log không đưa dữ liệu nhạy cảm ra ngoài. |
+| 200 JSON đúng/sai schema | loaded / invalidData. |
+| 403 và 409 với mã đã quy ước | Map đúng, không retry vô ích. |
+| Mất mạng / cancel | Cho thử lại nếu phù hợp; cancel không Alert. |
+| Phản hồi A về sau B | Không ghi đè state B. |
+| Timeout sau khi Backend tạo lệnh | Tra cứu trạng thái, không tạo trùng. |
+| Token bị revoke / refresh tạm lỗi | Xử lý khác nhau theo contract. |
 
-Đọc [Testing](../production/testing.md) để hiểu Fake/Stub, integration test bằng URLProtocol, test Swift Concurrency và Swift Testing. Ở đây chỉ tập trung vào hành vi khi có lỗi.
-
+Xem [Testing](../production/testing.md) để học integration test API bằng URLProtocol, Fake/Stub và Swift Testing.
 
 ## Kiểm tra kiến thức
 
-**throw khác throws như thế nào?**
+**Một request GET trả 404, dùng try hay try? Vì sao?**
 
-throws nằm ở chữ ký hàm, thông báo khả năng ném lỗi. throw nằm trong thân hàm và thực sự ném ra Error, kết thúc luồng chạy bình thường ở vị trí đó.
+Chọn try và map notFound để UI báo không có sản phẩm; try? làm mất nguyên nhân. Nếu chỉ đọc một phần cache phụ có fallback an toàn thì try? mới phù hợp.
 
-**try có tự động xử lý lỗi không?**
+**SDK cũ trả Result, nhưng UseCase dùng async throws thì làm sao?**
 
-Không. try chỉ đánh dấu lời gọi có thể throw. do-catch bắt lỗi nếu cần; hàm throws có thể dùng try để chuyển lỗi lên nơi gọi.
+result.get() chuyển một Result có sẵn sang throwing; với callback thật, dùng checked throwing continuation đúng một lần theo bài Async/Await. Không viết switch lặp ở mọi tầng.
 
-**try? có khác Optional bình thường không?**
+**Repository đã catch rồi, UseCase có cần catch không?**
 
-Optional thể hiện có hoặc không có dữ liệu. try? là cách biến lỗi của một biểu thức throwing thành nil, làm mất thông tin nguyên nhân. Chỉ dùng khi không cần phân biệt các nguyên nhân.
+Chỉ khi có thêm quyết định nghiệp vụ hoặc khả năng phục hồi. Nếu không, dùng try trong hàm throws để truyền nguyên ProductError tới tầng xử lý UI.
 
-**Khi nào dùng try! và khi nào tránh?**
+**Refresh token timeout có nên logout ngay không?**
 
-Chỉ khi đã đảm bảo biểu thức không throw. Với input người dùng, dữ liệu file, network hoặc các thao tác có thể thất bại, ưu tiên try và xử lý Error. try! khi lỗi sẽ trap.
+Không. Timeout chưa chứng minh phiên bị thu hồi. SessionManager thực hiện recovery theo contract; chỉ chuyển về login khi phiên không còn hợp lệ hoặc policy yêu cầu re-auth.
 
-**Result và throws nên chọn cái nào?**
-
-Dùng throws khi muốn lời gọi trực tiếp trả giá trị hoặc chuyển lỗi cho do-catch (kể cả async/await). Dùng Result khi muốn giữ kết quả thành một giá trị, truyền nó qua callback hoặc lưu để xử lý sau. Result thất bại không tự throw trừ khi gọi get() hoặc chủ động throw. Hai cơ chế đều biểu diễn lỗi nhưng khác cách luồng thực thi nhận lỗi.
-
-**rethrows khác throws ra sao?**
-
-rethrows biểu diễn helper phụ thuộc vào throwing closure, nên lời gọi với closure không throw không cần try. throws thông thường dùng cho hàm có thể tự thất bại hoặc truyền lỗi từ data source.
-
-**Tại sao không dùng try? cho tất cả API?**
-
-Vì lỗi khác nhau dẫn đến hành động khác nhau: mất mạng có thể retry; 404 cần báo không còn dữ liệu; 403 cần báo thiếu quyền. try? làm mất thông tin đó. Chỉ dùng khi chấp nhận mọi nguyên nhân lỗi đều trở thành nil, chẳng hạn parse envelope phụ trong khi vẫn giữ HTTP status.
-
-**Tại sao cần Error Mapping ở Repository?**
-
-APIClient biết HTTP status, URLError và decoding. Domain cần biết sản phẩm không tồn tại, lỗi mạng hay thiếu quyền. Repository chuyển đổi để UseCase/ViewModel không phụ thuộc thư viện HTTP; ViewModel chọn message và UI State, không so sánh chuỗi lỗi.
-
-**Khi nào nên catch, khi nào chỉ propagate?**
-
-Bắt lỗi ở nơi có đủ ngữ cảnh để phục hồi, map hoặc trình bày. Nếu chưa biết nên làm gì, dùng try trong hàm throws để chuyển lỗi. Không viết catch chỉ in lỗi rồi trả nil hoặc dữ liệu giả thành công.
-
-**CancellationError có nên hiện Alert?**
-
-Thường không, vì màn hình đổi hoặc người dùng chủ động hủy là hành vi bình thường. Giữ ý nghĩa cancellation, kiểm Task.isCancelled và request generation trước khi cập nhật UI.
-
-**Global Error Handling có xử lý mọi lỗi không?**
-
-Không. Global dành cho trạng thái toàn app, chẳng hạn Backend xác nhận phiên đã hết hiệu lực; lỗi của từng màn hình do ViewModel xử lý. Session Manager và Coordinator phối hợp, không hiện cùng một alert nhiều lần.
-
-**API timeout có nên tự động retry tất cả request?**
-
-Không. Với request đọc có thể retry giới hạn theo loại lỗi. Với thao tác ghi, timeout không chứng minh Backend chưa xử lý; tra cứu và retry theo idempotency contract. Không tự tạo lệnh mới khi chưa biết kết quả.
-
-**Bài tập:** Viết enum ValidationError có case emptyName và invalidAge, viết hàm validate có throws. Gọi với dữ liệu hợp lệ và không hợp lệ bằng try/do-catch, try?, rồi viết phiên bản Result. Không cố chạy try! với dữ liệu lỗi ngoài môi trường thử nghiệm riêng.
-
-**Bài tập nâng cao:** Mở rộng ví dụ Product để thêm lỗi 429 (có Retry-After theo contract). Viết fake cho trường hợp timeout luôn thất bại và kiểm số lần retry; kiểm lỗi cancellation không tạo UI Alert. Không thêm retry tự động cho API tạo đơn hàng.
+**Bài thực hành:** Viết ValidationError với emptyName và invalidAge, biểu diễn cùng nghiệp vụ bằng throws và Result. Thử input hợp lệ, lỗi, try? và xác định trường hợp try! bị trap (không chạy trap trong app). Sau đó bổ sung test stale response hoặc 429 cho ví dụ Product theo hợp đồng Backend.
 
 **Tài liệu tham khảo:**
 
-* [Swift – Error Handling (bao gồm typed throws)](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/) và [Rethrowing Functions and Methods](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/declarations/#Rethrowing-Functions-and-Methods)
+* [Swift – Error Handling](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/errorhandling/) và [Rethrowing Functions and Methods](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/declarations/#Rethrowing-Functions-and-Methods)
 * [Swift Result](https://developer.apple.com/documentation/swift/result)
-* [Apple – LocalizedError](https://developer.apple.com/documentation/foundation/localizederror), [NSError](https://developer.apple.com/documentation/foundation/nserror) và [CustomNSError](https://developer.apple.com/documentation/foundation/customnserror)
-* [Apple – CancellationError](https://developer.apple.com/documentation/swift/cancellationerror) và [URLError.cancelled](https://developer.apple.com/documentation/foundation/urlerror/cancelled)
-* [Apple – XCTAssertThrowsError](https://developer.apple.com/documentation/xctest/xctassertthrowserror(_:_:file:line:_:))
+* [Apple – LocalizedError](https://developer.apple.com/documentation/foundation/localizederror), [NSError](https://developer.apple.com/documentation/foundation/nserror), [CustomNSError](https://developer.apple.com/documentation/foundation/customnserror)
+* [Apple – FileHandle](https://developer.apple.com/documentation/foundation/filehandle), [CancellationError](https://developer.apple.com/documentation/swift/cancellationerror), [URLError.cancelled](https://developer.apple.com/documentation/foundation/urlerror/cancelled)
+* [Apple – XCTest](https://developer.apple.com/documentation/xctest)
 
 **Bài trước:** [Optional và Type Casting](optionals-type-casting.md)
 
